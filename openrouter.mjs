@@ -1,0 +1,130 @@
+// OpenRouter support: lets Study mate AI run on an OpenRouter key (sk-or-...), including the free models.
+// OpenRouter speaks the OpenAI chat-completions format, so this converts the app's messages to that format.
+
+export const OR_URL = process.env.OPENROUTER_URL || "https://openrouter.ai/api/v1";
+
+// Free models (checked December 2026). vision = can read photos.
+export const OR_MODELS = [
+  { id: "z-ai/glm-5.3:free", label: "GLM 5.3 (free, strong all-rounder)", vision: false },
+  { id: "nvidia/nemotron-3-ultra-550b-a55b:free", label: "Nemotron 3 Ultra (free, strong reasoning)", vision: false },
+  { id: "google/gemma-4-31b-it:free", label: "Gemma 4 31B (free, reads photos)", vision: true },
+  { id: "nvidia/nemotron-3.5-super-vl:free", label: "Nemotron 3.5 Super VL (free, reads photos)", vision: true },
+  { id: "openrouter/free", label: "Auto: any free model that's available (reads photos)", vision: true },
+];
+export const OR_DEFAULT = OR_MODELS[0].id;
+const TEXT_BACKUPS = ["z-ai/glm-5.3:free", "nvidia/nemotron-3-ultra-550b-a55b:free", "openrouter/free"];
+const VISION_BACKUPS = ["google/gemma-4-31b-it:free", "nvidia/nemotron-3.5-super-vl:free", "openrouter/free"];
+
+const hasImages = (messages) => messages.some((m) => Array.isArray(m.content) && m.content.some((c) => c.type === "image"));
+const knownVision = (id) => OR_MODELS.find((m) => m.id === id)?.vision;
+
+// The model to ask first, plus up to two backups OpenRouter tries if that one is busy or down.
+export function modelList(model, messages) {
+  const img = hasImages(messages);
+  let first = model && model.includes("/") ? model : OR_DEFAULT;
+  if (img && knownVision(first) === false) first = VISION_BACKUPS[0];
+  const backups = first.endsWith(":free") || first === "openrouter/free" ? (img ? VISION_BACKUPS : TEXT_BACKUPS) : [];
+  return [first, ...backups.filter((m) => m !== first)].slice(0, 3);
+}
+
+// Anthropic-style messages -> OpenAI-style messages.
+export function toOpenAI(system, messages) {
+  const out = system ? [{ role: "system", content: system }] : [];
+  for (const m of messages || []) {
+    if (typeof m.content === "string") { out.push({ role: m.role, content: m.content }); continue; }
+    out.push({ role: m.role, content: (m.content || []).map((c) =>
+      c.type === "image" ? { type: "image_url", image_url: { url: `data:${c.source.media_type};base64,${c.source.data}` } }
+        : { type: "text", text: c.text || "" }) });
+  }
+  return out;
+}
+
+export class ORError extends Error {
+  constructor(status, message) { super(message); this.status = status; }
+}
+export function orErrText(e) {
+  const s = e?.status;
+  if (s === 401) return "Your OpenRouter key was not accepted. Open Settings and paste a valid key from openrouter.ai/keys.";
+  if (s === 402) return "That model needs OpenRouter credit. Pick a free model in Settings, or add credit at openrouter.ai.";
+  if (s === 429) return "The free models are busy or you've hit OpenRouter's free limit (about 20 a minute, plus a daily cap). Wait a minute and try again, or pick another model in Settings. Adding $10 of credit on OpenRouter raises the daily cap.";
+  if (s === 408 || s === 502 || s === 503) return "The free model didn't answer in time. Try again, or pick another model in Settings.";
+  if (e?.cause?.code === "ENOTFOUND" || /fetch failed/i.test(e?.message || "")) return "Couldn't reach OpenRouter. Check your internet connection.";
+  return e?.message || "Something went wrong.";
+}
+
+async function post(key, body, signal) {
+  const r = await fetch(OR_URL + "/chat/completions", {
+    method: "POST", signal,
+    headers: { "Authorization": `Bearer ${key}`, "Content-Type": "application/json", "HTTP-Referer": "http://localhost:5173", "X-Title": "Study mate AI" },
+    body: JSON.stringify(body),
+  });
+  if (!r.ok) {
+    let msg = ""; try { const j = await r.json(); msg = j.error?.message || JSON.stringify(j); } catch { msg = r.statusText; }
+    throw new ORError(r.status, `OpenRouter error (${r.status}): ${msg}`);
+  }
+  return r;
+}
+
+// Streams the answer; onText gets each piece. Returns { finish }.
+export async function streamChat(key, { model, system, messages, signal, onText }) {
+  const r = await post(key, { models: modelList(model, messages), messages: toOpenAI(system, messages), stream: true }, signal);
+  const dec = new TextDecoder(); let buf = "", finish = null, any = false;
+  for await (const chunk of r.body) {
+    buf += dec.decode(chunk, { stream: true });
+    let i;
+    while ((i = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+      if (!line.startsWith("data:")) continue; // ": OPENROUTER PROCESSING" keep-alives
+      const data = line.slice(5).trim(); if (data === "[DONE]") continue;
+      let j; try { j = JSON.parse(data); } catch { continue; }
+      if (j.error) throw new ORError(j.error.code || 502, `OpenRouter error: ${j.error.message || "the model stopped"}`);
+      const ch = j.choices?.[0];
+      if (ch?.delta?.content) { any = true; onText(ch.delta.content); }
+      if (ch?.finish_reason) finish = ch.finish_reason;
+    }
+  }
+  if (!any) throw new ORError(502, "The model sent an empty answer. Try again, or pick another model in Settings.");
+  return { finish };
+}
+
+// Pull a JSON object out of a reply that may have extra words or ``` fences around it.
+export function parseJSON(text) {
+  const t = String(text || "").replace(/^\s*```(?:json)?/i, "").replace(/```\s*$/, "").trim();
+  try { return JSON.parse(t); } catch {}
+  const a = t.indexOf("{"), b = t.lastIndexOf("}");
+  if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)); } catch {} }
+  throw new ORError(502, "The model's answer wasn't in the right format. Try again, or pick a stronger model in Settings.");
+}
+
+// Fill in anything the schema requires that a weaker model left out, so the app never breaks on a missing field.
+export function coerce(v, s) {
+  if (!s) return v;
+  const t = s.type;
+  if (t === "object") {
+    const o = v && typeof v === "object" && !Array.isArray(v) ? v : {};
+    for (const [k, sub] of Object.entries(s.properties || {})) o[k] = coerce(o[k], sub);
+    return o;
+  }
+  if (t === "array") return Array.isArray(v) ? v.map((x) => coerce(x, s.items)) : [];
+  if (t === "number" || t === "integer") { const n = Number(v); return Number.isFinite(n) ? (t === "integer" ? Math.round(n) : n) : 0; }
+  if (t === "boolean") return !!v;
+  if (t === "string") { const x = v == null ? "" : typeof v === "string" ? v : JSON.stringify(v); return s.enum && !s.enum.includes(x) ? s.enum[0] : x; }
+  return v;
+}
+
+// Structured answer: asks for JSON that follows the schema. Tries strict JSON mode first, then plain JSON.
+export async function getJSON(key, { model, system, messages, schema, signal }) {
+  const sys = (system || "") + `\n\nReply with ONLY a JSON object (no other text, no code fences) that follows this JSON Schema exactly:\n${JSON.stringify(schema)}`;
+  const base = { models: modelList(model, messages), messages: toOpenAI(sys, messages) };
+  let r;
+  try {
+    r = await post(key, { ...base, response_format: { type: "json_schema", json_schema: { name: "answer", strict: true, schema } } }, signal);
+  } catch (e) {
+    if (![400, 404, 422].includes(e.status)) throw e;
+    r = await post(key, base, signal); // this model doesn't do strict JSON; the prompt still asks for it
+  }
+  const j = await r.json();
+  if (j.error) throw new ORError(j.error.code || 502, `OpenRouter error: ${j.error.message}`);
+  const text = j.choices?.[0]?.message?.content || "";
+  return coerce(parseJSON(text), schema);
+}

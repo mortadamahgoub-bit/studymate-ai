@@ -1,0 +1,1516 @@
+// Study mate AI: the app in the browser. Talks only to the local server (server.mjs).
+{
+// ================= Syllabus data =================
+const DATA = {
+ cambridge: { name: "Cambridge International", levels: {
+  igcse: { name: "IGCSE", subjects: [
+   ["Mathematics","0580"],["Additional Mathematics","0606"],["International Mathematics","0607"],["Physics","0625"],["Chemistry","0620"],["Biology","0610"],
+   ["Combined Science","0653"],["Co-ordinated Sciences (Double Award)","0654"],["Computer Science","0478"],["ICT","0417"],["Economics","0455"],["Business Studies","0450"],
+   ["Accounting","0452"],["English as a First Language","0500"],["English as a Second Language","0510"],["Literature in English","0475"],["Geography","0460"],
+   ["History","0470"],["Sociology","0495"],["Global Perspectives","0457"],["Arabic as a First Language","0508"],["French as a Foreign Language","0520"],["Environmental Management","0680"]]},
+  alevel: { name: "AS & A Level", subjects: [
+   ["Mathematics","9709"],["Further Mathematics","9231"],["Physics","9702"],["Chemistry","9701"],["Biology","9700"],["Computer Science","9618"],
+   ["Information Technology","9626"],["Economics","9708"],["Business","9609"],["Accounting","9706"],["Psychology","9990"],["Sociology","9699"],
+   ["English Language","9093"],["Literature in English","9695"],["History","9489"],["Geography","9696"],["Law","9084"],["Global Perspectives & Research","9239"],["Arabic","9680"]]}
+ }},
+ edexcel: { name: "Pearson Edexcel", levels: {
+  igcse: { name: "International GCSE", subjects: [
+   ["Mathematics A","4MA1"],["Mathematics B","4MB1"],["Further Pure Mathematics","4PM1"],["Physics","4PH1"],["Chemistry","4CH1"],["Biology","4BI1"],
+   ["Science (Double Award)","4SD0"],["Computer Science","4CP0"],["ICT","4IT1"],["Economics","4EC1"],["Business","4BS1"],["Accounting","4AC1"],
+   ["English Language A","4EA1"],["English Language B","4EB1"],["English as a Second Language","4ES1"],["English Literature","4ET1"],["Geography","4GE1"],["History","4HI1"],["Arabic","4AA1"]]},
+  ial: { name: "International A Level (IAL)", subjects: [
+   ["Mathematics","YMA01"],["Further Mathematics","YFM01"],["Pure Mathematics","YPM01"],["Physics","YPH11"],["Chemistry","YCH11"],["Biology","YBI11"],
+   ["Economics","YEC11"],["Business","YBS11"],["Accounting","YAC11"],["Psychology","YPS11"],["Information Technology","YIT11"],["English Language",""],["English Literature",""],["Geography",""],["History",""]]},
+  gce: { name: "A Level (UK GCE)", subjects: [
+   ["Mathematics","9MA0"],["Further Mathematics","9FM0"],["Physics","9PH0"],["Chemistry","9CH0"],["Biology A (Salters-Nuffield)","9BN0"],["Biology B","9BI0"],
+   ["Economics A","9EC0"],["Business","9BS0"],["Psychology","9PS0"],["Geography","9GE0"],["History","9HI0"],["English Language","9EN0"],["English Literature","9ET0"]]}
+ }}
+};
+
+const $ = (id) => document.getElementById(id);
+// Each student profile has its own saved chats, plans and choices. "main" is the original one, so older data still loads.
+const PROFILE = (() => { try { return JSON.parse(localStorage.getItem("sm:profile")) || "main"; } catch { return "main"; } })();
+const lkey = (k) => "sm:" + (PROFILE === "main" || k === "settings" || k === "profile" ? "" : "p:" + PROFILE + ":") + k;
+const local = { get(k, d) { try { const v = localStorage.getItem(lkey(k)); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(lkey(k), JSON.stringify(v)); } catch {} } };
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const todayStr = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const DAY = 864e5;
+const fmtMin = (m) => (m >= 60 ? `${Math.floor(m / 60)} h ${m % 60 ? (m % 60) + " min" : ""}` : `${m} min`).trim();
+
+// ================= Saved data (kept in the app folder by the server) =================
+const saved = { progress: [], deck: [], exams: [], mistakes: [], study: [], badges: [] };
+async function loadSaved() {
+  for (const k of Object.keys(saved)) {
+    try { const v = await (await fetch("/api/data/" + k + "?p=" + PROFILE)).json(); if (Array.isArray(v)) saved[k] = v; } catch {}
+  }
+}
+const saveTimers = {};
+function persist(k) { if (k !== "badges" && typeof updatePoints === "function" && booted) setTimeout(updatePoints, 0); clearTimeout(saveTimers[k]); saveTimers[k] = setTimeout(() => fetch("/api/data/" + k + "?p=" + PROFILE, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(saved[k]) }).catch(() => {}), 400); }
+function record(topic, score, max, src) {
+  if (!(max > 0)) return;
+  saved.progress.push({ k: ctx().key, t: String(topic || "General").slice(0, 80), s: Math.max(0, Math.min(score, max)), m: max, src, d: Date.now() });
+  persist("progress");
+}
+function addCard(front, back, origin = "made") {
+  const k = ctx().key;
+  if (saved.deck.some((c) => c.k === k && c.front === front)) return;
+  saved.deck.push({ id: Math.random().toString(36).slice(2), k, front, back, box: 0, due: Date.now(), origin });
+  persist("deck");
+}
+
+// ================= Markdown + maths (escape first, then add a small safe set of tags) =================
+function tex(src, display) {
+  try { return window.katex ? katex.renderToString(src, { displayMode: display, throwOnError: false, trust: false }) : esc(src); } catch { return esc(src); }
+}
+function inline(s) {
+  return s.replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<i>$2</i>").replace(/(^|\W)_([^_]+)_(?=\W|$)/g, "$1<i>$2</i>");
+}
+function md(src) {
+  const keep = [], hold = (h) => "\u0000" + (keep.push(h) - 1) + "\u0000";
+  let s = String(src ?? "").replace(/```[\s\S]*?(```|$)/g, (m) => {
+    const lang = (m.match(/^```(\w*)/) || [])[1].toLowerCase(), body = m.replace(/^```\w*\n?|```$/g, ""), closed = m.length > 6 && m.endsWith("```");
+    if (lang === "graph" || lang === "svg") return hold(closed ? (lang === "graph" ? drawGraph(body) : safeSvg(body)) : '<div class="figure muted"><span class="spin"></span>Drawing…</div>');
+    return hold("<pre><code>" + esc(body) + "</code></pre>"); });
+  s = s.replace(/\\\[([\s\S]+?)\\\]|\$\$([\s\S]+?)\$\$/g, (m, a, b) => hold(tex(a ?? b, true))).replace(/\\\(([\s\S]+?)\\\)/g, (m, a) => hold(tex(a, false)));
+  const lines = esc(s).split("\n"); let out = "", list = null, para = [], tbl = [];
+  const flushP = () => { if (para.length) { out += "<p>" + inline(para.join("<br>")) + "</p>"; para = []; } };
+  const flushL = () => { if (list) { out += `</${list}>`; list = null; } };
+  const flushT = () => { if (!tbl.length) return; const rows = tbl.filter((r) => !/^\s*\|?\s*:?-{2,}/.test(r)).map((r) => r.trim().replace(/^\||\|$/g, "").split("|"));
+    out += '<div style="overflow-x:auto"><table>' + rows.map((r, i) => "<tr>" + r.map((c) => `<${i ? "td" : "th"}>${inline(c.trim())}</${i ? "td" : "th"}>`).join("") + "</tr>").join("") + "</table></div>"; tbl = []; };
+  for (const l of lines) {
+    let m;
+    if (/^\s*\|.*\|\s*$/.test(l)) { flushP(); flushL(); tbl.push(l); continue; } else flushT();
+    if ((m = l.match(/^#{1,6}\s+(.*)/))) { flushP(); flushL(); out += "<h3>" + inline(m[1]) + "</h3>"; }
+    else if ((m = l.match(/^\s*[-*•]\s+(.*)/))) { flushP(); if (list !== "ul") { flushL(); out += "<ul>"; list = "ul"; } out += "<li>" + inline(m[1]) + "</li>"; }
+    else if ((m = l.match(/^\s*\d+[.)]\s+(.*)/))) { flushP(); if (list !== "ol") { flushL(); out += "<ol>"; list = "ol"; } out += "<li>" + inline(m[1]) + "</li>"; }
+    else if (!l.trim()) { flushP(); flushL(); }
+    else { flushL(); para.push(l); }
+  }
+  flushP(); flushL(); flushT();
+  return out.replace(/\u0000(\d+)\u0000/g, (m, i) => keep[+i]);
+}
+const mdInline = (s) => md(s).replace(/^<p>|<\/p>$/g, "");
+
+// ================= Subject picker =================
+const sel = local.get("sel", { board: "cambridge", level: "igcse", subject: 0, topic: "" });
+function fill() { $("board").innerHTML = Object.entries(DATA).map(([k, b]) => `<option value="${k}">${b.name}</option>`).join(""); $("board").value = sel.board; fillLevels(); }
+function fillLevels() {
+  const lv = DATA[$("board").value].levels;
+  $("level").innerHTML = Object.entries(lv).map(([k, l]) => `<option value="${k}">${l.name}</option>`).join("");
+  $("level").value = lv[sel.level] ? sel.level : Object.keys(lv)[0]; fillSubjects();
+}
+function fillSubjects() {
+  const subs = DATA[$("board").value].levels[$("level").value].subjects;
+  $("subject").innerHTML = subs.map(([n, c], i) => `<option value="${i}">${esc(n)}${c ? " (" + c + ")" : ""}</option>`).join("");
+  $("subject").value = subs[sel.subject] ? sel.subject : 0;
+}
+function ctx() {
+  const bk = $("board").value, lk = $("level").value, b = DATA[bk], l = b.levels[lk], [subj, code] = l.subjects[+$("subject").value];
+  return { board: b.name, level: l.name, subject: subj, code, topic: $("topic").value.trim(), key: `${bk}-${lk}-${code || subj}`, label: `${b.name.split(" ")[0]} ${l.name.replace(/ \(.*\)/, "")} ${subj}` };
+}
+const papers = () => (window.PAPERS || {})[ctx().key] || [];
+const isEnglish = () => /english|literature|language a|language b/i.test(ctx().subject);
+const isCode = () => /computer|ict|information tech/i.test(ctx().subject);
+function saveSel() { local.set("sel", { board: $("board").value, level: $("level").value, subject: +$("subject").value, topic: $("topic").value }); }
+const settings = Object.assign({ model: "", custom: "", style: "clear and concise, with worked examples" }, local.get("settings", {}));
+
+function system(extra = "") {
+  const c = ctx(), ps = papers();
+  return `You are Study mate, a patient, encouraging expert tutor for ${c.board} ${c.level} ${c.subject}${c.code ? ` (syllabus ${c.code})` : ""}.
+Teach to this exact, current specification: use its terminology, its command words (state, describe, explain, calculate, evaluate, etc.) and the style of its mark schemes. If something is outside this syllabus, say so briefly and still help.
+${ps.length ? `The exam papers are: ${ps.map((p) => `${p.p} (${fmtMin(p.min)}, ${p.marks} marks)`).join("; ")}.\n` : ""}${c.topic ? `The student is currently studying: ${c.topic}.\n` : ""}Explain things in a way that is ${settings.style}.
+Format: short paragraphs, numbered steps for working, bold for key terms. Use Markdown tables only when comparing things. When useful, end with one line starting "Exam tip:".
+Write all maths, chemical equations and units in LaTeX between \\( and \\) inline, or \\[ and \\] for display. Never use $ signs for maths (they mean money).
+If you are not sure about a syllabus detail, such as whether a topic is on the current specification, say so instead of guessing.
+${FIGURES}${extra ? "\n" + extra : ""}`;
+}
+const EXAMINER = "You are now acting as a strict but fair examiner for this board. Mark exactly as the board's mark schemes do.";
+
+// ================= API helpers =================
+function libReq(query, types, more = {}) { const c = ctx(); return { query: (query + " " + c.topic).trim(), code: c.code, subject: c.subject, types, ...more }; }
+async function streamChat({ system, messages, effort = "medium", onText, library, onSources, fromFile }) {
+  const res = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ system, messages, effort, model: useModel(), library, fromFile }) });
+  if (!res.ok) { let e = "Request failed."; try { e = (await res.json()).error; } catch {} throw new Error(e); }
+  try { const h = res.headers.get("X-Sources"); if (h) onSources?.(JSON.parse(decodeURIComponent(h))); } catch {}
+  const rd = res.body.getReader(), dec = new TextDecoder(); let text = "";
+  for (;;) { const { done, value } = await rd.read(); if (done) break; text += dec.decode(value, { stream: true }); onText?.(text); }
+  return text;
+}
+async function getJSON({ system, prompt, schema, effort = "medium", library, fromFile, files, images, model }) {
+  const content = images && images.length ? [...imgBlocks(images), { type: "text", text: prompt }] : prompt;
+  const res = await fetch("/api/json", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ system, schema, effort, model: model || useModel(), library, fromFile, files, messages: [{ role: "user", content }] }) });
+  const j = await res.json().catch(() => ({ error: "Bad response from the app." }));
+  if (!res.ok) throw new Error(j.error); return j.data;
+}
+function readImages(files) {
+  return Promise.all([...files].slice(0, 12).map((f) => new Promise((ok) => {
+    const r = new FileReader(); r.onload = () => { const url = r.result; ok({ url, media_type: f.type, data: url.split(",")[1] }); }; r.readAsDataURL(f);
+  })));
+}
+const imgBlocks = (imgs) => imgs.map((i) => ({ type: "image", source: { type: "base64", media_type: i.media_type, data: i.data } }));
+function busy(btn, on, label) { btn.disabled = on; if (on) { btn.dataset.l = btn.textContent; btn.innerHTML = `<span class="spin"></span>${label || "Working…"}`; } else btn.textContent = btn.dataset.l || btn.textContent; }
+function thumbs(box, imgs) {
+  const draw = () => { box.innerHTML = imgs.map((i, n) => `<span><img src="${i.url}" alt="Photo ${n + 1}"><button type="button" data-n="${n}" aria-label="Remove photo">×</button></span>`).join("");
+    box.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { imgs.splice(+b.dataset.n, 1); draw(); })); };
+  draw();
+}
+const fileURL = (rel, page) => "/file/" + rel.split("/").map(encodeURIComponent).join("/") + (page ? "#page=" + page : "");
+function srcHTML(src) {
+  if (!src || !src.length) return "";
+  const seen = new Set(), items = src.filter((x) => { const k = x.rel + x.page; if (seen.has(k)) return false; seen.add(k); return true; });
+  return `<div class="src">From your Library: ${items.map((x) => `<a href="${fileURL(x.rel, x.page)}" target="_blank" rel="noopener">${esc(x.name)} p.${x.page}</a>`).join(" · ")}</div>`;
+}
+const scoreOf = (t) => { const m = String(t).match(/Score:\s*(\d+(?:\.\d+)?)\s*\/\s*(\d+)/i); return m ? [+m[1], +m[2]] : null; };
+const topicOf = (t) => (String(t).match(/^\s*Topic:\s*(.+)$/im) || [])[1]?.trim();
+
+// ================= Tabs =================
+const TABS = [["ask", "Ask"], ["notes", "Notes maker"], ["quiz", "Quiz me"], ["mock", "Mock exam"], ["topic", "By topic"], ["mark", "Mark my work"], ["mist", "Mistakes"], ["cards", "Flashcards"],
+  ["sheets", "Formula sheets"], ["cmd", "Command words"], ["prac", "Practical skills"], ["essay", "Essay coach"], ["code", "Coding"],
+  ["pattern", "Topic patterns"], ["night", "Exam night"], ["plan", "Plan & countdown"], ["progress", "Progress"], ["lib", "Library"]];
+$("tabs").innerHTML = TABS.map(([k, n]) => `<button role="tab" type="button" data-k="${k}" aria-selected="false">${n}</button>`).join("");
+$("tabSel").innerHTML = TABS.map(([k, n]) => `<option value="${k}">${n}</option>`).join("");
+$("tabSel").addEventListener("change", () => show($("tabSel").value));
+const onShow = {};
+function show(k) {
+  if (!TABS.some((t) => t[0] === k)) k = "ask";
+  document.querySelectorAll("#tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.k === k));
+  document.querySelectorAll(".pane").forEach((p) => p.classList.toggle("on", p.id === "p-" + k));
+  $("tabSel").value = k; local.set("tab", k); onShow[k]?.();
+}
+$("tabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) show(b.dataset.k); });
+
+// ================= Ask (normal, hints first, explain it back) =================
+let chat = [], askImgs = [], askDocs = [];
+const MODES = {
+  normal: { note: "", extra: "", starters: ["Explain this topic from scratch", "Give me a past-paper style question on this", "What are the most common mistakes students make here?", "Summarise this topic in 10 key points", "What does the examiner want for a 6-mark 'explain' question?"] },
+  hints: { note: "You get one hint or next step at a time. Ask for the full solution whenever you want it.",
+    extra: "HINT MODE: Do not give the full solution. Give only the next hint or step (a nudge, a question back, or the first line of working), then ask the student to try. Only give the complete worked solution if the student explicitly asks for it or has tried three times.",
+    starters: ["Help me with this question step by step", "I'm stuck on the first step", "Check my next step"] },
+  explain: { note: "Name a concept and explain it in your own words. The tutor checks it against what the mark scheme needs and finds the gaps.",
+    extra: "EXPLAIN-IT-BACK MODE: The student will explain a concept in their own words. If they only name a concept, ask them to explain it first and do not explain it yourself. When they explain: list what they got right, then the gaps and misconceptions compared with what the syllabus and mark schemes require, then a model explanation. End with two lines exactly: \"Score: X/10\" and \"Topic: <syllabus topic>\", then ask one follow-up question on the biggest gap.",
+    starters: ["Test me on a concept from this topic", "I'll explain how this works…"] },
+};
+function renderMode() {
+  const m = MODES[$("askMode").value]; $("modeNote").textContent = m.note;
+  $("starters").innerHTML = m.starters.map((s) => `<button type="button">${esc(s)}</button>`).join("");
+}
+$("askMode").addEventListener("change", () => { local.set("askMode", $("askMode").value); renderMode(); });
+$("starters").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; const t = ctx().topic;
+  $("askIn").value = b.textContent + (t ? ` (topic: ${t})` : ""); $("askIn").focus(); });
+function loadChat() { chat = local.get("chat:" + ctx().key, []); renderChat(); }
+// Files are kept in full only while the page is open; saved chats keep just their names (so the browser's storage doesn't fill up).
+function saveChat() { local.set("chat:" + ctx().key, chat.slice(-40).map((m) => ({ role: m.role, text: m.text, imgs: m.imgs ? (m.imgs.length ?? m.imgs) : 0, src: m.src, docs: m.docs?.map((d) => d.name || d) }))); }
+const docChip = (d) => `<span class="file">📄 ${esc(d.name || d)}</span>`;
+function renderChat() {
+  $("log").innerHTML = chat.map((m, i) => m.role === "user"
+    ? `<div class="msg me">${(m.docs || []).map(docChip).join("")}${Array.isArray(m.imgs) ? m.imgs.map((i) => `<img src="${i.url}" alt="Your photo">`).join("") : m.imgs ? `<span style="opacity:.8">[${m.imgs} photo]</span><br>` : ""}${esc(m.text).replace(/\n/g, "<br>")}</div>`
+    : `<div class="msg ai md" data-i="${i}">${md(m.text)}${srcHTML(m.src)}${m.text && !m.text.startsWith("⚠️") ? `<div class="acts noprint">${speakBtn()}<button type="button" class="ghost small dcq">Double-check</button></div>` : ""}${m.dc ? `<div class="fb md">${md(m.dc)}</div>` : ""}</div>`).join("");
+}
+async function ask() {
+  if (askDocs.some((d) => d.loading)) { $("askDocs").insertAdjacentHTML("beforeend", '<span class="muted">Wait for the file to finish reading…</span>'); return; }
+  const text = $("askIn").value.trim(); if (!text && !askImgs.length && !askDocs.length) return;
+  const imgs = askImgs.splice(0), docs = askDocs.splice(0); thumbs($("askThumbs"), askImgs); renderDocs(); $("askIn").value = "";
+  chat.push({ role: "user", text: text || (docs.length ? "Please help me with this file." : "Please help me with this question."), imgs, docs }, { role: "assistant", text: "" });
+  renderChat(); const out = $("log").lastElementChild; out.innerHTML = '<span class="spin"></span>Thinking…'; out.scrollIntoView({ block: "nearest" });
+  busy($("askSend"), true, "…");
+  const mode = $("askMode").value;
+  const messages = chat.slice(0, -1).map((m) => {
+    const docs = (m.docs || []).filter((d) => typeof d === "object");
+    const pics = [...(Array.isArray(m.imgs) ? m.imgs : []), ...docs.flatMap((d) => d.imgs || [])];
+    const docText = docs.map((d) => d.text ? `<document name="${d.name}" pages="${d.pages}">\n${d.text}\n</document>\n\n` : d.imgs?.length ? `(The file "${d.name}" is a scan: its pages are the attached pictures, in order.)\n\n` : "").join("")
+      + (m.docs || []).filter((d) => typeof d === "string").map((n) => `(Earlier I shared the file "${n}", which is no longer attached.)\n\n`).join("");
+    const t = docText + m.text;
+    return { role: m.role, content: pics.length ? [...imgBlocks(pics), { type: "text", text: t }] : t };
+  });
+  try {
+    let src = [];
+    const reply = await streamChat({ system: system(MODES[mode].extra), messages,
+      library: $("useLib").checked ? libReq(chat.slice(-4).filter((m) => m.role === "user").map((m) => m.text).join(" "), null, { tips: true }) : null,
+      onSources: (s) => { src = s; }, onText: (t) => { out.innerHTML = md(t); } });
+    chat[chat.length - 1].text = reply || "(No answer came back. Try again.)"; chat[chat.length - 1].src = src;
+    if (mode === "explain") { const sc = scoreOf(reply); if (sc) record(topicOf(reply) || ctx().topic, sc[0], sc[1], "explain"); }
+    if (settings.autoSpeak) speak(reply);
+    if (settings.doubleCheck && /\\\(|\\\[|\d\s*[=×÷]/.test(reply)) setTimeout(() => $("log").querySelector(`[data-i="${chat.length - 1}"] .dcq`)?.click(), 50);
+  } catch (e) { chat[chat.length - 1].text = "⚠️ " + e.message; }
+  renderChat(); saveChat(); busy($("askSend"), false); $("log").lastElementChild?.scrollIntoView({ block: "nearest" });
+}
+$("askSend").addEventListener("click", ask);
+$("log").addEventListener("click", async (e) => {
+  const sp = e.target.closest(".spk"); if (sp) { toggleSpeak(sp.closest(".msg"), sp); return; }
+  const b = e.target.closest(".dcq"); if (!b) return;
+  const i = +b.closest(".msg").dataset.i, m = chat[i], qn = chat.slice(0, i).reverse().find((x) => x.role === "user");
+  busy(b, true, "Checking…");
+  try { m.dc = await secondOpinion(qn?.text || "", m.text, Array.isArray(qn?.imgs) ? qn.imgs : []); } catch (err) { m.dc = "⚠️ " + err.message; }
+  renderChat(); saveChat();
+});
+
+// ---- Upload files (PDF or text) into the chat ----
+let pdfjs = null;
+const loadPdfjs = async () => (pdfjs ||= await import("/vendor/pdfjs.mjs"));
+const MAX_DOC_CHARS = 150000, MAX_SCAN_PAGES = 15;
+// Read a PDF or text file so the AI can use it: its text, or pictures of its pages if it's a scan.
+async function fileForAI(file, onNote = () => {}) {
+  const d = { name: file.name, pages: 1, text: "", imgs: [], note: "" };
+  if (/\.pdf$/i.test(file.name) || file.type === "application/pdf") {
+    const lib = await loadPdfjs();
+    const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false, useSystemFonts: true }).promise;
+    d.pages = doc.numPages; const parts = [];
+    for (let i = 1; i <= doc.numPages; i++) {
+      const tc = await (await doc.getPage(i)).getTextContent();
+      parts.push(`--- Page ${i} ---\n` + tc.items.map((x) => (x.str || "") + (x.hasEOL ? "\n" : " ")).join("").replace(/[ \t]+/g, " ").trim());
+      onNote(`reading page ${i} of ${doc.numPages}…`);
+    }
+    const text = parts.join("\n\n"), real = text.replace(/--- Page \d+ ---/g, "").replace(/\s/g, "").length;
+    if (real < 40 * doc.numPages) {
+      const n = Math.min(doc.numPages, MAX_SCAN_PAGES);
+      for (let i = 1; i <= n; i++) {
+        onNote(`scanned PDF, turning page ${i} of ${n} into a picture…`);
+        const pg = await doc.getPage(i), v1 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: Math.min(2, 1400 / v1.width) });
+        const c = document.createElement("canvas"); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+        await pg.render({ canvasContext: c.getContext("2d"), viewport: vp, canvas: c }).promise;
+        const url = c.toDataURL("image/jpeg", 0.75); d.imgs.push({ url, media_type: "image/jpeg", data: url.split(",")[1] });
+      }
+      d.note = `scanned, ${n} page${n > 1 ? "s" : ""} read as pictures` + (doc.numPages > n ? ` (only the first ${n} of ${doc.numPages})` : "");
+    } else {
+      d.text = text.length > MAX_DOC_CHARS ? text.slice(0, MAX_DOC_CHARS) + "\n[…the rest of the file was cut to fit]" : text;
+      d.note = `${doc.numPages} page${doc.numPages > 1 ? "s" : ""}` + (text.length > MAX_DOC_CHARS ? ", very long so only the start is used" : "");
+    }
+  } else {
+    const text = await file.text();
+    d.text = text.slice(0, MAX_DOC_CHARS); d.note = `${Math.round(text.length / 1000) || 1}k characters`;
+  }
+  return d;
+}
+async function readDoc(file) {
+  const d = { name: file.name, pages: 1, text: "", imgs: [], file, loading: true, note: "" };
+  askDocs.push(d); renderDocs();
+  try { Object.assign(d, await fileForAI(file, (n) => { d.note = n; renderDocs(); })); }
+  catch (e) { askDocs.splice(askDocs.indexOf(d), 1); renderDocs(); $("askDocs").insertAdjacentHTML("beforeend", `<span class="err">Couldn't read ${esc(file.name)}: ${esc(e.message)}</span>`); return; }
+  d.loading = false; renderDocs();
+}
+function renderDocs() {
+  $("askDocs").innerHTML = askDocs.map((d, n) => `<span class="doc">📄 <b title="${esc(d.name)}">${esc(d.name)}</b> <span class="muted">${d.loading ? '<span class="spin"></span>' : ""}${esc(d.note)}</span>
+    ${!d.loading && /\.pdf$/i.test(d.name) ? `<button type="button" class="ghost" data-save="${n}" title="Keep it in your Library so the tutor can use it in every tab">Save to Library</button>` : ""}
+    <button type="button" class="ghost" data-del="${n}" aria-label="Remove file">×</button></span>`).join("");
+}
+$("askDocs").addEventListener("click", async (e) => {
+  const del = e.target.closest("[data-del]"), save = e.target.closest("[data-save]");
+  if (del) { askDocs.splice(+del.dataset.del, 1); renderDocs(); }
+  if (save) {
+    const d = askDocs[+save.dataset.save]; save.disabled = true; save.textContent = "Saving…";
+    const r = await fetch("/api/library/upload?name=" + encodeURIComponent(d.name), { method: "POST", body: d.file }).catch(() => null);
+    save.textContent = r?.ok ? "Saved to Library ✓" : "Couldn't save";
+    if (r?.ok) libFiles = [];
+  }
+});
+$("askUpload").addEventListener("click", () => $("askDocFile").click());
+$("askDocFile").addEventListener("change", (e) => { for (const f of e.target.files) readDoc(f); e.target.value = ""; });
+// Drag and drop files onto the message box.
+const composer = document.querySelector("#p-ask .composer");
+composer.addEventListener("dragover", (e) => { e.preventDefault(); composer.classList.add("drop"); });
+composer.addEventListener("dragleave", () => composer.classList.remove("drop"));
+composer.addEventListener("drop", async (e) => {
+  e.preventDefault(); composer.classList.remove("drop");
+  const fs = [...e.dataTransfer.files], pics = fs.filter((f) => f.type.startsWith("image/"));
+  if (pics.length) { askImgs.push(...await readImages(pics)); thumbs($("askThumbs"), askImgs); }
+  fs.filter((f) => !f.type.startsWith("image/")).forEach(readDoc);
+});
+$("askIn").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(); } });
+$("askPhoto").addEventListener("click", () => $("askFile").click());
+$("askFile").addEventListener("change", async (e) => { askImgs.push(...await readImages(e.target.files)); e.target.value = ""; thumbs($("askThumbs"), askImgs); });
+$("askIn").addEventListener("paste", async (e) => { const f = [...e.clipboardData.files].filter((x) => x.type.startsWith("image/")); if (f.length) { askImgs.push(...await readImages(f)); thumbs($("askThumbs"), askImgs); } });
+$("askClear").addEventListener("click", () => { chat = []; askDocs = []; renderDocs(); saveChat(); renderChat(); });
+
+// ================= Quiz engine (used by Quiz me and By topic) =================
+const QUIZ_SCHEMA = { type: "object", additionalProperties: false, required: ["questions"], properties: { questions: { type: "array", items: {
+  type: "object", additionalProperties: false, required: ["kind", "question", "options", "correct", "marks", "markScheme", "explanation", "topic", "source"],
+  properties: { kind: { type: "string", enum: ["mcq", "written"] }, question: { type: "string" }, options: { type: "array", items: { type: "string" } },
+    correct: { type: "integer" }, marks: { type: "integer" }, markScheme: { type: "string" }, explanation: { type: "string" },
+    topic: { type: "string" }, source: { type: "string" } } } } } };
+const QUIZ_RULES = `For multiple choice: kind "mcq", exactly 4 options, correct is the 0-based index, marks 1. For written: kind "written", options [], correct -1, marks 1-8.
+markScheme: the marking points as the examiner lists them, one per line, with (1) per mark, M/A/B marks for maths where the board uses them. explanation: a short, clear explanation of the right answer.
+topic: the syllabus topic the question tests, in the syllabus's own words (short). source: the real paper and question number it comes from (e.g. "June 2023 Paper 42 Q3"), or "" if you wrote it.
+Include any data, values or a text description of a diagram the student needs inside the question.`;
+function makeQuiz(box, { onDone, onAnswer } = {}) {
+  let qs = [];
+  const render = () => {
+    const got = qs.reduce((a, q) => a + (q.got ?? 0), 0), max = qs.reduce((a, q) => a + q.marks, 0), done = qs.filter((q) => q.got != null).length;
+    box.innerHTML = (qs.length ? `<div style="margin:18px 0"><div class="score">${got} / ${max}</div><div class="muted">${done} of ${qs.length} questions answered</div></div>` : "") +
+      qs.map((q, i) => `<div class="q" data-i="${i}"><h4>Question ${i + 1} · ${q.marks} mark${q.marks > 1 ? "s" : ""}${q.topic ? " · " + esc(q.topic) : ""}${q.source ? " · " + esc(q.source) : ""}</h4><div class="md">${md(q.question)}</div>
+      ${q.kind === "mcq" ? q.options.map((o, j) => `<button type="button" class="opt ${q.pick != null ? (j === q.correct ? "right" : j === q.pick ? "wrong" : "") : ""}" data-j="${j}" ${q.pick != null ? "disabled" : ""}>${String.fromCharCode(65 + j)}. ${mdInline(o)}</button>`).join("")
+        : `<textarea data-a="${i}" placeholder="Write your answer as you would in the exam" ${q.got != null ? "disabled" : ""}>${esc(q.answer || "")}</textarea><div class="row" style="margin-top:8px"><button type="button" class="markq" ${q.got != null ? "disabled" : ""}>Mark my answer</button><button type="button" class="ghost showms">Show mark scheme</button><button type="button" class="ghost modelq">Compare with a model answer</button></div>`}
+      ${q.fb ? `<div class="fb md">${md(q.fb)}</div>` : ""}${q.model ? `<div class="fb">${q.model}</div>` : ""}</div>`).join("");
+  };
+  const finish = (q) => {
+    record(q.topic || ctx().topic, q.got, q.marks, "quiz");
+    if (q.got < q.marks) addMistake({ ...q, answer: q.kind === "mcq" ? q.options[q.pick] : q.answer }); else if (q.mid) fixMistake(q.mid);
+    onAnswer?.(q);
+    if (q.got < q.marks) addCard(q.question + (q.kind === "mcq" ? "\n\n" + q.options.map((o, j) => `${String.fromCharCode(65 + j)}. ${o}`).join("\n") : ""), (q.kind === "mcq" ? `**${String.fromCharCode(65 + q.correct)}**. ` : "") + q.markScheme + "\n\n" + q.explanation, "missed");
+    if (qs.every((x) => x.got != null)) onDone?.(qs);
+  };
+  box.addEventListener("click", async (e) => {
+    const card = e.target.closest(".q"); if (!card) return; const q = qs[+card.dataset.i];
+    const opt = e.target.closest(".opt");
+    if (opt && q.pick == null) { q.pick = +opt.dataset.j; q.got = q.pick === q.correct ? q.marks : 0;
+      q.fb = (q.got ? "**Correct.** " : `**Not quite.** The answer is ${String.fromCharCode(65 + q.correct)}. `) + q.explanation; finish(q); render(); return; }
+    const ta = card.querySelector("textarea"); if (ta) q.answer = ta.value;
+    if (e.target.closest(".showms")) { q.fb = "**Mark scheme**\n\n" + q.markScheme + "\n\n" + q.explanation; render(); return; }
+    const mb2 = e.target.closest(".modelq");
+    if (mb2) { busy(mb2, true, "Writing a model answer…"); try { q.model = await modelAnswerHTML({ question: q.question, marks: q.marks, markScheme: q.markScheme, answer: q.answer }); } catch (err) { q.model = `<p class="err">${esc(err.message)}</p>`; } render(); return; }
+    const mb = e.target.closest(".markq"); if (!mb || !q.answer?.trim()) return;
+    busy(mb, true, "Marking…");
+    try {
+      const fb = await streamChat({ effort: "high", library: libReq(q.question, ["Mark scheme", "Examiner report"], { tips: true }), system: system(EXAMINER), messages: [{ role: "user", content:
+        `Question (${q.marks} marks):\n${q.question}\n\nMark scheme:\n${q.markScheme}\n\nStudent answer:\n${q.answer}\n\nMark this answer against the mark scheme. Start with exactly "Score: X/${q.marks}" on its own line. Then list which marking points were awarded and which were missed, and finish with a model full-mark answer.` }],
+        onText: (t) => { card.querySelector(".fb")?.remove(); card.insertAdjacentHTML("beforeend", `<div class="fb md">${md(t)}</div>`); } });
+      const sc = scoreOf(fb); q.got = sc ? Math.min(sc[0], q.marks) : 0; q.fb = fb;
+      if (settings.doubleCheck) { card.querySelector(".fb")?.insertAdjacentHTML("beforeend", '<p class="muted"><span class="spin"></span>A second AI is checking the mark…</p>'); q.fb += await secondMarkNote({ question: q.question, markScheme: q.markScheme, answer: q.answer, marks: q.marks, got: q.got }); }
+      finish(q);
+    } catch (err) { q.fb = "⚠️ " + err.message; }
+    render();
+  });
+  return { set(list) { qs = list || []; render(); }, get: () => qs, render };
+}
+
+const quiz = makeQuiz($("quizBox"), { onDone: () => quizDone() });
+let quizFile = null;
+$("qGo").addEventListener("click", async () => {
+  const n = +$("qNum").value, type = $("qType").value, topic = $("qTopic").value.trim() || ctx().topic;
+  $("qErr").textContent = ""; busy($("qGo"), true, "Writing questions…");
+  const lib = $("qLib").checked, fromFile = lib ? quizFile : null;
+  try {
+    const d = await getJSON({ system: system(), schema: QUIZ_SCHEMA, fromFile, library: lib && !fromFile ? libReq(topic || ctx().subject + " exam question", ["Question paper", "Mark scheme", "Specimen paper", "Specimen mark scheme"], { k: 10 }) : null, prompt:
+      `Write ${n} exam-style questions ${topic ? `on "${topic}"` : "covering a spread of the whole syllabus"} at ${$("qDiff").value} level, in the style of real ${ctx().board} ${ctx().level} ${ctx().subject} papers.
+Question types: ${type === "mcq" ? "all multiple choice" : type === "written" ? "all written (short answer, calculation, explain/describe)" : "about half multiple choice and half written"}.
+If past-paper excerpts are given, prefer reusing those real questions (with their real mark schemes) over writing new ones.
+${QUIZ_RULES}` });
+    quiz.set(d.questions); quizMeta = null; friendQuiz = null; $("qShare").disabled = false; $("qShareBox").innerHTML = "";
+  } catch (e) { $("qErr").textContent = e.message; }
+  busy($("qGo"), false);
+});
+$("qTopic").addEventListener("input", () => { quizFile = null; $("qFrom").textContent = ""; });
+
+// ================= Mock exam =================
+const MOCK_RESULT = { type: "object", additionalProperties: false, required: ["questions", "total", "max", "grade", "gradeNote", "summary", "tips"], properties: {
+  questions: { type: "array", items: { type: "object", additionalProperties: false, required: ["number", "topic", "awarded", "max", "feedback"],
+    properties: { number: { type: "string" }, topic: { type: "string" }, awarded: { type: "number" }, max: { type: "number" }, feedback: { type: "string" } } } },
+  total: { type: "number" }, max: { type: "number" }, grade: { type: "string" }, gradeNote: { type: "string" }, summary: { type: "string" }, tips: { type: "array", items: { type: "string" } } } };
+let mock = null, mockTick = null;
+function paperFiles(p) {
+  const re = new RegExp(p.m, "i");
+  return libFiles.filter((f) => re.test(f.name)).sort((a, b) => (b.year || 0) - (a.year || 0) || b.name.localeCompare(a.name));
+}
+async function renderMockSetup() {
+  if (!libFiles.length) await loadLibFiles();
+  const ps = papers();
+  $("mkPaper").innerHTML = ps.length ? ps.map((p, i) => `<option value="${i}">${esc(p.p)} · ${fmtMin(p.min)} · ${p.marks} marks</option>`).join("") : '<option value="-1">Pick one of your subjects above to get its papers</option>';
+  const keep = local.get("mkPaper:" + ctx().key, 0); if (ps[keep]) $("mkPaper").value = keep;
+  renderMockSources();
+}
+function renderMockSources() {
+  const p = papers()[+$("mkPaper").value];
+  if (!p) { $("mkSource").innerHTML = ""; $("mkInfo").textContent = ""; $("mkGo").disabled = true; return; }
+  const fs = paperFiles(p);
+  $("mkSource").innerHTML = `<option value="mixed">Mixed paper built from real past questions</option>` + fs.map((f) => `<option value="${esc(f.rel)}">${esc(f.session ? f.session + " " : "")}${f.year || ""} · ${esc(f.name)}</option>`).join("");
+  if (fs.length) $("mkSource").value = fs[0].rel;
+  $("mkGo").disabled = false;
+  $("mkInfo").textContent = `Official time ${fmtMin(p.min)}, ${p.marks} marks. ` + (fs.length ? `${fs.length} real paper${fs.length > 1 ? "s" : ""} for this in your Library.` : "No real papers for this in your Library yet: use Library > Get official papers, or try a mixed paper.");
+}
+$("mkPaper").addEventListener("change", () => { local.set("mkPaper:" + ctx().key, +$("mkPaper").value); renderMockSources(); });
+function timerHTML() { return `<div class="timer" id="mkTimer"><div><div style="font-size:14px">${esc(mock.p.p)}</div><b id="mkClock"></b></div><div class="row"><button type="button" id="mkFinish">Finish and mark</button></div></div>`; }
+function tick() {
+  if (!mock) return;
+  const left = Math.max(0, mock.end - Date.now()), m = Math.floor(left / 60000), s = Math.floor(left / 1000) % 60;
+  const el = $("mkClock"); if (el) el.textContent = `${Math.floor(m / 60) ? Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0") : m}:${String(s).padStart(2, "0")} left`;
+  $("mkTimer")?.classList.toggle("low", left < 5 * 60000);
+  if (left <= 0 && !mock.marking) { mock.timeUp = true; finishMock(); }
+}
+$("mkGo").addEventListener("click", async () => {
+  const p = papers()[+$("mkPaper").value]; if (!p) return;
+  const src = $("mkSource").value; $("mkErr").textContent = "";
+  mock = { p, src, imgs: [], start: Date.now() };
+  if (src === "mixed") {
+    busy($("mkGo"), true, "Building your paper…");
+    try {
+      const fs = paperFiles(p).sort(() => Math.random() - 0.5).slice(0, 4).map((f) => f.rel);
+      const d = await getJSON({ system: system(), schema: QUIZ_SCHEMA, files: fs, effort: "medium",
+        library: fs.length ? null : libReq(p.p + " exam questions", ["Question paper", "Specimen paper"], { k: 10 }), prompt:
+        `Build one complete mock of "${p.p}" worth exactly ${p.marks} marks in total, to be sat in ${fmtMin(p.min)}, matching the real paper's structure and question styles.
+${fs.length ? "Use real questions taken from the past papers provided (spread across the papers and topics), with their real mark schemes, and give each one's source." : "No real papers are available, so write questions in the exact style of this paper."}
+${/multiple choice/i.test(p.p) ? "All questions are multiple choice." : ""}
+${QUIZ_RULES}` });
+      mock.qs = d.questions || [];
+    } catch (e) { $("mkErr").textContent = e.message; busy($("mkGo"), false); mock = null; return; }
+    busy($("mkGo"), false);
+  }
+  mock.end = Date.now() + p.min * 60000;
+  $("mockSetup").style.display = "none"; renderMockRun();
+  clearInterval(mockTick); mockTick = setInterval(tick, 1000); tick();
+});
+function renderMockRun() {
+  const box = $("mockRun");
+  if (mock.src !== "mixed") {
+    box.innerHTML = timerHTML() + `<p class="muted">Work through the paper below (or print it). Write your answers in the box with question numbers, like "1(a) …", or photograph your answer sheets. For multiple choice just write "1 B, 2 D, …".</p>
+      <iframe class="pdf" src="${fileURL(mock.src)}" title="Question paper"></iframe>
+      <label style="margin-top:12px">Your answers<textarea id="mkAns" style="min-height:220px" placeholder="1(a) …&#10;1(b) …"></textarea></label>
+      <div class="row" style="margin-top:8px"><button class="ghost" id="mkPhoto" type="button">Add photos of my answers</button></div><div class="thumbs" id="mkThumbs" style="margin-top:8px"></div>
+      <input type="file" id="mkFile" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>`;
+    $("mkPhoto").addEventListener("click", () => $("mkFile").click());
+    $("mkFile").addEventListener("change", async (e) => { mock.imgs.push(...await readImages(e.target.files)); e.target.value = ""; thumbs($("mkThumbs"), mock.imgs); });
+  } else {
+    box.innerHTML = timerHTML() + mock.qs.map((q, i) => `<div class="q"><h4>Question ${i + 1} · ${q.marks} mark${q.marks > 1 ? "s" : ""}${q.source ? " · " + esc(q.source) : ""}</h4><div class="md">${md(q.question)}</div>
+      ${q.kind === "mcq" ? q.options.map((o, j) => `<button type="button" class="opt mkopt" data-i="${i}" data-j="${j}">${String.fromCharCode(65 + j)}. ${mdInline(o)}</button>`).join("") : `<textarea class="mkw" data-i="${i}" placeholder="Your answer"></textarea>`}</div>`).join("");
+    box.querySelectorAll(".mkopt").forEach((b) => b.addEventListener("click", () => { const q = mock.qs[+b.dataset.i]; q.pick = +b.dataset.j;
+      box.querySelectorAll(`.mkopt[data-i="${b.dataset.i}"]`).forEach((x) => x.classList.toggle("sel", x === b)); }));
+  }
+  $("mkFinish").addEventListener("click", () => finishMock());
+}
+async function finishMock() {
+  if (!mock || mock.marking) return; mock.marking = true; clearInterval(mockTick);
+  const used = Math.round((Date.now() - mock.start) / 60000), p = mock.p;
+  const box = $("mockRun");
+  let prompt, fromFile = null, images = [];
+  if (mock.src !== "mixed") {
+    const ans = $("mkAns")?.value || ""; images = mock.imgs; fromFile = mock.src;
+    prompt = `The student sat "${p.p}" (${p.marks} marks, ${fmtMin(p.min)}) from the paper provided, in ${used} minutes${mock.timeUp ? " (time ran out)" : ""}.
+Their answers are below${images.length ? " and in the attached photos of their answer sheets" : ""}:\n${ans || "(see photos)"}\n
+Mark every question on the paper strictly against the provided mark scheme (unanswered questions get 0). One entry per question part where practical, with the topic it tests and short feedback naming the marking points missed.
+total = marks awarded; max = ${p.marks}. Grade: estimate the grade this score would get. If grade thresholds are given in the excerpts, use them and say so in gradeNote; otherwise give a rough estimate from typical boundaries for this paper and say it is approximate.
+summary: 2-3 sentences on strengths and what to fix. tips: up to 4 examiner tips, using the examiner report excerpts when given.`;
+  } else {
+    box.querySelectorAll(".mkw").forEach((t) => { mock.qs[+t.dataset.i].answer = t.value; });
+    prompt = `The student sat a mock of "${p.p}" (${p.marks} marks) in ${used} minutes${mock.timeUp ? " (time ran out)" : ""}. Mark each question strictly against its mark scheme.\n\n` +
+      mock.qs.map((q, i) => `Question ${i + 1} (${q.marks} marks, topic: ${q.topic})\n${q.question}\n${q.kind === "mcq" ? `Options: ${q.options.map((o, j) => String.fromCharCode(65 + j) + ". " + o).join(" | ")}\nCorrect: ${String.fromCharCode(65 + q.correct)}\nStudent chose: ${q.pick != null ? String.fromCharCode(65 + q.pick) : "(no answer)"}` : `Mark scheme:\n${q.markScheme}\nStudent answer:\n${q.answer || "(no answer)"}`}`).join("\n\n") +
+      `\n\nOne entry per question (number "1", "2", …). total = marks awarded; max = ${mock.qs.reduce((a, q) => a + q.marks, 0)}. Grade: estimate the grade, using grade thresholds from the excerpts if given (say so in gradeNote), otherwise a rough estimate that you label approximate. summary: 2-3 sentences. tips: up to 4 examiner tips, using examiner report excerpts when given.`;
+  }
+  box.querySelector("#mkTimer")?.remove();
+  box.insertAdjacentHTML("afterbegin", '<div class="box" id="mkMarking"><span class="spin"></span>Marking your paper like an examiner… this can take a minute.</div>');
+  try {
+    const r = await getJSON({ system: system(EXAMINER), schema: MOCK_RESULT, effort: "high", fromFile, images,
+      library: libReq(`${p.p} grade thresholds boundaries examiner report common errors`, ["Grade thresholds", "Examiner report"], { k: 6 }), prompt });
+    const pct = r.max ? Math.round((r.total / r.max) * 100) : 0;
+    for (const q of r.questions) { record(q.topic, q.awarded, q.max, "mock"); if (q.awarded < q.max && mock.qs) { const src = mock.qs[+q.number - 1]; if (src) { addCard(src.question, src.markScheme + "\n\n" + src.explanation, "missed"); addMistake({ ...src, answer: src.kind === "mcq" ? src.options[src.pick] : src.answer, why: q.feedback }); } } }
+    saved.progress.push({ k: ctx().key, t: "MOCK: " + p.p, s: r.total, m: r.max, src: "mockpaper", d: Date.now(), g: r.grade }); persist("progress");
+    box.innerHTML = `<div class="box"><div class="score">${r.total} / ${r.max}</div><p><b>${pct}%</b> · estimated grade <b>${esc(r.grade)}</b> · time used ${used} of ${p.min} min</p>
+      <p class="muted">${esc(r.gradeNote)}</p><div class="md">${md(r.summary)}</div>
+      ${r.tips.length ? `<h3>Examiner tips</h3><ul>${r.tips.map((t) => `<li>${mdInline(t)}</li>`).join("")}</ul>` : ""}
+      ${fromFile ? `<p><a href="${fileURL(fromFile)}" target="_blank" rel="noopener">Open the paper</a></p>` : ""}</div>
+      <h3>Question by question</h3>${r.questions.map((q) => `<div class="q"><h4>${esc(q.number)} · ${esc(q.topic)} · <b>${q.awarded}/${q.max}</b></h4><div class="md">${md(q.feedback)}</div></div>`).join("")}
+      <button type="button" id="mkAgain">Sit another paper</button>`;
+  } catch (e) {
+    $("mkMarking")?.remove(); $("mkErr").textContent = "Marking failed: " + e.message + ". Your answers are still here, so you can try again.";
+    box.insertAdjacentHTML("afterbegin", '<button type="button" id="mkRetry">Try marking again</button>');
+    $("mkRetry").addEventListener("click", () => { $("mkRetry").remove(); mock.marking = false; finishMock(); });
+    return;
+  }
+  $("mkAgain").addEventListener("click", () => { mock = null; $("mockRun").innerHTML = ""; $("mockSetup").style.display = ""; renderMockSetup(); });
+}
+onShow.mock = () => { if (!mock) renderMockSetup(); };
+
+// ================= By topic =================
+const tpQuiz = makeQuiz($("tpQuiz"));
+let tpHits = [];
+$("tpGo").addEventListener("click", async () => {
+  const q = $("tpQ").value.trim(); if (!q) return; const c = ctx(); $("tpErr").textContent = "";
+  const d = await (await fetch(`/api/library/search?q=${encodeURIComponent(q)}&code=${encodeURIComponent(c.code)}&subject=${encodeURIComponent(c.subject)}&types=${encodeURIComponent("Question paper,Specimen paper")}&k=20`)).json();
+  tpHits = d.hits || [];
+  $("tpHits").innerHTML = tpHits.length ? `<p class="muted">${tpHits.length} matching places in your past papers:</p>` + tpHits.map((h) => `<div class="hit"><a href="${fileURL(h.rel, h.page)}" target="_blank" rel="noopener"><b>${esc(h.name)} · p.${h.page}</b></a>${h.year ? ` <span class="tag">${esc(h.session || "")} ${h.year}</span>` : ""}\n${esc(h.text.slice(0, 400))}…</div>`).join("")
+    : '<p class="muted">No past-paper questions found for that in your Library. Get papers in the Library tab, or try another word.</p>';
+  $("tpPractise").disabled = !tpHits.length;
+});
+$("tpQ").addEventListener("keydown", (e) => { if (e.key === "Enter") $("tpGo").click(); });
+$("tpPractise").addEventListener("click", async () => {
+  const q = $("tpQ").value.trim(); busy($("tpPractise"), true, "Pulling out the questions…"); $("tpErr").textContent = "";
+  try {
+    const d = await getJSON({ system: system(), schema: QUIZ_SCHEMA, library: libReq(q, ["Question paper", "Mark scheme", "Specimen paper", "Specimen mark scheme"], { k: 16 }), prompt:
+      `From the real past-paper excerpts provided, pull out up to 10 real questions on "${q}". Keep the original wording, marks and data, and use the matching mark scheme excerpts for markScheme (if a mark scheme isn't in the excerpts, write one in the board's style). Give each one's source paper and question number.
+${QUIZ_RULES}` });
+    tpQuiz.set(d.questions);
+  } catch (e) { $("tpErr").textContent = e.message; }
+  busy($("tpPractise"), false);
+});
+
+// ================= Mark my work =================
+let mImgs = [], mSrc = [], mLast = null;
+$("mOut").addEventListener("click", async (e) => {
+  const b = e.target.closest("#mModel"); if (!b || !mLast) return; busy(b, true, "Writing a model answer…");
+  try { $("mModelOut").innerHTML = await modelAnswerHTML({ question: mLast.question || "(the question is in the photos)", marks: mLast.marks, markScheme: "", answer: mLast.answer || "(my answer is in the photos)", images: mLast.imgs }); }
+  catch (err) { $("mModelOut").innerHTML = `<p class="err">${esc(err.message)}</p>`; }
+  busy(b, false);
+});
+$("mPhoto").addEventListener("click", () => $("mFile").click());
+$("mFile").addEventListener("change", async (e) => { mImgs.push(...await readImages(e.target.files)); e.target.value = ""; thumbs($("mThumbs"), mImgs); });
+$("mGo").addEventListener("click", async () => {
+  const q = $("mQ").value.trim(), a = $("mA").value.trim(), marks = +$("mMarks").value || 6;
+  $("mErr").textContent = ""; if (!a && !mImgs.length) { $("mErr").textContent = "Add your answer or a photo of it."; return; }
+  const out = $("mOut"); out.style.display = "block"; out.innerHTML = '<span class="spin"></span>Marking like an examiner…'; mSrc = [];
+  busy($("mGo"), true, "Marking…");
+  const text = `${q ? `Question (${marks} marks):\n${q}` : `The question is in the photo(s). It is worth ${marks} marks.`}\n\n${a ? `My answer:\n${a}` : "My answer is in the photo(s)."}
+\nMark my work exactly as a ${ctx().board} examiner would. If there is handwritten working, read it carefully and go through it line by line.
+Start with "Score: X/${marks}" on its own line. Then:
+1. Line-by-line marking: quote or describe each line of my working and the mark it earns, using the board's mark types (M1 method, A1 accuracy, B1 independent, or the marking points for science and essays), including follow-through and where I lost marks.
+2. A model full-mark answer.
+3. One thing to do differently next time.
+End with a line "Topic: <syllabus topic>".`;
+  try {
+    const t = await streamChat({ effort: "high", library: q ? libReq(q, ["Mark scheme", "Examiner report", "Question paper"], { tips: true }) : null, onSources: (s) => { mSrc = s; }, system: system(EXAMINER),
+      messages: [{ role: "user", content: mImgs.length ? [...imgBlocks(mImgs), { type: "text", text }] : text }], onText: (t) => { out.innerHTML = md(t) + srcHTML(mSrc); } });
+    mLast = { question: q, answer: a, marks, imgs: mImgs.slice(), text: t };
+    $("mOut").insertAdjacentHTML("beforeend", `<div class="row noprint" style="margin-top:10px"><button type="button" class="ghost small" id="mModel">Compare with a model answer</button>${speakBtn()}</div><div id="mModelOut"></div>`);
+    if (settings.doubleCheck) { $("mOut").insertAdjacentHTML("beforeend", '<p class="muted" id="mDC"><span class="spin"></span>A second AI is checking the mark…</p>');
+      const note = await secondMarkNote({ question: q || "(in the photos)", markScheme: "", answer: a || "(in the photos)", marks, got: scoreOf(t)?.[0], images: mImgs, firstMarking: t }); $("mDC").outerHTML = `<div class="md">${md(note)}</div>`; }
+    const sc = scoreOf(t); if (sc) { record(topicOf(t) || ctx().topic, sc[0], sc[1], "mark"); if (sc[0] < sc[1]) addMistake({ question: q || "(question in your photo)", answer: a || "(answer in your photo)", marks, got: sc[0], markScheme: (t.split(/model full-mark answer/i)[1] || "").slice(0, 1500), topic: topicOf(t) || ctx().topic, kind: q ? "written" : "photo", options: [], explanation: "" }); if (sc[0] < sc[1] && q) addCard(q, "Model answer and marking points: see your marked answer.\n\n" + t.split(/model full-mark answer/i)[1]?.slice(0, 1200) || "", "missed"); }
+  } catch (e) { out.style.display = "none"; $("mErr").textContent = e.message; }
+  busy($("mGo"), false);
+});
+
+// ================= Flashcards with spaced repetition =================
+const BOX_DAYS = [0, 1, 3, 7, 14, 30, 60, 120];
+const CARD_SCHEMA = { type: "object", additionalProperties: false, required: ["cards"], properties: { cards: { type: "array", items: {
+  type: "object", additionalProperties: false, required: ["front", "back"], properties: { front: { type: "string" }, back: { type: "string" } } } } } };
+let review = [], ri = 0, flip = false;
+const myCards = () => saved.deck.filter((c) => c.k === ctx().key);
+function renderDeck() {
+  const cards = myCards(), due = cards.filter((c) => c.due <= Date.now());
+  $("deckStats").innerHTML = `<div><b>${due.length}</b>due now</div><div><b>${cards.length}</b>cards for this subject</div><div><b>${cards.filter((c) => c.box >= 4).length}</b>well learnt</div><div><b>${cards.filter((c) => c.origin === "missed").length}</b>from questions you missed</div>`;
+  $("fReview").disabled = !due.length; $("fReview").textContent = due.length ? `Review ${due.length} due card${due.length > 1 ? "s" : ""}` : "Nothing due right now";
+}
+function renderCard() {
+  if (ri >= review.length) { $("fBox").style.display = "block"; $("fCard").className = "card"; $("fCard").textContent = "All done for now! Cards come back when they're due."; $("fPos").textContent = ""; $("fBtns").style.visibility = "hidden"; renderDeck(); return; }
+  $("fBox").style.display = "block"; $("fBtns").style.visibility = flip ? "visible" : "hidden"; const c = review[ri];
+  $("fCard").className = "card md" + (flip ? " back" : ""); $("fCard").innerHTML = `<div>${md(flip ? c.back : c.front)}</div>`;
+  $("fPos").textContent = `Card ${ri + 1} of ${review.length}` + (flip ? "" : " · tap the card (or press space) to see the answer");
+}
+function grade(how) {
+  const c = review[ri]; if (!c || !flip) return;
+  if (how === "again") { c.box = 0; c.due = Date.now() + 10 * 60000; review.push(c); }
+  else if (how === "hard") { c.box = Math.max(1, c.box); c.due = Date.now() + Math.max(1, BOX_DAYS[c.box] / 2) * DAY; }
+  else { c.box = Math.min(BOX_DAYS.length - 1, c.box + 1); c.due = Date.now() + BOX_DAYS[c.box] * DAY; record("Flashcards", 1, 1, "cards"); }
+  if (how !== "got") record("Flashcards", 0, 1, "cards");
+  persist("deck"); ri++; flip = false; renderCard();
+}
+$("fReview").addEventListener("click", () => { review = myCards().filter((c) => c.due <= Date.now()).sort((a, b) => a.due - b.due); ri = 0; flip = false; $("fList").innerHTML = ""; renderCard(); });
+$("fCard").addEventListener("click", () => { if (ri < review.length) { flip = !flip; renderCard(); } });
+$("fAgain").addEventListener("click", () => grade("again")); $("fHard").addEventListener("click", () => grade("hard")); $("fGot").addEventListener("click", () => grade("got"));
+document.addEventListener("keydown", (e) => { if (!$("p-cards").classList.contains("on") || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || $("fBox").style.display === "none") return;
+  if (e.key === " ") { e.preventDefault(); $("fCard").click(); } if (flip && e.key === "1") grade("again"); if (flip && e.key === "2") grade("hard"); if (flip && e.key === "3") grade("got"); });
+$("fManage").addEventListener("click", () => {
+  const cards = myCards().sort((a, b) => a.due - b.due);
+  $("fList").innerHTML = cards.length ? cards.map((c) => `<div class="file"><div class="md" style="flex:1">${md(c.front.slice(0, 220))}<span class="muted">Next: ${c.due <= Date.now() ? "now" : new Date(c.due).toLocaleDateString()} · level ${c.box}</span></div><button class="ghost small" type="button" data-del="${c.id}">Delete</button></div>`).join("") : '<p class="muted">No cards yet for this subject.</p>';
+});
+$("fList").addEventListener("click", (e) => { const b = e.target.closest("[data-del]"); if (!b) return; saved.deck = saved.deck.filter((c) => c.id !== b.dataset.del); persist("deck"); b.closest(".file").remove(); renderDeck(); });
+$("fGo").addEventListener("click", async () => {
+  const topic = $("fTopic").value.trim() || ctx().topic; $("fErr").textContent = "";
+  if (!topic) { $("fErr").textContent = "Type a topic first."; return; }
+  busy($("fGo"), true, "Making cards…");
+  try { const d = await getJSON({ system: system(), schema: CARD_SCHEMA, effort: "low", library: libReq(topic + " definition", ["Syllabus", "Mark scheme", "Book", "Document"], { k: 6 }), prompt:
+    `Make ${$("fNum").value} flashcards on "${topic}" for this syllabus: key definitions (worded as the mark scheme wants), equations with units, key facts and processes. Front: a short prompt or question. Back: the exact answer a student should learn, at most 3 lines.` });
+    (d.cards || []).forEach((c) => addCard(c.front, c.back)); renderDeck(); $("fErr").textContent = `Added ${d.cards?.length || 0} cards. They're due now.`; }
+  catch (e) { $("fErr").textContent = e.message; }
+  busy($("fGo"), false);
+});
+onShow.cards = renderDeck;
+
+// ================= Formula and definition sheets =================
+function specFile() {
+  return libFiles.filter((f) => f.type === "Syllabus" && forSubject(f) && !/update/i.test(f.name)).sort((a, b) => b.name.localeCompare(a.name))[0];
+}
+function showSheet() { const s = local.get("sheet:" + ctx().key, ""); $("shOut").innerHTML = s ? md(s) : '<p class="muted">No sheet yet for this subject.</p>'; }
+$("shGo").addEventListener("click", async () => {
+  if (!libFiles.length) await loadLibFiles();
+  const spec = specFile(), what = { both: "all formulas and equations (with units and what each symbol means) and all key definitions", formulas: "all formulas and equations, with units and what each symbol means", defs: "all key definitions, worded exactly as the mark schemes want", facts: "the key facts, processes and diagrams-in-words students must learn" }[$("shType").value];
+  const topic = $("shTopic").value.trim();
+  $("shErr").textContent = spec ? `Using ${spec.name}` : "No syllabus for this subject in your Library yet, so this comes from the tutor's own knowledge of the syllabus.";
+  const out = $("shOut"); out.innerHTML = '<span class="spin"></span>Writing your sheet…'; busy($("shGo"), true, "Writing…");
+  try {
+    const t = await streamChat({ system: system(), fromFile: spec?.rel, effort: "medium", messages: [{ role: "user", content:
+      `Make a revision sheet of ${what} for ${topic ? `the topic "${topic}"` : "the whole syllabus"}. Organise it under the syllabus's own topic headings, in its order. Mark Extended/Supplement or A2-only content clearly. Say which formulas are given on the exam's formula/data sheet and which must be learnt, if the syllabus says. Be complete but compact; use tables where it helps.` }],
+      onText: (x) => { out.innerHTML = md(x); } });
+    local.set("sheet:" + ctx().key, t);
+  } catch (e) { $("shErr").textContent = e.message; showSheet(); }
+  busy($("shGo"), false);
+});
+$("shPrint").addEventListener("click", () => window.print());
+onShow.sheets = async () => { showSheet(); if (!libFiles.length) await loadLibFiles(); const s = specFile(); $("shErr").textContent = s ? `Will use ${s.name} from your Library.` : ""; };
+
+// ================= Essay coach =================
+const wc = () => { const n = ($("esText").value.trim().match(/\S+/g) || []).length; $("esCount").textContent = `(${n} words)`; };
+$("esText").addEventListener("input", wc);
+$("esGo").addEventListener("click", async () => {
+  const text = $("esText").value.trim(), marks = +$("esMarks").value || 25; $("esErr").textContent = "";
+  if (text.split(/\s+/).length < 30) { $("esErr").textContent = "Paste at least a paragraph of your writing."; return; }
+  const out = $("esOut"); out.style.display = "block"; out.innerHTML = '<span class="spin"></span>Reading your writing…'; busy($("esGo"), true, "Reading…");
+  let src = [];
+  try {
+    const t = await streamChat({ effort: "high", onSources: (s) => { src = s; }, system: system("You are an experienced senior examiner for this English qualification."),
+      library: libReq(`${$("esType").value} assessment criteria level descriptors marking grid writing`, ["Mark scheme", "Syllabus", "Examiner report"], { k: 8, tips: true }),
+      messages: [{ role: "user", content: `Task type: ${$("esType").value}\nTask: ${$("esTask").value || "(not given)"}\nMarks available: ${marks}\n\nMy writing:\n${text}\n\n
+Assess this using the board's real assessment objectives and level/band descriptors for this kind of task (quote them from the mark scheme excerpts when given). Start with "Score: X/${marks}" on its own line, then:
+1. The level/band for each assessment objective (e.g. content and structure; style and accuracy), with the descriptor it matches and why.
+2. Three strengths, quoting my writing.
+3. The three changes that would move me up a band, each with a quoted sentence of mine rewritten to show how.
+4. Spelling, punctuation and grammar errors to fix (list them).
+End with a line "Topic: ${$("esType").value}".` }],
+      onText: (x) => { out.innerHTML = md(x); } });
+    out.innerHTML = md(t) + srcHTML(src);
+    const sc = scoreOf(t); if (sc) record($("esType").value, sc[0], sc[1], "essay");
+  } catch (e) { out.style.display = "none"; $("esErr").textContent = e.message; }
+  busy($("esGo"), false);
+});
+
+// ================= Coding practice =================
+const CODE_SCHEMA = { type: "object", additionalProperties: false, required: ["title", "task", "starter", "tests", "hint", "topic"], properties: {
+  title: { type: "string" }, task: { type: "string" }, starter: { type: "string" }, hint: { type: "string" }, topic: { type: "string" },
+  tests: { type: "array", items: { type: "object", additionalProperties: false, required: ["input", "output"], properties: { input: { type: "string" }, output: { type: "string" } } } } } };
+let cdTask = null, pyodide = null;
+async function loadPy() {
+  if (pyodide) return pyodide;
+  await new Promise((ok, bad) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"; s.onload = ok; s.onerror = () => bad(new Error("Couldn't load Python (needs internet the first time).")); document.head.append(s); });
+  pyodide = await window.loadPyodide(); return pyodide;
+}
+async function runPy(code, input) {
+  const py = await loadPy();
+  py.globals.set("__src", code); py.globals.set("__inp", input);
+  try {
+    return await py.runPythonAsync(`
+import sys, io, builtins
+__out = io.StringIO()
+__lines = iter(__inp.split("\\n"))
+def __input(prompt=""):
+    try: return next(__lines)
+    except StopIteration: raise EOFError("The program asked for more input than the test gives")
+__old = sys.stdout, builtins.input
+sys.stdout = __out; builtins.input = __input
+try:
+    exec(__src, {"__name__": "__main__"})
+    __res = __out.getvalue()
+except BaseException as e:
+    __res = __out.getvalue() + "\\nERROR: " + type(e).__name__ + ": " + str(e)
+finally:
+    sys.stdout, builtins.input = __old
+__res`);
+  } catch (e) { return "ERROR: " + e.message; }
+}
+function renderCode() {
+  const t = cdTask, py = $("cdLang").value === "python";
+  $("cdTask").innerHTML = `<div class="box"><h3 style="margin-top:0">${esc(t.title)}</h3><div class="md">${md(t.task)}</div>
+    ${t.tests.length ? `<details><summary class="muted">Example tests (${t.tests.length})</summary>${t.tests.slice(0, 2).map((x) => `<pre class="out">Input:\n${esc(x.input)}\nExpected output:\n${esc(x.output)}</pre>`).join("")}</details>` : ""}</div>
+    <textarea class="code" id="cdCode" spellcheck="false">${esc(t.starter)}</textarea>
+    <div class="row" style="margin-top:8px">${py ? '<button type="button" id="cdRun">Run tests</button>' : ""}<button type="button" class="ghost" id="cdCheck">Check with tutor</button><button type="button" class="ghost" id="cdHint">Hint</button></div>
+    <div id="cdOut"></div>`;
+  const ta = $("cdCode");
+  ta.addEventListener("keydown", (e) => { if (e.key === "Tab") { e.preventDefault(); const s = ta.selectionStart; ta.setRangeText("    ", s, ta.selectionEnd, "end"); } });
+  $("cdHint").addEventListener("click", () => { $("cdOut").innerHTML = `<div class="fb md">${md(t.hint)}</div>`; });
+  $("cdRun")?.addEventListener("click", async () => {
+    busy($("cdRun"), true, "Running…"); let pass = 0, html = "";
+    try {
+      for (const [i, x] of t.tests.entries()) {
+        const got = await runPy(ta.value, x.input), ok = got.trim().replace(/\s+\n/g, "\n") === x.output.trim().replace(/\s+\n/g, "\n");
+        if (ok) pass++;
+        html += `<div class="q"><h4>Test ${i + 1}: <span class="${ok ? "pass" : "failt"}">${ok ? "passed" : "failed"}</span></h4>${ok ? "" : `<pre class="out">Input:\n${esc(x.input)}\nExpected:\n${esc(x.output)}\nYour output:\n${esc(got)}</pre>`}</div>`;
+      }
+      $("cdOut").innerHTML = `<p><b>${pass} of ${t.tests.length} tests passed.</b></p>` + html;
+      record(t.topic, pass, t.tests.length, "code");
+    } catch (e) { $("cdOut").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+    busy($("cdRun"), false);
+  });
+  $("cdCheck").addEventListener("click", async () => {
+    const out = $("cdOut"); out.innerHTML = '<div class="msg ai md"><span class="spin"></span>Reading your code…</div>'; busy($("cdCheck"), true, "Checking…");
+    try { const r = await streamChat({ system: system("You are a programming examiner for this syllabus."), messages: [{ role: "user", content:
+      `Task:\n${t.task}\n\nMy ${py ? "Python" : "pseudocode"}:\n\`\`\`\n${ta.value}\n\`\`\`\n\n${py ? "" : "Check it follows the board's pseudocode conventions exactly. "}Start with "Score: X/10". Say whether it solves the task, find bugs and edge cases it misses, comment on style and efficiency the way the mark scheme would, and show a corrected version.` }],
+      onText: (x) => { out.firstElementChild.innerHTML = md(x); } });
+      const sc = scoreOf(r); if (sc) record(t.topic, sc[0], sc[1], "code");
+    } catch (e) { out.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+    busy($("cdCheck"), false);
+  });
+}
+$("cdGo").addEventListener("click", async () => {
+  const py = $("cdLang").value === "python"; $("cdErr").textContent = ""; busy($("cdGo"), true, "Writing a task…");
+  try {
+    cdTask = await getJSON({ system: system(), schema: CODE_SCHEMA, effort: "low", library: libReq(($("cdTopic").value || "programming") + " algorithm pseudocode", ["Question paper", "Syllabus"], { k: 4 }), prompt:
+      `Write one ${$("cdLevel").value} ${py ? "Python" : "pseudocode"} programming task on "${$("cdTopic").value || "a typical exam skill"}" in the style of this syllabus's programming questions.
+task: clear instructions in Markdown, saying exactly what input the program reads (with input()) and exactly what it prints. starter: ${py ? "a few lines of starter Python with comments" : "an empty pseudocode outline using the board's keywords"}.
+tests: ${py ? "4 to 6 tests; input is the lines typed in (joined with \\n), output is the exact printed output" : "[] (pseudocode is checked by the tutor)"}. hint: one helpful hint. topic: the syllabus topic.` });
+    renderCode();
+  } catch (e) { $("cdErr").textContent = e.message; }
+  busy($("cdGo"), false);
+});
+
+// ================= Exam countdown and plan =================
+function renderExams() {
+  const ps = papers();
+  $("exPaper").innerHTML = ps.length ? ps.map((p, i) => `<option value="${i}">${esc(p.p)}</option>`).join("") : '<option value="-1">Whole subject</option>';
+  const list = saved.exams.slice().sort((a, b) => a.date.localeCompare(b.date));
+  $("exList").innerHTML = list.length ? list.map((x) => { const d = Math.ceil((new Date(x.date + "T09:00") - Date.now()) / DAY);
+    return `<div class="file"><div><b>${esc(x.label)}</b><span class="muted">${esc(x.paper)} · ${new Date(x.date + "T12:00").toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" })} · ${d > 0 ? d + " days to go" : d === 0 ? "today" : "done"}</span></div><button class="ghost small" type="button" data-ex="${x.id}">Remove</button></div>`; }).join("")
+    : '<p class="muted">No exams added yet.</p>';
+  renderCountdown();
+}
+function renderCountdown() {
+  const next = saved.exams.filter((x) => new Date(x.date + "T23:59") >= Date.now()).sort((a, b) => a.date.localeCompare(b.date))[0];
+  const el = $("countdown");
+  if (!next) { el.innerHTML = "<b>Add exam dates</b>for a countdown"; return; }
+  const d = Math.ceil((new Date(next.date + "T09:00") - Date.now()) / DAY);
+  el.innerHTML = `<b>${d <= 0 ? "Today" : d + " day" + (d > 1 ? "s" : "")}</b>to ${esc(next.label)} ${esc(next.paper.split(":")[0])}`;
+}
+$("exAdd").addEventListener("click", () => {
+  const date = $("exDate").value; if (!date) { $("exDate").focus(); return; }
+  const p = papers()[+$("exPaper").value];
+  saved.exams.push({ id: Math.random().toString(36).slice(2), k: ctx().key, label: ctx().label, paper: p ? p.p : "Exam", date }); persist("exams"); renderExams();
+});
+$("exList").addEventListener("click", (e) => { const b = e.target.closest("[data-ex]"); if (!b) return; saved.exams = saved.exams.filter((x) => x.id !== b.dataset.ex); persist("exams"); renderExams(); });
+$("countdown").addEventListener("click", () => show("plan"));
+function weakTopics(k, n = 8) {
+  const by = {};
+  for (const r of saved.progress.filter((r) => r.k === k && !/^MOCK:|Flashcards/.test(r.t))) { const t = (by[r.t] ||= { s: 0, m: 0, n: 0 }); t.s += r.s; t.m += r.m; t.n++; }
+  return Object.entries(by).map(([t, v]) => ({ t, pct: Math.round((v.s / v.m) * 100), n: v.n })).sort((a, b) => a.pct - b.pct).slice(0, n);
+}
+$("pGo").addEventListener("click", async () => {
+  const mine = saved.exams.filter((x) => x.k === ctx().key).sort((a, b) => a.date.localeCompare(b.date)); $("pErr").textContent = "";
+  if (!mine.length) { $("pErr").textContent = "Add at least one exam date for this subject first."; return; }
+  const weak = weakTopics(ctx().key);
+  const out = $("pOut"); out.style.display = "block"; out.innerHTML = '<span class="spin"></span>Planning…'; busy($("pGo"), true, "Planning…");
+  try { const t = await streamChat({ system: system(), messages: [{ role: "user", content:
+    `Today is ${todayStr()}. My exams for this subject: ${mine.map((x) => `${x.paper} on ${x.date}`).join("; ")}. I can study it ${$("pHours").value} hours a week. ${$("pNotes").value}
+${weak.length ? `My weakest topics from my marked work so far: ${weak.map((w) => `${w.t} (${w.pct}%)`).join(", ")}.` : "I have no marked work tracked yet."}
+Make a week-by-week revision plan up to my exams that covers the whole current syllabus, gives extra time to my weakest topics, puts each paper's content before that paper's date, and leaves the final 2-3 weeks for timed past papers (name which papers to sit) and review. Use a Markdown table: Week (dates), Focus topics, Tasks. Then 5 short tips for this subject's exams.` }],
+    onText: (x) => { out.innerHTML = md(x); } }); local.set("plan:" + ctx().key, t); }
+  catch (e) { out.style.display = "none"; $("pErr").textContent = e.message; }
+  busy($("pGo"), false);
+});
+onShow.plan = () => { renderExams(); const p = local.get("plan:" + ctx().key, ""); if (p) { $("pOut").style.display = "block"; $("pOut").innerHTML = md(p); } else $("pOut").style.display = "none"; };
+
+// ================= Progress dashboard =================
+function renderProgress() {
+  const c = ctx(), mine = saved.progress.filter((r) => r.k === c.key);
+  const graded = mine.filter((r) => r.src !== "cards" && !/^MOCK:/.test(r.t));
+  const pct = (rs) => { const m = rs.reduce((a, r) => a + r.m, 0); return m ? Math.round((rs.reduce((a, r) => a + r.s, 0) / m) * 100) : null; };
+  const last30 = graded.filter((r) => r.d > Date.now() - 30 * DAY), mocks = mine.filter((r) => /^MOCK:/.test(r.t));
+  const weak = weakTopics(c.key, 10);
+  const subjects = [...new Set(saved.progress.map((r) => r.k))];
+  // Group recent answers by day for the bar chart
+  const days = []; for (let i = 20; i >= 0; i--) { const d = todayStr(new Date(Date.now() - i * DAY)); const rs = graded.filter((r) => todayStr(new Date(r.d)) === d); days.push({ d, p: pct(rs), n: rs.length }); }
+  $("pgBox").innerHTML = `<h3 style="margin-top:0">${esc(c.label)}</h3>
+    <div class="stat"><div><b>${graded.length}</b>questions marked</div><div><b>${pct(graded) ?? "–"}${pct(graded) != null ? "%" : ""}</b>average score</div><div><b>${pct(last30) ?? "–"}${pct(last30) != null ? "%" : ""}</b>last 30 days</div><div><b>${mocks.length}</b>mock exams</div></div>
+    <h3>Daily average, last 3 weeks</h3><div class="bars" aria-label="Daily average score">${days.map((x) => `<i title="${x.d}: ${x.p ?? "no work"}${x.p != null ? "% from " + x.n + " answers" : ""}" style="height:${x.p ?? 0}%;opacity:${x.p == null ? 0.15 : 1}"></i>`).join("")}</div>
+    <div class="row muted" style="justify-content:space-between"><span>${days[0].d}</span><span>today</span></div>
+    ${mocks.length ? `<h3>Mock exams</h3>${mocks.slice(-8).reverse().map((m) => `<div class="trow"><span>${esc(m.t.slice(6))}<br><span class="muted">${new Date(m.d).toLocaleDateString()}</span></span><div class="bar"><i style="width:${Math.round((m.s / m.m) * 100)}%"></i></div><b>${Math.round((m.s / m.m) * 100)}%${m.g ? " " + esc(m.g) : ""}</b></div>`).join("")}` : ""}
+    <h3>Weakest topics</h3>${weak.length ? weak.map((w) => `<div class="trow"><span>${esc(w.t)} <span class="muted">(${w.n} answer${w.n > 1 ? "s" : ""})</span></span><div class="bar"><i style="width:${w.pct}%;background:${w.pct < 50 ? "var(--red)" : w.pct < 70 ? "var(--amber)" : "var(--ok)"}"></i></div><b>${w.pct}%</b></div>`).join("") +
+      `<div class="row" style="margin-top:10px"><button type="button" class="ghost small" id="pgDrill">Quiz me on my weakest topic</button></div>` : '<p class="muted">Answer some quiz questions, sit a mock, or get work marked to see your topics here.</p>'}
+    <div class="row" style="margin-top:16px"><button type="button" id="pgPredict" ${graded.length < 5 ? "disabled" : ""}>Predict my grade</button><span class="muted">${graded.length < 5 ? "Needs at least 5 marked answers." : ""}</span></div>
+    <div class="msg ai md" id="pgOut" style="margin-top:12px;display:none"></div>
+    ${subjects.length > 1 ? `<h3>All subjects</h3>${subjects.map((k) => { const rs = saved.progress.filter((r) => r.k === k && r.src !== "cards" && !/^MOCK:/.test(r.t)); return `<div class="trow"><span>${esc(k)}</span><div class="bar"><i style="width:${pct(rs) || 0}%"></i></div><b>${pct(rs) ?? "–"}%</b></div>`; }).join("")}` : ""}`;
+  $("pgDrill")?.addEventListener("click", () => { $("qTopic").value = weak[0].t; show("quiz"); $("qGo").click(); });
+  $("pgPredict")?.addEventListener("click", async () => {
+    const out = $("pgOut"); out.style.display = "block"; out.innerHTML = '<span class="spin"></span>Working it out…'; busy($("pgPredict"), true, "Predicting…");
+    const summary = `Overall ${pct(graded)}% over ${graded.length} marked answers; last 30 days ${pct(last30) ?? "n/a"}%. Mocks: ${mocks.map((m) => `${m.t.slice(6)} ${m.s}/${m.m}${m.g ? " (" + m.g + ")" : ""}`).join("; ") || "none"}. Topics: ${weakTopics(c.key, 30).map((w) => `${w.t} ${w.pct}% (${w.n})`).join(", ")}.`;
+    try { await streamChat({ system: system(), library: libReq("grade thresholds boundaries", ["Grade thresholds"], { k: 4 }), messages: [{ role: "user", content:
+      `Here is my tracked performance: ${summary}\nPredict my likely grade for this qualification. Use grade thresholds from the excerpts if given; otherwise explain that it's approximate and based on typical boundaries. Weight mocks and recent work more. Then give the 3 highest-impact things to raise it by a grade.` }],
+      onText: (x) => { out.innerHTML = md(x); } }); } catch (e) { out.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+    busy($("pgPredict"), false);
+  });
+}
+onShow.progress = () => { renderProgress(); renderBadges(); };
+
+// ================= Library + downloader =================
+let libFiles = [], libTimer, dlTimer, catalog = [];
+function forSubject(f) {
+  const c = ctx(), code = (c.code || "").toUpperCase(), fc = (f.code || "").toUpperCase(), low = f.rel.toLowerCase();
+  if (code && fc && (code === fc || (/^[WY]/.test(code) && /^[WY]/.test(fc) && code.slice(1, 3) === fc.slice(1, 3)))) return true;
+  if (code && low.includes(code.toLowerCase())) return true;
+  const w = c.subject.toLowerCase().split(/\W+/).filter((x) => x.length > 3); return w.length > 0 && w.every((x) => low.includes(x)) && !(code && fc && !/^[WY]/.test(code));
+}
+async function loadLibFiles() {
+  try {
+    const d = await (await fetch("/api/library")).json(); libFiles = d.files;
+    $("libDir").textContent = d.dir; const st = d.status;
+    $("libStatus").textContent = st.scanning ? `Reading ${st.done + 1} of ${st.total}: ${st.current}` : `${libFiles.length} file${libFiles.length === 1 ? "" : "s"} in your Library` + (st.errors.length ? ` · ${st.errors.length} couldn't be read` : "");
+    clearTimeout(libTimer); if (st.scanning && $("p-lib").classList.contains("on")) libTimer = setTimeout(() => { loadLibFiles().then(renderLib); }, 2500);
+  } catch { $("libStatus").textContent = "The app server isn't running."; }
+}
+function renderLib() {
+  const all = $("libAll").checked, c = ctx();
+  const list = libFiles.filter((f) => all || forSubject(f)).sort((a, b) => (b.year || 0) - (a.year || 0) || a.name.localeCompare(b.name));
+  $("libHead").textContent = (all ? "All files" : `Files for ${c.subject}${c.code ? " (" + c.code + ")" : ""}`) + ` (${list.length})`;
+  const shown = list.slice(0, 300);
+  $("libFiles").innerHTML = list.length ? shown.map((f) => `<div class="file"><div><b>${esc(f.name)}</b>
+     <span class="tag">${esc(f.type)}</span>${f.year ? `<span class="tag">${esc(f.session ? f.session + " " : "")}${f.year}</span>` : ""}${f.paper ? `<span class="tag">Paper ${esc(f.paper)}</span>` : ""}<span class="muted">${f.pages} pages${f.error || !f.chars ? " · no readable text" : ""}</span></div>
+     <div class="row"><a href="${fileURL(f.rel)}" target="_blank" rel="noopener"><button type="button" class="ghost small">Open</button></a>${f.type === "Question paper" ? `<button type="button" data-rel="${esc(f.rel)}" class="small qfrom">Quiz me on it</button>` : ""}</div></div>`).join("") + (list.length > shown.length ? `<p class="muted">Showing the newest 300 of ${list.length}. Use search to find others.</p>` : "")
+    : `<p class="muted">No files for this subject yet. Use "Get official papers" above, or put PDFs in the folder${libFiles.length ? ', or tick "Show all subjects"' : ""}.</p>`;
+}
+$("libAll").addEventListener("change", renderLib);
+$("libScan").addEventListener("click", async () => { await fetch("/api/library/rescan", { method: "POST" }); setTimeout(() => loadLibFiles().then(renderLib), 500); });
+$("libFiles").addEventListener("click", (e) => { const b = e.target.closest(".qfrom"); if (!b) return;
+  quizFile = b.dataset.rel; $("qFrom").textContent = "Quiz will be based on " + quizFile.split("/").pop() + "."; $("qLib").checked = true; show("quiz"); $("qGo").click(); });
+async function libSearch() {
+  const q = $("libQ").value.trim(); if (!q) return; const c = ctx();
+  const d = await (await fetch(`/api/library/search?q=${encodeURIComponent(q)}&code=${encodeURIComponent(c.code)}&subject=${encodeURIComponent(c.subject)}`)).json();
+  $("libHits").innerHTML = d.hits.length ? d.hits.map((h) => `<div class="hit"><a href="${fileURL(h.rel, h.page)}" target="_blank" rel="noopener"><b>${esc(h.name)} · p.${h.page}</b></a>\n${esc(h.text.slice(0, 500))}…</div>`).join("") : '<p class="muted">Nothing found.</p>';
+}
+$("libGo").addEventListener("click", libSearch);
+$("libQ").addEventListener("keydown", (e) => { if (e.key === "Enter") libSearch(); });
+async function renderDownloader() {
+  if (!catalog.length) { try { catalog = (await (await fetch("/api/catalog")).json()).catalog; } catch { return; } }
+  const picked = new Set(local.get("dlPick", catalog.map((c) => c.id)));
+  const groups = {}; catalog.forEach((c) => (groups[`${c.board} ${c.level}`] ||= []).push(c));
+  $("dlSubjects").innerHTML = Object.entries(groups).map(([g, cs]) => `<div><b style="font-size:14px">${esc(g)}</b>${cs.map((c) => `<label class="tick" style="margin:4px 0"><input type="checkbox" class="dlc" value="${c.id}" ${picked.has(c.id) ? "checked" : ""}> ${esc(c.name)} (${c.code})</label>`).join("")}</div>`).join("");
+  pollDownload();
+}
+$("dlSubjects").addEventListener("change", () => local.set("dlPick", [...document.querySelectorAll(".dlc:checked")].map((x) => x.value)));
+async function pollDownload() {
+  let s; try { s = await (await fetch("/api/download")).json(); } catch { return; }
+  const pctDone = s.total ? Math.round((s.done / s.total) * 100) : 0;
+  $("dlGo").style.display = s.running ? "none" : ""; $("dlStop").style.display = s.running ? "" : "none";
+  $("dlStatus").innerHTML = s.running || s.finished ? `<div class="bar"><i style="width:${s.running && !s.total ? 3 : pctDone}%"></i></div>
+    <p class="muted">${esc(s.phase)} ${s.total ? `${s.done} of ${s.total} files` : ""}${s.skipped ? ` · ${s.skipped} already had` : ""}${s.locked ? ` · ${s.locked} not public yet` : ""}${s.failed ? ` · ${s.failed} failed` : ""}${s.current ? `<br>${esc(s.current)}` : ""}</p>
+    ${!s.running && s.finished ? `<p class="muted">New files are being read into the Library now; the count below goes up as they're added.</p>` : ""}
+    ${s.errors.length ? `<details><summary class="muted">Problems (${s.errors.length})</summary><pre class="out">${esc(s.errors.join("\n"))}</pre></details>` : ""}` : "";
+  clearTimeout(dlTimer); if (s.running) dlTimer = setTimeout(() => { pollDownload(); loadLibFiles().then(renderLib); }, 2000);
+}
+$("dlGo").addEventListener("click", async () => {
+  const ids = [...document.querySelectorAll(".dlc:checked")].map((x) => x.value); if (!ids.length) return;
+  await fetch("/api/download", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids, from: +$("dlFrom").value, to: +$("dlTo").value }) });
+  setTimeout(pollDownload, 500);
+});
+$("dlStop").addEventListener("click", () => fetch("/api/download", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ stop: true }) }));
+onShow.lib = async () => { await loadLibFiles(); renderLib(); renderDownloader(); };
+
+// ================= Settings =================
+const dlg = $("dlg");
+let svc = { models: [], default: "" };
+function useModel() { return settings.custom?.trim() || (svc.models.some((m) => m.id === settings.model) ? settings.model : svc.default); }
+function fillModels() {
+  $("sModel").innerHTML = svc.models.length ? svc.models.map((m) => `<option value="${esc(m.id)}">${esc(m.label)}</option>`).join("") : '<option value="">Add a key first</option>';
+  $("sModel").value = svc.models.some((m) => m.id === settings.model) ? settings.model : svc.default;
+  $("sHave").textContent = [svc.openrouter && "OpenRouter key saved.", svc.anthropic && "Anthropic key saved."].filter(Boolean).join(" ") || "No key saved yet.";
+}
+$("setBtn").addEventListener("click", async () => { await checkStatus(); fillModels(); $("sDouble").checked = !!settings.doubleCheck; $("sSpeak").checked = !!settings.autoSpeak; renderLanUpd(); $("sCustom").value = settings.custom || ""; $("sStyle").value = settings.style; $("sKey").value = ""; $("sErr").textContent = ""; dlg.showModal(); });
+$("sClose").addEventListener("click", () => dlg.close());
+$("sSave").addEventListener("click", async () => {
+  settings.model = $("sModel").value; settings.custom = $("sCustom").value.trim(); settings.style = $("sStyle").value; settings.doubleCheck = $("sDouble").checked; settings.autoSpeak = $("sSpeak").checked; local.set("settings", settings);
+  const key = $("sKey").value.trim();
+  if (key) { const r = await fetch("/api/key", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key }) });
+    const j = await r.json().catch(() => ({})); if (!r.ok) { $("sErr").textContent = j.error || "Couldn't save the key."; return; }
+    // A new kind of key: switch to that service's best model.
+    if (!j.models?.some((m) => m.id === settings.model)) { settings.model = j.default; local.set("settings", settings); }
+    if (key.startsWith("sk-or-") && settings.model.startsWith("claude-")) { settings.model = j.models.find((m) => m.id.includes("/"))?.id || j.default; local.set("settings", settings); } }
+  dlg.close(); checkStatus();
+});
+async function checkStatus() {
+  try { const s = await (await fetch("/api/status")).json(); if (s.needLogin) return showLogin(); svc = s; $("keyBanner").style.display = s.ready ? "none" : "block"; }
+  catch { $("keyBanner").style.display = "block"; $("keyBanner").textContent = "The app server isn't running. Double-click START.bat in the StudyMate AI folder."; }
+}
+
+// ================= Small helpers =================
+const rid = () => Math.random().toString(36).slice(2, 10);
+let toastT;
+function toast(msg, ms = 4500) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, ms); }
+function keyLabel(k) {
+  const [b, l, ...rest] = String(k).split("-"), code = rest.join("-"), lv = DATA[b]?.levels[l];
+  const sub = lv?.subjects.find(([n, c]) => (c || n) === code);
+  return lv ? `${DATA[b].name.split(" ")[0]} ${lv.name.replace(/ \(.*\)/, "")} ${sub ? sub[0] : code}` : k;
+}
+
+// ================= Graphs and diagrams in answers =================
+const FIGURES = `When a graph or diagram would really help, draw it (and still explain in words):
+- Graph of a function or of data: a fenced code block with language "graph" holding JSON such as {"title":"","x":[-5,5],"y":[-5,10],"xlabel":"x","ylabel":"y","functions":[{"f":"x^2-2*x-3","label":"y = x^2 - 2x - 3"}],"points":[{"x":3,"y":0,"label":"(3, 0)"}],"series":[{"label":"results","points":[[0,0],[1,2.1]],"line":true}]}. Functions use x with + - * / ^ ( ) sin cos tan asin acos atan sqrt abs ln log exp pi e. Every key is optional except what you draw.
+- Diagram (circuit, apparatus, cell, molecule, forces, ray diagram, flow chart): a fenced code block with language "svg" holding one simple labelled <svg viewBox="..."> with at most about 60 shapes, black lines on white, readable text, no scripts, images or links.`;
+function compileExpr(src) {
+  const s = String(src).replace(/\s+/g, "").replace(/\*\*/g, "^").replace(/π/g, "pi").replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-");
+  const FN = { asin: Math.asin, acos: Math.acos, atan: Math.atan, sqrt: Math.sqrt, sin: Math.sin, cos: Math.cos, tan: Math.tan, abs: Math.abs, exp: Math.exp, ln: Math.log, log: Math.log10 };
+  let i = 0;
+  const peek = () => s[i];
+  function expr() { let a = term(); while (peek() === "+" || peek() === "-") { const op = s[i++], b = term(), l = a; a = op === "+" ? (x) => l(x) + b(x) : (x) => l(x) - b(x); } return a; }
+  function term() {
+    let a = unary();
+    for (;;) {
+      const c = peek();
+      if (c === "*" || c === "/") { i++; const b = unary(), l = a; a = c === "*" ? (x) => l(x) * b(x) : (x) => l(x) / b(x); }
+      else if (c && /[a-z0-9(.]/i.test(c)) { const b = power(), l = a; a = (x) => l(x) * b(x); } // 2x, 3(x+1)
+      else return a;
+    }
+  }
+  function unary() { if (peek() === "-") { i++; const a = unary(); return (x) => -a(x); } if (peek() === "+") { i++; return unary(); } return power(); }
+  function power() { const b = atom(); if (peek() === "^") { i++; const e = unary(); return (x) => Math.pow(b(x), e(x)); } return b; }
+  function atom() {
+    if (peek() === "(") { i++; const a = expr(); if (s[i++] !== ")") throw new Error("missing )"); return a; }
+    let m = s.slice(i).match(/^(\d+\.?\d*|\.\d+)/);
+    if (m) { i += m[0].length; const v = +m[0]; return () => v; }
+    m = s.slice(i).match(/^[a-z]+/i);
+    if (m) {
+      const w = m[0].toLowerCase();
+      for (const name of Object.keys(FN)) if (w.startsWith(name)) { i += name.length; const a = power(), f = FN[name]; return (x) => f(a(x)); }
+      if (w.startsWith("pi")) { i += 2; return () => Math.PI; }
+      if (w[0] === "x") { i++; return (x) => x; }
+      if (w[0] === "e") { i++; return () => Math.E; }
+    }
+    throw new Error("can't read the expression");
+  }
+  const f = expr(); if (i < s.length) throw new Error("can't read the expression"); return f;
+}
+function niceStep(span) { const raw = span / 8, p = Math.pow(10, Math.floor(Math.log10(raw))), n = raw / p; return (n < 1.5 ? 1 : n < 3.5 ? 2 : n < 7.5 ? 5 : 10) * p; }
+const fmtNum = (v) => String(+v.toPrecision(6)).replace(/^-0$/, "0");
+const COLORS = ["#1f3fd1", "#e0322b", "#0f8a4b", "#b25e00", "#7b2cbf", "#00838f"];
+function drawGraph(src) {
+  try {
+    const g = JSON.parse(src), W = 600, H = 400, L = 56, R = 18, T = g.title ? 34 : 16, B = 46;
+    const fns = (g.functions || []).slice(0, 6).map((f) => ({ label: f.label || "", fn: compileExpr(String(f.f ?? f.expr ?? "").replace(/^\s*y\s*=/i, "")) }));
+    const series = (g.series || []).slice(0, 6).map((s) => ({ ...s, points: (s.points || []).map((p) => [+p[0], +p[1]]).filter((p) => p.every(Number.isFinite)) }));
+    const pts = (g.points || []).slice(0, 40).filter((p) => Number.isFinite(+p.x) && Number.isFinite(+p.y));
+    const dataX = [...series.flatMap((s) => s.points.map((p) => p[0])), ...pts.map((p) => +p.x)];
+    let [x0, x1] = Array.isArray(g.x) ? g.x.map(Number) : [NaN, NaN];
+    if (!(x1 > x0)) {
+      if (dataX.length) { x0 = Math.min(...dataX); x1 = Math.max(...dataX); if (x0 > 0 && x0 < (x1 - x0)) x0 = 0; const pad = (x1 - x0 || 1) * 0.06; x0 -= x0 === 0 ? 0 : pad; x1 += pad; }
+      else { x0 = -10; x1 = 10; }
+    }
+    const samples = fns.map((f) => { const out = []; for (let k = 0; k <= 400; k++) { const x = x0 + ((x1 - x0) * k) / 400; let y; try { y = f.fn(x); } catch { y = NaN; } out.push([x, y]); } return out; });
+    let [y0, y1] = Array.isArray(g.y) ? g.y.map(Number) : [NaN, NaN];
+    if (!(y1 > y0)) {
+      const ys = [...samples.flat().map((p) => p[1]), ...series.flatMap((s) => s.points.map((p) => p[1])), ...pts.map((p) => +p.y)].filter(Number.isFinite).sort((a, b) => a - b);
+      if (ys.length) { y0 = ys[Math.floor(ys.length * 0.02)]; y1 = ys[Math.ceil(ys.length * 0.98) - 1]; if (y0 > 0 && y0 < (y1 - y0)) y0 = 0; if (y1 < 0 && -y1 < (y1 - y0)) y1 = 0; const pad = (y1 - y0 || 2) * 0.08; y0 -= pad; y1 += pad; }
+      else { y0 = -10; y1 = 10; }
+    }
+    const sx = (x) => L + ((x - x0) / (x1 - x0)) * (W - L - R), sy = (y) => T + (1 - (y - y0) / (y1 - y0)) * (H - T - B);
+    const xs = niceStep(x1 - x0), ys = niceStep(y1 - y0); let o = "";
+    for (let v = Math.ceil(x0 / xs) * xs; v <= x1 + 1e-9; v += xs) o += `<line x1="${sx(v)}" y1="${T}" x2="${sx(v)}" y2="${H - B}" stroke="#e3e7f3"/><text x="${sx(v)}" y="${H - B + 16}" font-size="12" text-anchor="middle" fill="#444">${fmtNum(v)}</text>`;
+    for (let v = Math.ceil(y0 / ys) * ys; v <= y1 + 1e-9; v += ys) o += `<line x1="${L}" y1="${sy(v)}" x2="${W - R}" y2="${sy(v)}" stroke="#e3e7f3"/><text x="${L - 6}" y="${sy(v) + 4}" font-size="12" text-anchor="end" fill="#444">${fmtNum(v)}</text>`;
+    const ax = y0 <= 0 && y1 >= 0 ? sy(0) : H - B, ay = x0 <= 0 && x1 >= 0 ? sx(0) : L;
+    o += `<line x1="${L}" y1="${ax}" x2="${W - R}" y2="${ax}" stroke="#222" stroke-width="1.5"/><line x1="${ay}" y1="${T}" x2="${ay}" y2="${H - B}" stroke="#222" stroke-width="1.5"/>`;
+    o += `<clipPath id="cp"><rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}"/></clipPath><g clip-path="url(#cp)">`;
+    const span = y1 - y0;
+    samples.forEach((ss, n) => { let d = "", pen = false, prev = null;
+      for (const [x, y] of ss) { const ok = Number.isFinite(y) && y > y0 - 3 * span && y < y1 + 3 * span && !(prev != null && Math.abs(y - prev) > 2 * span);
+        if (ok) { d += `${pen ? "L" : "M"}${sx(x).toFixed(1)} ${sy(y).toFixed(1)}`; pen = true; } else pen = false; prev = Number.isFinite(y) ? y : null; }
+      o += `<path d="${d}" fill="none" stroke="${COLORS[n % 6]}" stroke-width="2.2"/>`; });
+    series.forEach((s, n) => { const c = COLORS[(n + fns.length) % 6], p = s.points.slice().sort((a, b) => a[0] - b[0]);
+      if (s.line && p.length > 1) o += `<path d="${p.map((q, k) => `${k ? "L" : "M"}${sx(q[0]).toFixed(1)} ${sy(q[1]).toFixed(1)}`).join("")}" fill="none" stroke="${c}" stroke-width="1.8"/>`;
+      o += p.map((q) => `<g stroke="${c}" stroke-width="2"><line x1="${sx(q[0]) - 4}" y1="${sy(q[1]) - 4}" x2="${sx(q[0]) + 4}" y2="${sy(q[1]) + 4}"/><line x1="${sx(q[0]) - 4}" y1="${sy(q[1]) + 4}" x2="${sx(q[0]) + 4}" y2="${sy(q[1]) - 4}"/></g>`).join(""); });
+    o += pts.map((p) => `<circle cx="${sx(+p.x)}" cy="${sy(+p.y)}" r="4" fill="#141a33"/>${p.label ? `<text x="${sx(+p.x) + 7}" y="${sy(+p.y) - 7}" font-size="13" fill="#141a33">${esc(p.label)}</text>` : ""}`).join("") + "</g>";
+    const leg = [...fns.map((f, n) => [f.label, COLORS[n % 6]]), ...series.map((s, n) => [s.label, COLORS[(n + fns.length) % 6]])].filter((x) => x[0]);
+    o += leg.map(([t, c], n) => `<rect x="${L + 10}" y="${T + 8 + n * 20}" width="14" height="4" fill="${c}"/><text x="${L + 30}" y="${T + 14 + n * 20}" font-size="13" fill="#141a33">${esc(t)}</text>`).join("");
+    if (g.title) o += `<text x="${W / 2}" y="22" font-size="15" font-weight="700" text-anchor="middle" fill="#141a33">${esc(g.title)}</text>`;
+    if (g.xlabel) o += `<text x="${(L + W - R) / 2}" y="${H - 8}" font-size="13" text-anchor="middle" fill="#141a33">${esc(g.xlabel)}</text>`;
+    if (g.ylabel) o += `<text x="14" y="${(T + H - B) / 2}" font-size="13" text-anchor="middle" fill="#141a33" transform="rotate(-90 14 ${(T + H - B) / 2})">${esc(g.ylabel)}</text>`;
+    return `<div class="figure"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(g.title || "Graph")}">${o}</svg></div>`;
+  } catch (e) { return `<div class="figure muted">Couldn't draw this graph (${esc(e.message)}).</div>`; }
+}
+const SVG_TAGS = new Set(["svg", "g", "path", "line", "rect", "circle", "ellipse", "polygon", "polyline", "text", "tspan", "defs", "marker", "title", "desc", "lineargradient", "radialgradient", "stop"]);
+const SVG_ATTRS = /^(viewbox|width|height|x|y|x1|x2|y1|y2|cx|cy|r|rx|ry|d|points|fill|stroke|stroke-width|stroke-dasharray|stroke-linecap|stroke-linejoin|font-size|font-family|font-weight|font-style|text-anchor|dominant-baseline|transform|opacity|fill-opacity|stroke-opacity|marker-end|marker-start|marker-mid|markerwidth|markerheight|refx|refy|orient|markerunits|id|offset|stop-color|dx|dy|xmlns|preserveaspectratio)$/i;
+function safeSvg(src) {
+  const m = String(src).match(/<svg[\s\S]*<\/svg>/i);
+  if (!m) return `<pre><code>${esc(src)}</code></pre>`;
+  const doc = new DOMParser().parseFromString(m[0], "image/svg+xml"), root = doc.documentElement;
+  if (root.nodeName.toLowerCase() !== "svg" || doc.getElementsByTagName("parsererror").length) return '<div class="figure muted">Couldn\'t draw this diagram.</div>';
+  const cleanAttrs = (el) => { for (const a of [...el.attributes]) if (!SVG_ATTRS.test(a.name) || /javascript:|url\(\s*['"]?(?!#)/i.test(a.value)) el.removeAttribute(a.name); };
+  const walk = (el) => { for (const c of [...el.children]) { if (!SVG_TAGS.has(c.nodeName.toLowerCase())) { c.remove(); continue; } cleanAttrs(c); walk(c); } };
+  cleanAttrs(root); walk(root);
+  if (!root.getAttribute("viewBox")) root.setAttribute("viewBox", `0 0 ${parseFloat(root.getAttribute("width")) || 400} ${parseFloat(root.getAttribute("height")) || 300}`);
+  root.removeAttribute("width"); root.removeAttribute("height");
+  return `<div class="figure">${new XMLSerializer().serializeToString(root)}</div>`;
+}
+
+// ================= Voice: speak your question, hear the answer =================
+const speakBtn = () => '<button type="button" class="ghost small spk">🔊 Read aloud</button>';
+function plainForSpeech(t) {
+  return String(t).replace(/```[\s\S]*?(```|$)/g, " (see the diagram on screen) ").replace(/\\\(|\\\)|\\\[|\\\]/g, " ")
+    .replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, " $1 over $2 ").replace(/\\times/g, " times ").replace(/\\div/g, " divided by ").replace(/\\(?:approx|sim)/g, " about ")
+    .replace(/\\sqrt\{([^}]*)\}/g, " the square root of $1 ").replace(/\^\{?2\}?/g, " squared ").replace(/\^\{?3\}?/g, " cubed ").replace(/\^\{?([^}\s]+)\}?/g, " to the power $1 ")
+    .replace(/_\{?([^}\s]+)\}?/g, " $1").replace(/\\(?:text|mathrm|mathbf)\{([^}]*)\}/g, "$1").replace(/\\[a-zA-Z]+/g, " ").replace(/[{}]/g, "")
+    .replace(/\|/g, ", ").replace(/[*#>`_]/g, " ").replace(/\s+/g, " ").trim();
+}
+let spkBtn = null;
+function speak(text, btn) {
+  if (!("speechSynthesis" in window)) { toast("This browser can't read aloud."); return; }
+  speechSynthesis.cancel();
+  const voices = speechSynthesis.getVoices(), voice = voices.find((v) => /en-GB/i.test(v.lang)) || voices.find((v) => /^en/i.test(v.lang));
+  const parts = (plainForSpeech(text).match(/[^.!?]{1,220}[.!?]*/g) || []);
+  spkBtn = btn || null; if (btn) btn.textContent = "⏹ Stop";
+  parts.forEach((p, n) => { const u = new SpeechSynthesisUtterance(p); if (voice) u.voice = voice; u.rate = 1;
+    if (n === parts.length - 1) u.onend = () => { if (spkBtn) spkBtn.textContent = "🔊 Read aloud"; spkBtn = null; };
+    speechSynthesis.speak(u); });
+}
+function toggleSpeak(el, btn) {
+  if (spkBtn === btn && speechSynthesis.speaking) { speechSynthesis.cancel(); btn.textContent = "🔊 Read aloud"; spkBtn = null; return; }
+  if (spkBtn) spkBtn.textContent = "🔊 Read aloud";
+  const i = el?.dataset?.i; speak(i != null ? chat[+i]?.text : mLast?.text || el.innerText, btn);
+}
+$("mOut").addEventListener("click", (e) => { const b = e.target.closest(".spk"); if (b) toggleSpeak(null, b); });
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null;
+$("askMic").addEventListener("click", () => {
+  if (!SpeechRec) { toast("Talking to the app needs Chrome or Edge. On Windows you can also press the Windows key + H to talk into any box. On a phone, tap the microphone on your keyboard.", 9000); $("askIn").focus(); return; }
+  if (rec) { rec.stop(); return; }
+  rec = new SpeechRec(); rec.lang = "en-GB"; rec.interimResults = true;
+  const base = $("askIn").value.trim();
+  rec.onresult = (e) => { $("askIn").value = (base ? base + " " : "") + [...e.results].map((r) => r[0].transcript).join(""); };
+  rec.onerror = (e) => toast(e.error === "not-allowed" ? "Allow the microphone for this page to talk to the app." : "Voice didn't work: " + e.error);
+  rec.onend = () => { rec = null; $("askMic").textContent = "🎤 Speak"; $("askIn").focus(); };
+  rec.start(); $("askMic").textContent = "⏹ Stop";
+});
+
+// ================= Double-check mode: a second AI checks marks and answers =================
+function secondModel(images) {
+  const ids = svc.models.map((m) => m.id), cur = useModel();
+  if (cur.startsWith("claude-")) return cur === "claude-opus-5-5" ? "claude-sonnet-5-5" : "claude-opus-5-5";
+  if (images?.length) return ["nvidia/nemotron-3.5-super-vl:free", "google/gemma-4-31b-it:free"].find((m) => ids.includes(m)) || cur;
+  return ["nvidia/nemotron-3-ultra-550b-a55b:free", "z-ai/glm-5.3:free", "google/gemma-4-31b-it:free"].find((m) => m !== cur && ids.includes(m)) || cur;
+}
+const MARK2 = { type: "object", additionalProperties: false, required: ["score", "reason"], properties: { score: { type: "number" }, reason: { type: "string" } } };
+async function secondMarkNote({ question, markScheme, answer, marks, got, images = [] }) {
+  try {
+    const r = await getJSON({ model: secondModel(images), system: system(EXAMINER), schema: MARK2, images, prompt:
+      `Mark this answer on your own, as a second examiner.\nQuestion (${marks} marks): ${question}\n${markScheme ? "Mark scheme:\n" + markScheme + "\n" : ""}Student's answer: ${answer}${images.length ? "\n(The photos show the question and/or the student's working.)" : ""}\n\nscore: the marks you award out of ${marks}. reason: one or two sentences on which marking points were earned or missed.` });
+    const s2 = Math.max(0, Math.min(marks, Math.round(r.score * 2) / 2));
+    if (got == null) return `\n\n**Second marker:** ${s2}/${marks}. ${r.reason}`;
+    return Math.abs(s2 - got) < 1 ? `\n\n✅ **Double-checked:** a second AI also gave ${s2}/${marks}.`
+      : `\n\n⚠️ **The two AI markers disagree.** The first gave ${got}/${marks}, the second gave ${s2}/${marks}: ${r.reason} Check this one against the mark scheme, or ask your teacher.`;
+  } catch (e) { return `\n\n_(Couldn't double-check: ${e.message})_`; }
+}
+const VERIFY = { type: "object", additionalProperties: false, required: ["verdict", "issues", "correctFinal"], properties: {
+  verdict: { type: "string", enum: ["correct", "has errors", "unsure"] }, issues: { type: "array", items: { type: "string" } }, correctFinal: { type: "string" } } };
+async function secondOpinion(q, a, imgs) {
+  const r = await getJSON({ model: secondModel(imgs), system: system(), schema: VERIFY, images: imgs, prompt:
+    `A tutor answered a student's question. Check the answer on your own: redo every calculation step by step yourself, and check the facts against the syllabus.\n\nQuestion: ${q}\n\nTutor's answer:\n${a}\n\nverdict: "correct", "has errors" or "unsure". issues: each mistake you found (empty if none). correctFinal: the correct final answer in one line (LaTeX between \\( \\) allowed), or "" if there isn't one.` });
+  if (r.verdict === "correct") return `✅ **Double-checked:** a second AI agrees with this answer.${r.correctFinal ? " Final answer: " + r.correctFinal : ""}`;
+  if (r.verdict === "has errors") return `⚠️ **A second AI found problems:**\n${r.issues.map((x) => "- " + x).join("\n")}${r.correctFinal ? "\n\nIt gets: " + r.correctFinal : ""}\n\nAsk the tutor to go through it again, or check with your teacher.`;
+  return `🤔 **A second AI wasn't sure.** ${r.issues.join(" ")}`;
+}
+
+// ================= Model answers =================
+const MODEL_SCHEMA = { type: "object", additionalProperties: false, required: ["modelAnswer", "points"], properties: { modelAnswer: { type: "string" },
+  points: { type: "array", items: { type: "object", additionalProperties: false, required: ["point", "marks", "inYours"], properties: { point: { type: "string" }, marks: { type: "number" }, inYours: { type: "boolean" } } } } } };
+async function modelAnswerHTML({ question, marks, markScheme, answer, images = [] }) {
+  const r = await getJSON({ system: system(EXAMINER), schema: MODEL_SCHEMA, images, prompt:
+    `Question (${marks} marks): ${question}\n${markScheme ? "Mark scheme:\n" + markScheme + "\n" : ""}Student's answer: ${answer || "(none yet)"}\n\nmodelAnswer: a full-mark answer written the way a top student writes it in the exam (concise, using the mark scheme's key words). points: every marking point the mark scheme credits, with its marks, and inYours = whether the student's answer already earns it.` });
+  return `<div class="cmp"><div><h4>Your answer</h4><div class="md">${md(answer || "(not written)")}</div></div><div><h4>Full-mark answer</h4><div class="md">${md(r.modelAnswer)}</div></div></div>
+    <h4>Marking points</h4><ul>${r.points.map((p) => `<li class="${p.inYours ? "ok" : "no"}">${p.inYours ? "✓" : "✗"} ${mdInline(p.point)} <span class="muted">(${p.marks} mark${p.marks === 1 ? "" : "s"})</span></li>`).join("")}</ul>`;
+}
+
+// ================= Mistake notebook =================
+function addMistake(q) {
+  const k = ctx().key, ex = saved.mistakes.find((m) => m.k === k && m.question === q.question);
+  const item = { k, question: q.question, kind: q.kind || "written", options: q.options || [], correct: q.correct ?? -1, marks: q.marks || 1, markScheme: q.markScheme || "",
+    explanation: q.explanation || q.why || "", topic: q.topic || ctx().topic || "General", source: q.source || "", answer: q.answer || "", d: Date.now(), fixed: false };
+  if (ex) Object.assign(ex, { answer: item.answer, d: item.d, fixed: false, tries: (ex.tries || 0) + 1 }); else saved.mistakes.push({ id: rid(), tries: 0, ...item });
+  persist("mistakes");
+}
+function fixMistake(id) { const m = saved.mistakes.find((x) => x.id === id); if (m && !m.fixed) { m.fixed = true; m.fixedAt = Date.now(); persist("mistakes"); toast("Mistake fixed! 🔧"); } }
+const toQ = (m) => ({ kind: m.kind, question: m.question, options: m.options, correct: m.correct, marks: m.marks, markScheme: m.markScheme, explanation: m.explanation, topic: m.topic, source: m.source, mid: m.id });
+const miQuiz = makeQuiz($("miQuiz"), { onAnswer: () => renderMistakes(false) });
+function renderMistakes(full = true) {
+  const all = saved.mistakes.filter((m) => m.k === ctx().key), open = all.filter((m) => !m.fixed), list = $("miFixed").checked ? all : open;
+  $("miStats").innerHTML = `<div><b>${open.length}</b>to fix</div><div><b>${all.length - open.length}</b>fixed</div><div><b>${new Set(open.map((m) => m.topic)).size}</b>topics with mistakes</div>`;
+  $("miRetry").disabled = !open.some((m) => m.kind !== "photo");
+  if (!full) return;
+  const by = {}; for (const m of list.slice().sort((a, b) => b.d - a.d)) (by[m.topic] ||= []).push(m);
+  $("miList").innerHTML = list.length ? Object.entries(by).map(([t, ms]) => `<h3>${esc(t)}</h3>` + ms.map((m) => `<div class="q"><h4>${new Date(m.d).toLocaleDateString()}${m.source ? " · " + esc(m.source) : ""}${m.fixed ? ' · <span class="ok">fixed ✓</span>' : m.tries ? ` · wrong ${m.tries + 1} times` : ""}</h4>
+      <div class="md">${md(m.question)}</div>${m.kind === "mcq" ? `<div class="md">${m.options.map((o, j) => `${String.fromCharCode(65 + j)}. ${mdInline(o)}`).join("<br>")}</div>` : ""}
+      <details><summary>Your answer and the right method</summary><p><b>You wrote:</b> ${esc(m.answer || "(nothing)")}</p><div class="md">${md((m.kind === "mcq" && m.correct >= 0 ? `**Answer: ${String.fromCharCode(65 + m.correct)}**\n\n` : "") + m.markScheme + "\n\n" + m.explanation)}</div></details>
+      <div class="row" style="margin-top:8px">${m.kind !== "photo" ? `<button type="button" class="ghost small" data-retry="${m.id}">Retry</button>` : ""}<button type="button" class="ghost small" data-mdel="${m.id}">Delete</button></div></div>`).join("")).join("")
+    : '<p class="muted">Nothing here yet. Wrong answers from quizzes, mock exams and Mark my work are saved here automatically.</p>';
+}
+$("miList").addEventListener("click", (e) => {
+  const r = e.target.closest("[data-retry]"), d = e.target.closest("[data-mdel]");
+  if (r) { const m = saved.mistakes.find((x) => x.id === r.dataset.retry); miQuiz.set([toQ(m)]); $("miQuiz").scrollIntoView({ behavior: "smooth" }); }
+  if (d) { saved.mistakes = saved.mistakes.filter((x) => x.id !== d.dataset.mdel); persist("mistakes"); renderMistakes(); }
+});
+$("miRetry").addEventListener("click", () => { miQuiz.set(saved.mistakes.filter((m) => m.k === ctx().key && !m.fixed && m.kind !== "photo").sort((a, b) => a.d - b.d).slice(0, 10).map(toQ)); });
+$("miFixed").addEventListener("change", () => renderMistakes());
+onShow.mist = () => { miQuiz.set([]); renderMistakes(); };
+
+// ================= Notes maker =================
+let nDoc = null;
+const notesList = () => local.get("notes:" + ctx().key, []);
+function renderNotesList() {
+  const l = notesList();
+  $("nList").innerHTML = l.length ? l.map((n) => `<div class="file"><div><b>${esc(n.title)}</b><span class="muted">${new Date(n.d).toLocaleDateString()}</span></div><div class="row"><button type="button" class="ghost small" data-nopen="${n.id}">Open</button><button type="button" class="ghost small" data-ndel="${n.id}">Delete</button></div></div>`).join("") : '<p class="muted">Notes you make are saved here.</p>';
+}
+let nText = "";
+function showNotes(t) { nText = t; $("nOut").style.display = "block"; $("nOut").innerHTML = md(t); $("nActs").style.display = "flex"; }
+$("nList").addEventListener("click", (e) => {
+  const o = e.target.closest("[data-nopen]"), d = e.target.closest("[data-ndel]");
+  if (o) showNotes(notesList().find((n) => n.id === o.dataset.nopen).text);
+  if (d) { local.set("notes:" + ctx().key, notesList().filter((n) => n.id !== d.dataset.ndel)); renderNotesList(); }
+});
+$("nUpload").addEventListener("click", () => $("nFile").click());
+$("nFile").addEventListener("change", async (e) => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  $("nDocs").innerHTML = `<span class="doc">📄 <b>${esc(f.name)}</b> <span class="muted" id="nNote"><span class="spin"></span>reading…</span></span>`; nDoc = null;
+  try { nDoc = await fileForAI(f, (n) => { if ($("nNote")) $("nNote").textContent = n; });
+    $("nDocs").innerHTML = `<span class="doc">📄 <b>${esc(f.name)}</b> <span class="muted">${esc(nDoc.note)}</span><button type="button" class="ghost" id="nDocX" aria-label="Remove file">×</button></span>`;
+    $("nDocX").addEventListener("click", () => { nDoc = null; $("nDocs").innerHTML = ""; }); }
+  catch (err) { $("nDocs").innerHTML = `<span class="err">Couldn't read ${esc(f.name)}: ${esc(err.message)}</span>`; }
+});
+$("nGo").addEventListener("click", async () => {
+  const topic = $("nTopic").value.trim(), paste = $("nPaste").value.trim(); $("nErr").textContent = "";
+  if (!topic && !paste && !nDoc) { $("nErr").textContent = "Type a topic, add a file, or paste your notes."; return; }
+  const style = { "one page": "a one-page summary (fits on one printed page): headings, short bullet points, key definitions in bold, key equations, and a 'common mistakes' box",
+    detailed: "detailed revision notes: every syllabus point for this topic, with explanations, examples and key equations", mindmap: "a mind-map outline: the main topic in the middle and nested bullet branches of short keywords",
+    qa: "question-and-answer notes: a list of likely exam questions, each with a short model answer" }[$("nStyle").value];
+  const src = (nDoc?.text ? `<document name="${nDoc.name}">\n${nDoc.text}\n</document>\n\n` : "") + (paste ? `<my_notes>\n${paste}\n</my_notes>\n\n` : "");
+  const text = `${src}Make ${style}${topic ? ` on "${topic}"` : ""}${src ? ", based on the material above, corrected and completed where it's wrong or missing something this syllabus needs" : " for this syllabus"}. Use the syllabus's own wording for definitions.`;
+  busy($("nGo"), true, "Writing notes…"); $("nOut").style.display = "block"; $("nOut").innerHTML = '<span class="spin"></span>Writing…';
+  try {
+    const t = await streamChat({ system: system(), library: !src ? libReq(topic + " notes", ["Syllabus", "Book", "Document", "Mark scheme"], { k: 6 }) : null,
+      messages: [{ role: "user", content: nDoc?.imgs?.length ? [...imgBlocks(nDoc.imgs), { type: "text", text }] : text }], onText: (x) => { $("nOut").innerHTML = md(x); } });
+    showNotes(t);
+    const l = notesList(); l.unshift({ id: rid(), title: topic || nDoc?.name || paste.slice(0, 40) || "Notes", text: t, d: Date.now() }); local.set("notes:" + ctx().key, l.slice(0, 30)); renderNotesList();
+  } catch (e) { $("nErr").textContent = e.message; }
+  busy($("nGo"), false);
+});
+$("nCards").addEventListener("click", async () => {
+  busy($("nCards"), true, "Making cards…");
+  try { const d = await getJSON({ system: system(), schema: CARD_SCHEMA, effort: "low", prompt: `From these revision notes, make 10 to 20 flashcards of the most examinable facts, definitions and equations. Front: a short question. Back: the exact answer, at most 3 lines.\n\n${nText}` });
+    (d.cards || []).forEach((c) => addCard(c.front, c.back)); toast(`Added ${d.cards?.length || 0} flashcards. Review them in Flashcards.`); }
+  catch (e) { $("nErr").textContent = e.message; }
+  busy($("nCards"), false);
+});
+$("nPrint").addEventListener("click", () => window.print());
+onShow.notes = renderNotesList;
+
+// ================= Command words =================
+const CMD = [
+  ["State", "Give a short answer: a fact, a name or a value. No explanation is needed."],
+  ["Define", "Give the exact meaning, in the mark scheme's wording if you can."],
+  ["Identify / Name", "Pick out or name something. A word or short phrase is usually enough."],
+  ["Describe", "Say what happens or what something is like, with details or data from the question. You don't have to say why."],
+  ["Explain", "Say why or how, giving reasons or causes. Link each step with 'because' or 'so'. Each linked reason usually earns a mark."],
+  ["Outline", "Give the main points briefly, without the detail."],
+  ["Suggest", "Use what you know in a new situation. More than one answer can be right, but it must be sensible and linked to the context."],
+  ["Calculate", "Work out a number. Show your working, give the unit, and round sensibly (usually 2 or 3 significant figures)."],
+  ["Determine", "Find a value, usually from data or a graph you're given. Show how you got it."],
+  ["Compare", "Give similarities and differences, talking about both things in each point (e.g. 'A is faster than B')."],
+  ["Contrast", "Give the differences only, talking about both things in each point."],
+  ["Discuss", "Give points for and against, or several sides, each with a reason."],
+  ["Evaluate", "Weigh up the evidence on both sides (strengths and weaknesses), then give a clear judgement or conclusion."],
+  ["Assess", "Judge how important or successful something is, using evidence, and finish with a conclusion."],
+  ["Justify", "Give reasons or evidence that support your answer or decision."],
+  ["Predict", "Say what will happen, using a pattern or your knowledge. A reason is often not needed."],
+  ["Deduce", "Reach a conclusion from the information you're given."],
+  ["Sketch", "Draw roughly: the right shape and key features (labelled axes, intercepts), not exact values."],
+  ["Plot / Draw", "Draw accurately: points plotted to within half a small square, then a smooth curve or straight line of best fit."],
+  ["Show that", "Prove the given result. The answer is already given, so every step of working must be written clearly."],
+  ["Analyse", "Break the information down and show how the parts are linked, using the data."],
+  ["Comment on", "Give an informed opinion, based on the information given."],
+];
+$("cwWord").innerHTML = CMD.map(([w]) => `<option>${w}</option>`).join("");
+$("cwTable").innerHTML = `<h3>What each command word needs</h3><div class="md"><table><tr><th>Command word</th><th>What to do for full marks</th></tr>${CMD.map(([w, d]) => `<tr><td><b>${w}</b></td><td>${esc(d)}</td></tr>`).join("")}</table></div><p class="muted">Based on the boards' published command-word guides. Check your own syllabus's list for exact wording.</p>`;
+const cwQuiz = makeQuiz($("cwQuiz"));
+$("cwGo").addEventListener("click", async () => {
+  const w = $("cwWord").value, def = CMD.find((c) => c[0] === w)[1]; $("cwErr").textContent = ""; busy($("cwGo"), true, "Writing questions…");
+  try { const d = await getJSON({ system: system(), schema: QUIZ_SCHEMA, library: libReq(w + " " + (ctx().topic || ""), ["Question paper", "Mark scheme"], { k: 6 }), prompt:
+    `Write 3 written exam questions for this syllabus that each use the command word "${w}" (${def}). Spread them across topics${ctx().topic ? `, mainly ${ctx().topic}` : ""}. The markScheme must reward exactly what "${w}" requires (and nothing extra), and the explanation must say what "${w}" needed and the most common way students lose marks on it.\n${QUIZ_RULES}` });
+    cwQuiz.set(d.questions); } catch (e) { $("cwErr").textContent = e.message; }
+  busy($("cwGo"), false);
+});
+
+// ================= Practical skills =================
+const PRAC = ["Planning an investigation and writing a method", "Independent, dependent and control variables", "Drawing results tables (headings and units)", "Plotting graphs and lines of best fit",
+  "Gradients, intercepts and reading values from graphs", "Anomalies, errors and improvements", "Accuracy, precision, reliability and repeat readings", "Uncertainties and percentage uncertainty (A Level)",
+  "Choosing and using apparatus", "Safety and hazards", "Drawing conclusions from data", "Chemical tests and observations", "Microscopes, drawings and magnification (biology)"];
+$("prSkill").innerHTML = PRAC.map((s) => `<option>${esc(s)}</option>`).join("");
+const prQuiz = makeQuiz($("prQuiz"));
+onShow.prac = () => {
+  const sci = /physics|chemistry|biology|science/i.test(ctx().subject), pp = papers().filter((p) => /practical|alternative|experimental|planning|analysis/i.test(p.p));
+  $("prLead").textContent = !sci ? "Practical skills are for Physics, Chemistry, Biology and Science. Pick one of those subjects at the top." :
+    pp.length ? `Practice for ${pp.map((p) => p.p).join(", ")}: tables, graphs, variables, errors and improvements.` : "Practice for the practical skills tested in your written papers: tables, graphs, variables, errors and improvements.";
+  $("prGo").disabled = !sci;
+};
+$("prGo").addEventListener("click", async () => {
+  const sk = $("prSkill").value; $("prErr").textContent = ""; busy($("prGo"), true, "Setting up the experiment…");
+  try { const d = await getJSON({ system: system(), schema: QUIZ_SCHEMA, library: libReq(sk + " practical experiment results table graph", ["Question paper", "Mark scheme", "Specimen paper"], { k: 8 }), prompt:
+    `Write a practical-paper style task for this syllabus that trains "${sk}". Describe a realistic experiment from the syllabus's practical work (with real-looking data in a Markdown table where useful), then ask 4 written questions on it worth 1-4 marks each, like the practical / alternative-to-practical / experimental-skills papers. Use the real past-paper excerpts' style if given. Mark schemes must use the board's practical-paper conventions (units in headings, consistent significant figures, plotting rules, specific improvements rather than "be more careful").\nPut the full experiment description in the first question, and refer back to it in the others.\n${QUIZ_RULES}` });
+    prQuiz.set(d.questions); } catch (e) { $("prErr").textContent = e.message; }
+  busy($("prGo"), false);
+});
+
+// ================= Topic patterns =================
+const TOPICS_SCHEMA = { type: "object", additionalProperties: false, required: ["topics"], properties: { topics: { type: "array", items: {
+  type: "object", additionalProperties: false, required: ["name", "keywords"], properties: { name: { type: "string" }, keywords: { type: "array", items: { type: "string" } } } } } } };
+async function topicList(force) {
+  const c = local.get("topics:" + ctx().key, null); if (c && !force) return c;
+  const d = await getJSON({ system: system(), schema: TOPICS_SCHEMA, effort: "low", prompt:
+    `List the main topics of this current syllabus (15 to 25), in syllabus order, named as the syllabus names them. For each, give 5 to 10 keywords or short phrases that appear in exam questions on that topic and rarely in other topics (for electrolysis: electrolysis, electrode, cathode, anode, electrolyte). Lower case.` });
+  local.set("topics:" + ctx().key, d.topics); return d.topics;
+}
+async function runPatterns(force) {
+  $("ptErr").textContent = ""; busy($("ptGo"), true, "Reading your papers…"); const c = ctx();
+  try {
+    const topics = await topicList(force);
+    const r = await (await fetch("/api/library/topics", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: c.code, subject: c.subject, topics }) })).json();
+    if (!r.papers) { $("ptOut").innerHTML = '<p class="muted">There are no past question papers for this subject in your Library yet. Get them in the Library tab (Get official papers), then come back.</p>'; }
+    else {
+      const max = Math.max(1, ...r.rows.flatMap((x) => Object.values(x.counts))), tmax = Math.max(1, ...r.rows.map((x) => x.total));
+      $("ptOut").innerHTML = `<p class="muted">From ${r.papers} question paper${r.papers > 1 ? "s" : ""} in your Library. Numbers are pages that mention each topic. Topics near the top came up most. This shows what's common; it can't predict your exam.</p>
+        <div class="md" style="overflow-x:auto"><table class="heat"><tr><th>Topic</th>${r.years.map((y) => `<th>${esc(y)}</th>`).join("")}<th>All years</th><th></th></tr>${r.rows.map((x) => `<tr><td>${esc(x.name)}</td>${r.years.map((y) => { const n = x.counts[y] || 0; return `<td style="background:rgba(31,63,209,${(n / max) * 0.75})${n / max > 0.5 ? ";color:#fff" : ""}">${n || ""}</td>`; }).join("")}<td><div class="bar" style="min-width:80px"><i style="width:${Math.round((x.total / tmax) * 100)}%"></i></div></td><td><button type="button" class="ghost small" data-pt="${esc(x.name)}">Practise</button></td></tr>`).join("")}</table></div>`;
+    }
+  } catch (e) { $("ptErr").textContent = e.message; }
+  busy($("ptGo"), false);
+}
+$("ptGo").addEventListener("click", () => runPatterns(false));
+$("ptRedo").addEventListener("click", () => runPatterns(true));
+$("ptOut").addEventListener("click", (e) => { const b = e.target.closest("[data-pt]"); if (b) { $("qTopic").value = b.dataset.pt; show("quiz"); $("qGo").click(); } });
+
+// ================= Exam night =================
+const enQuiz = makeQuiz($("enQuizBox"));
+$("enGo").addEventListener("click", async () => {
+  const c = ctx(), weak = weakTopics(c.key, 6), mist = saved.mistakes.filter((m) => m.k === c.key && !m.fixed).slice(-12), sheet = local.get("sheet:" + c.key, "");
+  const next = saved.exams.filter((x) => x.k === c.key && new Date(x.date + "T23:59") >= Date.now()).sort((a, b) => a.date.localeCompare(b.date))[0];
+  $("enErr").textContent = ""; busy($("enGo"), true, "Writing…"); $("enOut").innerHTML = '<span class="spin"></span>Writing your sheet…';
+  try { const t = await streamChat({ system: system(), library: libReq("formula definitions key facts", ["Syllabus"], { k: 4 }), messages: [{ role: "user", content:
+    `It's the night before my ${next ? next.paper : c.subject} exam. Make me a calm exam-night review that fits on one or two printed pages:
+1. Must-know formulas and definitions: only the most examined ones for ${next ? "this paper" : "this subject"}.
+2. My weak spots: ${weak.length ? weak.map((w) => `${w.t} (${w.pct}%)`).join(", ") : "none tracked yet, so use the topics students most often lose marks on"}. For each: 2-3 key points and the most common trap.
+3. My mistakes to remember: ${mist.length ? "one line each (the trap and the right idea) for these:\n" + mist.map((m) => `- [${m.topic}] ${m.question.slice(0, 200)}`).join("\n") : "skip this section, there are none saved."}
+4. Command words: the 5 most common for this subject and what each needs.
+5. Exam-day checklist: equipment, and time per question using the official paper times.
+6. Two lines of encouragement.
+${sheet ? "\nMy formula sheet, to pick from:\n" + sheet.slice(0, 6000) : ""}` }], onText: (x) => { $("enOut").innerHTML = md(x); } });
+    local.set("night:" + c.key, t); } catch (e) { $("enErr").textContent = e.message; $("enOut").innerHTML = ""; }
+  busy($("enGo"), false);
+});
+$("enQuiz").addEventListener("click", async () => {
+  const weak = weakTopics(ctx().key, 5); busy($("enQuiz"), true, "Writing questions…"); $("enErr").textContent = "";
+  try { const d = await getJSON({ system: system(), schema: QUIZ_SCHEMA, effort: "low", prompt: `Write 10 quick multiple-choice questions for a last-night check${weak.length ? `, mostly on my weak topics: ${weak.map((w) => w.t).join(", ")}` : " across the most examined topics"}.\n${QUIZ_RULES}` });
+    enQuiz.set(d.questions); } catch (e) { $("enErr").textContent = e.message; }
+  busy($("enQuiz"), false);
+});
+$("enPrint").addEventListener("click", () => window.print());
+onShow.night = () => { const t = local.get("night:" + ctx().key, ""); $("enOut").innerHTML = t ? md(t) : ""; };
+
+// ================= Focus timer =================
+const fc = { mode: "focus", left: 25 * 60, running: false, t: null, done: 0 };
+const fcLen = () => (fc.mode === "focus" ? 25 : 5) * 60;
+function fcDraw() {
+  $("fcClock").textContent = `${Math.floor(fc.left / 60)}:${String(fc.left % 60).padStart(2, "0")}`; $("fcMode").textContent = fc.mode === "focus" ? "Focus" : "Break";
+  $("fcStart").textContent = fc.running ? "Pause" : "Start";
+  const today = saved.study.filter((s) => todayStr(new Date(s.d)) === todayStr()).reduce((a, s) => a + s.min, 0);
+  $("fcToday").textContent = `Focused today: ${fmtMin(today)}`; $("focusBtn").textContent = fc.running ? `⏱ ${$("fcClock").textContent}` : "⏱ Focus";
+}
+function beep() { try { const a = new AudioContext(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; g.gain.value = 0.15; o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + 0.5); } catch {} }
+function logFocus(min) { if (min >= 1) { saved.study.push({ d: Date.now(), min, k: ctx().key }); persist("study"); } }
+function fcTick() {
+  fc.left = Math.max(0, fc.end - Math.round(Date.now() / 1000));
+  if (fc.left <= 0) {
+    clearInterval(fc.t); fc.running = false; beep();
+    if (fc.mode === "focus") { logFocus(25); toast("Focus session done! Take a 5-minute break. ☕"); fc.mode = "break"; } else { toast("Break over. Ready for another focus session?"); fc.mode = "focus"; }
+    fc.left = fcLen();
+  }
+  fcDraw();
+}
+$("focusBtn").addEventListener("click", () => { $("focusBox").hidden = !$("focusBox").hidden; fcDraw(); });
+$("fcClose").addEventListener("click", () => { $("focusBox").hidden = true; });
+$("fcStart").addEventListener("click", () => {
+  if (fc.running) { clearInterval(fc.t); fc.running = false; }
+  else { fc.running = true; fc.end = Math.round(Date.now() / 1000) + fc.left; fc.t = setInterval(fcTick, 1000); }
+  fcDraw();
+});
+$("fcReset").addEventListener("click", () => {
+  if (fc.mode === "focus") logFocus(Math.floor((fcLen() - fc.left) / 60) >= 5 ? Math.floor((fcLen() - fc.left) / 60) : 0);
+  clearInterval(fc.t); fc.running = false; fc.mode = "focus"; fc.left = fcLen(); fcDraw();
+});
+
+// ================= Points and badges =================
+function stats() {
+  const P = saved.progress, graded = P.filter((r) => r.src !== "cards" && !/^MOCK:/.test(r.t)), mocks = P.filter((r) => /^MOCK:/.test(r.t)), cards = P.filter((r) => r.src === "cards");
+  const days = [...new Set([...P.map((r) => todayStr(new Date(r.d))), ...saved.study.map((s) => todayStr(new Date(s.d)))])].sort();
+  const has = new Set(days); let streak = 0;
+  for (let i = 0; i < 4000; i++) { const d = todayStr(new Date(Date.now() - i * DAY)); if (has.has(d)) streak++; else if (i > 0) break; }
+  let best = 0, run = 0, prev = null;
+  for (const d of days) { const t = new Date(d + "T12:00").getTime(); run = prev != null && Math.round((t - prev) / DAY) === 1 ? run + 1 : 1; best = Math.max(best, run); prev = t; }
+  const by = {}; for (const r of graded) { const t = (by[r.k + "|" + r.t] ||= { s: 0, m: 0, n: 0 }); t.s += r.s; t.m += r.m; t.n++; }
+  const mastered = Object.values(by).filter((t) => t.n >= 5 && t.s / t.m >= 0.8).length;
+  const focusMin = saved.study.reduce((a, s) => a + s.min, 0), fixed = saved.mistakes.filter((m) => m.fixed).length;
+  const bestMock = Math.max(0, ...mocks.map((m) => Math.round((m.s / m.m) * 100)));
+  const points = Math.round(graded.reduce((a, r) => a + r.s, 0) + cards.filter((r) => r.s).length + mocks.length * 25 + Math.floor(focusMin / 5) * 2 + fixed * 5);
+  return { streak, best, points, graded: graded.length, mocks: mocks.length, bestMock, cards: cards.length, focusMin, fixed, mastered };
+}
+const BADGES = [
+  ["first", "🌱", "First steps", "Get your first answer marked", (s) => s.graded >= 1],
+  ["q50", "📝", "Half century", "50 questions marked", (s) => s.graded >= 50],
+  ["q250", "🏅", "Question machine", "250 questions marked", (s) => s.graded >= 250],
+  ["mock1", "⏱", "First mock", "Finish a timed mock exam", (s) => s.mocks >= 1],
+  ["mock5", "🎯", "Mock marathon", "Finish 5 mock exams", (s) => s.mocks >= 5],
+  ["mock80", "🌟", "Top marks", "Score 80% or more in a mock", (s) => s.bestMock >= 80],
+  ["streak3", "🔥", "On fire", "Study 3 days in a row", (s) => s.best >= 3],
+  ["streak7", "⚡", "Unstoppable", "Study 7 days in a row", (s) => s.best >= 7],
+  ["streak30", "👑", "Legend", "Study 30 days in a row", (s) => s.best >= 30],
+  ["cards100", "🃏", "Card shark", "Review 100 flashcards", (s) => s.cards >= 100],
+  ["fix10", "🔧", "Fixer", "Fix 10 mistakes", (s) => s.fixed >= 10],
+  ["focus10", "🧘", "Deep focus", "10 hours of focus sessions", (s) => s.focusMin >= 600],
+  ["master", "🧠", "Topic master", "80%+ on a topic over 5 or more answers", (s) => s.mastered >= 1],
+  ["master10", "🎓", "Syllabus boss", "Master 10 topics", (s) => s.mastered >= 10],
+];
+let booted = false;
+function updatePoints() {
+  const s = stats(); $("pointsChip").textContent = `🔥 ${s.streak} · ${s.points} pts`;
+  const fresh = BADGES.filter((b) => b[4](s) && !saved.badges.includes(b[0]));
+  if (fresh.length) { saved.badges.push(...fresh.map((b) => b[0])); persist("badges"); if (booted) toast(`New badge: ${fresh[0][1]} ${fresh[0][2]}!`); }
+  return s;
+}
+function renderBadges() {
+  const s = updatePoints(), week = saved.study.filter((x) => x.d > Date.now() - 7 * DAY).reduce((a, x) => a + x.min, 0);
+  $("pgBadges").innerHTML = `<div class="stat"><div><b>${s.points}</b>points</div><div><b>${s.streak}</b>day streak (best ${s.best})</div><div><b>${fmtMin(week)}</b>focus time this week</div><div><b>${saved.badges.length} / ${BADGES.length}</b>badges</div></div>
+    <div class="badges">${BADGES.map((b) => `<div class="badge ${saved.badges.includes(b[0]) ? "" : "off"}"><b>${b[1]}</b>${esc(b[2])}<br><span class="muted">${esc(b[3])}</span></div>`).join("")}</div>
+    <p class="muted">Points: 1 per mark earned, 1 per flashcard you know, 25 per mock exam, 2 per 5 minutes of focus, 5 per mistake fixed.</p>`;
+}
+$("pointsChip").addEventListener("click", () => { show("progress"); setTimeout(() => $("pgBadges").scrollIntoView({ behavior: "smooth" }), 50); });
+
+// ================= Quiz a friend =================
+async function packCode(prefix, obj) {
+  const stream = new Blob([new TextEncoder().encode(JSON.stringify(obj))]).stream().pipeThrough(new CompressionStream("gzip"));
+  const buf = new Uint8Array(await new Response(stream).arrayBuffer()); let bin = ""; for (const b of buf) bin += String.fromCharCode(b);
+  return prefix + "." + btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+async function unpackCode(code) {
+  const m = String(code).replace(/\s+/g, "").match(/^(SMQ1|SMR1)\.([A-Za-z0-9_-]+)$/);
+  if (!m) throw new Error("That doesn't look like a Study mate code. Paste the whole code, starting with SMQ1 or SMR1.");
+  const b64 = m[2].replace(/-/g, "+").replace(/_/g, "/"), bin = atob(b64 + "===".slice((b64.length + 3) % 4));
+  const stream = new Blob([Uint8Array.from(bin, (c) => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream("gzip"));
+  return { type: m[1], data: JSON.parse(await new Response(stream).text()) };
+}
+let quizMeta = null, friendQuiz = null;
+const profileName = () => profiles.find((p) => p.id === PROFILE)?.name || "A friend";
+const quizScore = () => { const qs = quiz.get(); return { got: qs.reduce((a, q) => a + (q.got ?? 0), 0), max: qs.reduce((a, q) => a + q.marks, 0), done: qs.every((q) => q.got != null) }; };
+function quizDone() {
+  const sc = quizScore();
+  if (quizMeta) local.set("shared:" + quizMeta.id, { got: sc.got, max: sc.max });
+  if (friendQuiz) {
+    packCode("SMR1", { id: friendQuiz.id, name: profileName(), got: sc.got, max: sc.max }).then((code) => {
+      $("qShareBox").innerHTML = `<div class="box"><b>You scored ${sc.got}/${sc.max}${friendQuiz.score ? `. ${esc(friendQuiz.from)} scored ${friendQuiz.score.got}/${friendQuiz.score.max}` : ""}.</b>
+        <p class="muted">Send this result code back to ${esc(friendQuiz.from)} so they can compare:</p><textarea class="sharecode" readonly>${code}</textarea><button type="button" class="ghost small copy">Copy</button></div>`; });
+  }
+}
+$("qShare").addEventListener("click", async () => {
+  const qs = quiz.get(); if (!qs.length) return;
+  quizMeta ||= { id: rid() };
+  const sc = quizScore();
+  const code = await packCode("SMQ1", { id: quizMeta.id, from: profileName(), label: ctx().label, key: ctx().key, score: sc.done ? { got: sc.got, max: sc.max } : null,
+    questions: qs.map((q) => ({ kind: q.kind, question: q.question, options: q.options, correct: q.correct, marks: q.marks, markScheme: q.markScheme, explanation: q.explanation, topic: q.topic, source: q.source })) });
+  $("qShareBox").innerHTML = `<div class="box"><p class="muted">Send this code to a friend (WhatsApp, email…). They open Study mate AI, go to <b>Quiz me</b>, click <b>Open a friend's quiz</b> and paste it.${sc.done ? "" : " Finish the quiz first if you want your score included."}</p>
+    <textarea class="sharecode" readonly>${code}</textarea><div class="row"><button type="button" class="ghost small copy">Copy</button><button type="button" class="ghost small" id="qDl">Save as a file</button></div></div>`;
+  $("qDl").addEventListener("click", () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([code], { type: "text/plain" })); a.download = `quiz-${ctx().subject.replace(/\W+/g, "-")}.txt`; a.click(); });
+});
+$("qOpen").addEventListener("click", () => {
+  $("qShareBox").innerHTML = `<div class="box"><label>Paste a quiz code or a result code from a friend<textarea class="sharecode" id="qCode"></textarea></label><div class="row" style="margin-top:8px"><button type="button" id="qCodeGo">Open</button></div><div class="err" id="qCodeErr"></div></div>`;
+  $("qCodeGo").addEventListener("click", async () => {
+    try {
+      const { type, data } = await unpackCode($("qCode").value);
+      if (type === "SMQ1") {
+        friendQuiz = data; quizMeta = null; quiz.set(data.questions); $("qShare").disabled = true;
+        $("qShareBox").innerHTML = `<div class="box">Quiz from <b>${esc(data.from)}</b>: ${esc(data.label)}, ${data.questions.length} questions.${data.key !== ctx().key ? " (It's for a different subject from the one picked above, which is fine.)" : ""} Answer them below; when you finish you'll get a code to send back.</div>`;
+      } else {
+        const mine = local.get("shared:" + data.id, null);
+        $("qShareBox").innerHTML = `<div class="box"><b>${esc(data.name)}</b> scored <b>${data.got}/${data.max}</b> on your quiz.${mine ? ` You scored <b>${mine.got}/${mine.max}</b>. ${mine.got > data.got ? "You win this one! 🏆" : mine.got < data.got ? "They win this one. Rematch? 😄" : "It's a draw! 🤝"}` : " (Finish the quiz on this computer to compare.)"}</div>`;
+      }
+    } catch (e) { $("qCodeErr").textContent = e.message; }
+  });
+});
+$("qShareBox").addEventListener("click", (e) => { const b = e.target.closest(".copy"); if (!b) return; const ta = b.closest(".box").querySelector("textarea"); ta.select(); navigator.clipboard?.writeText(ta.value).then(() => toast("Copied."), () => document.execCommand("copy")); });
+
+// ================= Parent or teacher report =================
+$("pgReport").addEventListener("click", () => {
+  const since = Date.now() - 7 * DAY, P = saved.progress.filter((r) => r.d >= since), s = stats();
+  const graded = P.filter((r) => r.src !== "cards" && !/^MOCK:/.test(r.t)), pct = (rs) => { const m = rs.reduce((a, r) => a + r.m, 0); return m ? Math.round((rs.reduce((a, r) => a + r.s, 0) / m) * 100) : null; };
+  const subjects = [...new Set(saved.progress.map((r) => r.k))], focus = saved.study.filter((x) => x.d >= since).reduce((a, x) => a + x.min, 0);
+  const mocks = P.filter((r) => /^MOCK:/.test(r.t)), fixed = saved.mistakes.filter((m) => m.fixedAt >= since).length, open = saved.mistakes.filter((m) => !m.fixed).length;
+  const rows = subjects.map((k) => { const all = saved.progress.filter((r) => r.k === k && r.src !== "cards" && !/^MOCK:/.test(r.t)), wk = all.filter((r) => r.d >= since);
+    return `<tr><td>${esc(keyLabel(k))}</td><td>${wk.length}</td><td>${pct(wk) ?? "–"}${pct(wk) != null ? "%" : ""}</td><td>${pct(all) ?? "–"}${pct(all) != null ? "%" : ""}</td><td>${weakTopics(k, 3).map((w) => `${esc(w.t)} (${w.pct}%)`).join("<br>") || "–"}</td></tr>`; }).join("");
+  const exams = saved.exams.filter((x) => new Date(x.date + "T23:59") >= Date.now()).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 6);
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Weekly report: ${esc(profileName())}</title><style>body{font:14px/1.5 system-ui,sans-serif;color:#141a33;max-width:780px;margin:24px auto;padding:0 16px}h1{color:#1f3fd1;margin:0}h2{font-size:17px;margin:22px 0 8px;border-bottom:2px solid #1f3fd1;padding-bottom:4px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #dfe4f5;padding:6px 8px;text-align:left;vertical-align:top}.k{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.k div{border:1px solid #dfe4f5;border-radius:8px;padding:10px}.k b{display:block;font-size:24px;color:#1f3fd1}.m{color:#5a6180}@media print{button{display:none}}</style></head><body>
+    <h1>Study mate AI: weekly report</h1><p class="m"><b>${esc(profileName())}</b> · ${new Date(since).toLocaleDateString()} to ${new Date().toLocaleDateString()}</p>
+    <div class="k"><div><b>${fmtMin(focus)}</b>focus time</div><div><b>${graded.length}</b>questions marked</div><div><b>${pct(graded) ?? "–"}${pct(graded) != null ? "%" : ""}</b>average score</div><div><b>${s.streak}</b>day study streak</div></div>
+    <h2>By subject</h2>${subjects.length ? `<table><tr><th>Subject</th><th>Questions this week</th><th>Score this week</th><th>Score overall</th><th>Weakest topics</th></tr>${rows}</table>` : "<p>No marked work yet.</p>"}
+    <h2>Mock exams this week</h2>${mocks.length ? `<table><tr><th>Paper</th><th>Date</th><th>Score</th><th>Estimated grade</th></tr>${mocks.map((m) => `<tr><td>${esc(keyLabel(m.k))}: ${esc(m.t.slice(6))}</td><td>${new Date(m.d).toLocaleDateString()}</td><td>${m.s}/${m.m} (${Math.round((m.s / m.m) * 100)}%)</td><td>${esc(m.g || "–")}</td></tr>`).join("")}</table>` : "<p>None this week.</p>"}
+    <h2>Mistakes and badges</h2><p>${fixed} mistake${fixed === 1 ? "" : "s"} fixed this week; ${open} still to fix. Badges earned: ${saved.badges.length} of ${BADGES.length}${saved.badges.length ? " (" + BADGES.filter((b) => saved.badges.includes(b[0])).map((b) => b[1] + " " + b[2]).join(", ") + ")" : ""}.</p>
+    ${exams.length ? `<h2>Coming exams</h2><table>${exams.map((x) => `<tr><td>${esc(x.label)}: ${esc(x.paper)}</td><td>${new Date(x.date + "T12:00").toLocaleDateString()}</td><td>${Math.ceil((new Date(x.date + "T09:00") - Date.now()) / DAY)} days</td></tr>`).join("")}</table>` : ""}
+    <p class="m" style="margin-top:24px">Scores come from AI marking of practice work and are a guide, not official results.</p><button onclick="print()">Print or save as PDF</button></body></html>`;
+  const w = window.open("", "_blank"); if (!w) { toast("Allow pop-ups for this page to open the report."); return; }
+  w.document.write(html); w.document.close(); setTimeout(() => w.print(), 400);
+});
+
+// ================= Student profiles =================
+let profiles = [{ id: "main", name: "Me" }];
+async function loadProfiles() {
+  try { const r = await fetch("/api/profiles"); if (r.ok) profiles = await r.json(); } catch {}
+  if (!profiles.some((p) => p.id === PROFILE)) { localStorage.setItem("sm:profile", JSON.stringify("main")); location.reload(); return; }
+  $("profSel").innerHTML = profiles.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join(""); $("profSel").value = PROFILE;
+}
+const saveProfiles = async () => { profiles = await (await fetch("/api/profiles", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(profiles) })).json(); };
+$("profSel").addEventListener("change", () => { localStorage.setItem("sm:profile", JSON.stringify($("profSel").value)); location.reload(); });
+$("profAdd").addEventListener("click", async () => {
+  const name = (prompt("New student's name:") || "").trim(); if (!name) return;
+  const id = "s" + rid(); profiles.push({ id, name }); await saveProfiles(); localStorage.setItem("sm:profile", JSON.stringify(id)); location.reload();
+});
+$("profRen").addEventListener("click", async () => {
+  const p = profiles.find((x) => x.id === PROFILE), name = (prompt("Name for this student:", p?.name || "") || "").trim(); if (!name || !p) return;
+  p.name = name; await saveProfiles(); loadProfiles();
+});
+$("profDel").addEventListener("click", async () => {
+  if (PROFILE === "main") { toast("The first student can't be removed, but you can rename it."); return; }
+  if (!confirm(`Remove ${profileName()} from the list? Their saved progress stays in the app's data folder.`)) return;
+  profiles = profiles.filter((x) => x.id !== PROFILE); await saveProfiles(); localStorage.setItem("sm:profile", JSON.stringify("main")); location.reload();
+});
+
+// ================= Phone access, updates and login =================
+let updState = null;
+function waitRestart(msg) {
+  toast(msg || "Restarting the app…", 60000);
+  const t0 = Date.now(); setTimeout(function poll() { fetch("/api/status").then((r) => { if (r.ok) location.reload(); else throw 0; }).catch(() => { if (Date.now() - t0 < 120000) setTimeout(poll, 1000); else toast("The app didn't come back. Double-click START.bat."); }); }, 2000);
+}
+async function renderLanUpd() {
+  let lan; try { const r = await fetch("/api/lan"); if (!r.ok) { $("sLocal").hidden = true; return; } lan = await r.json(); } catch { $("sLocal").hidden = true; return; }
+  $("sLocal").hidden = false; $("lanErr").textContent = "";
+  $("lanInfo").innerHTML = lan.enabled ? `Phone access is <b>on</b>. Connect your phone to the same Wi-Fi and open ${lan.urls.map((u) => `<b>${esc(u)}</b>`).join(" or ")}. It will ask for your PIN.`
+    : "Open the app on your phone or tablet over your home Wi-Fi, and take photos of your work straight from the phone. A PIN stops anyone else on the network from using it. If Windows asks, allow Node.js on private networks.";
+  $("lanBtn").textContent = lan.enabled ? "Turn off" : "Turn on"; $("lanBtn").dataset.on = lan.enabled ? "1" : ""; $("lanPin").value = "";
+  $("lanPin").placeholder = lan.hasPin ? "Leave blank to keep your PIN" : "e.g. 4821";
+  $("updInfo").textContent = "Checking…";
+  try { const r = await fetch("/api/update"); updState = await r.json(); if (!r.ok) throw new Error(updState.error);
+    $("updInfo").textContent = !updState.setup ? `You have version ${updState.current}. Automatic updates aren't set up yet.` : updState.available ? `Version ${updState.latest} is ready (you have ${updState.current}). ${updState.notes || ""}` : `You have the latest version (${updState.current}). ${updState.notes || ""}`;
+    $("updBtn").textContent = updState.available ? `Update to ${updState.latest}` : "Check again"; $("updBtn").disabled = !updState.setup; }
+  catch (e) { $("updInfo").textContent = e.message; $("updBtn").disabled = false; $("updBtn").textContent = "Check again"; }
+}
+$("lanBtn").addEventListener("click", async () => {
+  const on = !$("lanBtn").dataset.on, pin = $("lanPin").value.trim();
+  const r = await fetch("/api/lan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled: on, pin }) }), j = await r.json().catch(() => ({}));
+  if (!r.ok) { $("lanErr").textContent = j.error || "Couldn't change it."; return; }
+  dlg.close(); waitRestart(on ? "Turning on phone access. The app restarts…" : "Turning off phone access…");
+});
+$("updBtn").addEventListener("click", async () => {
+  if (!updState?.available) return renderLanUpd();
+  busy($("updBtn"), true, "Updating…");
+  const r = await fetch("/api/update", { method: "POST" }), j = await r.json().catch(() => ({}));
+  if (!r.ok) { $("updInfo").textContent = j.error || "The update failed. Nothing was changed."; busy($("updBtn"), false); return; }
+  dlg.close(); waitRestart(`Updated to ${j.version}. Restarting…`);
+});
+function showLogin() { $("loginDlg").showModal(); $("loginPin").focus(); }
+$("loginGo").addEventListener("click", async () => {
+  const r = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin: $("loginPin").value }) }), j = await r.json().catch(() => ({}));
+  if (r.ok) location.reload(); else $("loginErr").textContent = j.error || "Wrong PIN.";
+});
+$("loginPin").addEventListener("keydown", (e) => { if (e.key === "Enter") $("loginGo").click(); });
+
+// ================= Boot =================
+function subjectChanged() {
+  saveSel(); loadChat(); quiz.set([]); tpQuiz.set([]); quizFile = null; $("qFrom").textContent = ""; cdTask = null; $("cdTask").innerHTML = "";
+  if (!mock) { $("mockRun").innerHTML = ""; }
+  const on = local.get("tab", "ask"); onShow[on]?.();
+  if (on === "lib") renderLib();
+}
+fill(); $("topic").value = sel.topic || "";
+$("askMode").value = local.get("askMode", "normal"); renderMode();
+$("board").addEventListener("change", () => { fillLevels(); subjectChanged(); });
+$("level").addEventListener("change", () => { fillSubjects(); subjectChanged(); });
+$("subject").addEventListener("change", subjectChanged);
+$("topic").addEventListener("input", saveSel);
+addEventListener("beforeunload", (e) => { if (mock && !mock.marking) { e.preventDefault(); e.returnValue = ""; } });
+(async () => {
+  await Promise.all([loadSaved(), loadProfiles()]); renderCountdown(); loadChat(); checkStatus(); updatePoints(); booted = true;
+  show(local.get("tab", "ask"));
+  loadLibFiles();
+})();
+}

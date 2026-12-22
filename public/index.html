@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Study mate AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#0e1430);--ink:light-dark(#141a33,#eef1ff);--mute:light-dark(#5a6180,#a9b0d6);
+ --blue:#1f3fd1;--blue2:light-dark(#e8ecff,#1a2457);--red:#e0322b;--line:light-dark(#dfe4f5,#27315f);
+ --card:light-dark(#f6f8ff,#151c40);--ok:#0f8a4b;--bad:#c62828;--amber:#ffb020}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Lexend,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;padding:10px 16px;min-height:44px;background:var(--blue);color:#fff;font-weight:500}
+button.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+button.small{min-height:36px;padding:6px 12px;font-size:14px}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+input,select,textarea{font-size:16px;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+input[type=checkbox]{width:20px;min-height:20px;margin:0}
+textarea{resize:vertical;min-height:90px}
+textarea.code{font-family:ui-monospace,Consolas,monospace;font-size:15px;min-height:260px;tab-size:4;white-space:pre}
+label{font-size:14px;color:var(--mute);display:grid;gap:4px}
+label.tick{display:flex;align-items:center;gap:8px;width:auto;color:var(--ink)}
+header{background:var(--blue);color:#fff}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.top{display:flex;align-items:center;gap:12px;padding:18px 0 8px;flex-wrap:wrap}
+.top h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0;font-weight:700;flex:1}
+.top h1 span{display:block;font-size:15px;font-weight:400;opacity:.85;margin-top:6px;line-height:1.3}
+.top button{background:#fff;color:var(--blue)}
+#countdown{background:#ffffff22;border-radius:10px;padding:8px 12px;font-size:14px;line-height:1.3;cursor:pointer}
+#countdown b{font-size:18px;display:block}
+.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.3fr);gap:12px;padding:12px 0 18px}
+.pick label{color:#dfe5ff}
+.pick select,.pick input{background:#fff;color:#141a33;border-color:#fff}
+@media(max-width:800px){.pick{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:thin}
+nav button{flex:none;background:transparent;color:#dfe5ff;border-radius:10px 10px 0 0;padding:12px 14px;white-space:nowrap}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+main{padding:24px 0 60px}
+.pane{display:none}.pane.on{display:block}
+.paper{border-left:4px solid var(--red);padding-left:20px}
+h2{font-size:24px;margin:0 0 6px}h3{font-size:18px;margin:18px 0 8px}
+p.lead{color:var(--mute);margin:0 0 18px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media(max-width:700px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.chips button{background:var(--blue2);color:var(--ink);font-weight:400;font-size:14px;min-height:38px;padding:8px 12px}
+#log{display:grid;gap:14px;margin-bottom:16px}
+.msg{padding:14px 16px;border-radius:14px;max-width:900px}
+.msg.me{background:var(--blue);color:#fff;justify-self:end;max-width:80%}
+.msg.ai{background:var(--card);border:1px solid var(--line)}
+.msg img{max-width:220px;border-radius:8px;display:block;margin-bottom:6px}
+.md :is(h3,h4){margin:.8em 0 .3em;font-size:17px}.md p{margin:.4em 0}.md ul,.md ol{margin:.4em 0;padding-left:1.4em}
+.md table{border-collapse:collapse;margin:.6em 0;font-size:14px}.md td,.md th{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.md pre{background:light-dark(#eef1fb,#0a0f26);padding:10px;border-radius:8px;overflow-x:auto}
+.md code{font-family:ui-monospace,Consolas,monospace;font-size:14px}
+.md .katex-display{overflow-x:auto;overflow-y:hidden;padding:4px 0}
+.composer{position:sticky;bottom:0;background:var(--bg);padding:12px 0;border-top:1px solid var(--line);display:grid;gap:8px}
+.composer .row textarea{flex:1;min-height:56px}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap}.thumbs span{position:relative}
+.thumbs img{height:60px;border-radius:6px;border:1px solid var(--line)}
+.thumbs button{position:absolute;top:-8px;right:-8px;min-height:24px;padding:0 7px;border-radius:12px;background:var(--red);font-size:12px}
+.q{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 14px}
+.q h4{margin:0 0 8px;font-size:15px;color:var(--mute);font-weight:500}
+.opt{display:block;width:100%;text-align:left;margin:6px 0;background:var(--bg);color:var(--ink);border:1.5px solid var(--line);font-weight:400}
+.opt.sel{border-color:var(--blue);background:var(--blue2)}
+.opt:disabled{opacity:1;cursor:default}.opt.right{border-color:var(--ok);background:light-dark(#e3f6ea,#123524)}.opt.wrong{border-color:var(--bad);background:light-dark(#fde7e7,#3a1717)}
+.fb{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--blue2)}
+.score{font-size:44px;font-weight:700;color:var(--blue);line-height:1}
+.card{min-height:240px;border-radius:18px;background:var(--blue);color:#fff;display:grid;place-items:center;text-align:center;padding:28px;font-size:20px;cursor:pointer;margin:12px 0;border:0;width:100%;font-weight:400}
+.card.back{background:var(--card);color:var(--ink);border:2px solid var(--blue)}
+.muted{color:var(--mute);font-size:14px}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:s 1s linear infinite;vertical-align:-3px;margin-right:8px}
+@keyframes s{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+dialog{border:0;border-radius:16px;padding:24px;max-width:560px;width:calc(100% - 32px);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#0008}
+.err{color:var(--bad);font-size:14px;margin-top:6px}
+.banner{background:#fff4d6;color:#4a3500;padding:12px 16px;border-radius:12px;margin-bottom:16px;display:none}
+.src{margin-top:10px;font-size:13px;color:var(--mute)}.src a{color:var(--blue)}
+.files{display:grid;gap:8px}.file{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.file b{display:block}.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:20px;background:var(--blue2);margin-right:6px}
+.hit{padding:12px 14px;border-left:3px solid var(--blue);background:var(--card);border-radius:0 10px 10px 0;margin:8px 0;font-size:14px;white-space:pre-wrap}
+code.path{background:var(--blue2);padding:2px 6px;border-radius:6px;overflow-wrap:anywhere}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
+.bar{height:12px;border-radius:6px;background:var(--blue2);overflow:hidden}.bar i{display:block;height:100%;background:var(--blue)}
+.timer{position:sticky;top:0;z-index:5;background:var(--blue);color:#fff;border-radius:12px;padding:10px 16px;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:12px 0}
+.timer b{font-size:28px;font-variant-numeric:tabular-nums}.timer.low{background:var(--red)}
+.timer button{background:#fff;color:var(--blue)}
+iframe.pdf{width:100%;height:75vh;border:1px solid var(--line);border-radius:12px;background:#fff}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:12px 0}
+.stat div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.stat b{display:block;font-size:30px;color:var(--blue);line-height:1.1}
+.bars{display:flex;align-items:flex-end;gap:4px;height:120px;padding:8px 0;border-bottom:1px solid var(--line)}
+.bars i{flex:1;background:var(--blue);border-radius:4px 4px 0 0;min-height:2px}
+.trow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr) 60px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.pass{color:var(--ok);font-weight:500}.failt{color:var(--bad);font-weight:500}
+pre.out{background:light-dark(#eef1fb,#0a0f26);padding:10px;border-radius:8px;white-space:pre-wrap;font-size:14px;max-height:260px;overflow:auto}
+@media print{header,nav,.noprint,.banner,.focus,.toast,.composer{display:none!important}.pane{display:none!important}.pane.on{display:block!important}.pane.on .paper{border:0;padding:0}main{padding:0}}
+.docs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.docs:empty{display:none}
+.doc{display:flex;align-items:center;gap:8px;background:#eef2ff;border:1px solid #c7d2fe;border-radius:10px;padding:6px 10px;font-size:14px;max-width:100%}
+.doc b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px}
+.doc button{padding:2px 8px;font-size:13px}
+.composer.drop{outline:3px dashed #1d4ed8;outline-offset:4px}
+.msg .file{display:inline-block;background:rgba(255,255,255,.2);border-radius:8px;padding:2px 8px;margin:0 6px 6px 0;font-size:14px}
+.chip{background:#ffffff22!important;color:#fff!important;font-size:14px;min-height:40px;padding:6px 12px}
+.who{color:#dfe5ff;font-size:12px;gap:2px}.who select{background:#fff;color:#141a33;min-height:40px;padding:6px 8px;width:auto;max-width:160px}
+.tabpick{display:none;color:#dfe5ff;padding-bottom:12px}.tabpick select{background:#fff;color:#141a33}
+@media(max-width:700px){nav{display:none}.tabpick{display:grid}.top h1 span{display:none}}
+nav{flex-wrap:wrap}
+.acts{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.figure{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px;margin:.6em 0;overflow-x:auto;color:#141a33}
+.figure svg{width:100%;max-width:560px;height:auto;display:block;margin:auto}
+.focus{position:fixed;right:16px;bottom:16px;z-index:50;background:var(--bg);border:2px solid var(--blue);border-radius:16px;padding:14px;width:230px;box-shadow:0 8px 30px #0004}
+#fcClock{font-size:44px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;color:var(--blue)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#141a33;color:#fff;padding:12px 18px;border-radius:12px;z-index:60;font-size:15px}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.badge{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--card);font-size:14px}
+.badge b{display:block;font-size:22px}.badge.off{opacity:.4;filter:grayscale(1)}
+.heat td{text-align:center;min-width:44px}.heat td:first-child{text-align:left}
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}@media(max-width:700px){.cmp{grid-template-columns:minmax(0,1fr)}}
+.ok{color:var(--ok)}.no{color:var(--bad)}
+.sharecode{font-family:ui-monospace,Consolas,monospace;font-size:12px;min-height:80px}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <div class="top">
+   <h1>Study mate AI<span>Your tutor for Cambridge and Edexcel IGCSE and A Level</span></h1>
+   <label class="who">Student<select id="profSel"></select></label>
+   <button id="pointsChip" type="button" class="chip" title="Your points, streak and badges">🔥 0 · 0 pts</button>
+   <button id="focusBtn" type="button" class="chip" title="25-minute focus timer">⏱ Focus</button>
+   <div id="countdown" role="button" tabindex="0" title="Set your exam dates in Plan"></div>
+   <button id="setBtn" type="button">Settings</button>
+  </div>
+  <div class="pick">
+   <label>Exam board<select id="board"></select></label>
+   <label>Level<select id="level"></select></label>
+   <label>Subject<select id="subject"></select></label>
+   <label>Topic you're studying (optional)<input id="topic" placeholder="e.g. Moles and stoichiometry"></label>
+  </div>
+  <nav role="tablist" id="tabs"></nav>
+  <label class="tabpick">Go to<select id="tabSel"></select></label>
+ </div>
+</header>
+
+<main class="wrap">
+ <div class="banner" id="keyBanner">Add your OpenRouter or Anthropic API key in <b>Settings</b> to start studying.</div>
+
+ <section class="pane" id="p-ask">
+  <div class="paper">
+   <h2>Ask your tutor</h2>
+   <p class="lead">Ask anything from your syllabus, or attach a photo of a question you're stuck on.</p>
+   <div class="row">
+    <label style="max-width:300px">Mode<select id="askMode">
+     <option value="normal">Explain fully</option>
+     <option value="hints">Hints first (I want to work it out)</option>
+     <option value="explain">Explain it back (test my understanding)</option>
+    </select></label>
+    <label class="tick" style="margin-bottom:10px"><input type="checkbox" id="useLib" checked> Use my Library and examiner tips</label>
+   </div>
+   <p class="muted" id="modeNote"></p>
+   <div class="chips" id="starters"></div>
+   <div id="log"></div>
+  </div>
+  <div class="composer">
+   <div class="thumbs" id="askThumbs"></div>
+   <div class="docs" id="askDocs"></div>
+   <div class="row">
+    <textarea id="askIn" placeholder="Type your question… (Enter to send, Shift+Enter for a new line)"></textarea>
+    <div class="row" style="flex-direction:column;align-items:stretch">
+     <button id="askSend" type="button">Send</button>
+     <button class="ghost" id="askPhoto" type="button">Photo</button>
+     <button class="ghost" id="askUpload" type="button" title="Upload a PDF or text file">Upload file</button>
+     <button class="ghost" id="askMic" type="button" title="Ask out loud">🎤 Speak</button>
+    </div>
+   </div>
+   <div class="row"><button class="ghost small" id="askClear" type="button">New chat</button><span class="muted">Chats are kept per subject on this computer.</span></div>
+   <input type="file" id="askFile" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
+   <input type="file" id="askDocFile" accept=".pdf,.txt,.md,.csv,application/pdf,text/plain" multiple hidden>
+  </div>
+ </section>
+
+ <section class="pane" id="p-quiz">
+  <div class="paper">
+   <h2>Quiz me</h2>
+   <p class="lead">Exam-style questions with mark schemes. Multiple choice is checked instantly; written answers are marked by the tutor. Questions you miss go into your flashcard deck.</p>
+   <div class="row">
+    <label style="flex:2">Topic<input id="qTopic" placeholder="Leave blank for a mix of the whole syllabus"></label>
+    <label style="flex:1">Questions<select id="qNum"><option>5</option><option selected>8</option><option>12</option></select></label>
+    <label style="flex:1">Type<select id="qType"><option value="mix">Mixed</option><option value="mcq">Multiple choice</option><option value="written">Written</option></select></label>
+    <label style="flex:1">Difficulty<select id="qDiff"><option>Foundation</option><option selected>Exam standard</option><option>Challenging (A*)</option></select></label>
+    <button id="qGo" type="button">Make quiz</button>
+   </div>
+   <label class="tick" style="margin-top:10px"><input type="checkbox" id="qLib" checked> Use real questions from my Library's past papers when it has them</label>
+   <div class="muted" id="qFrom"></div>
+   <div class="row" style="margin-top:10px"><button type="button" class="ghost small" id="qShare" disabled>Send this quiz to a friend</button><button type="button" class="ghost small" id="qOpen">Open a friend's quiz or result</button></div>
+   <div id="qShareBox"></div>
+   <div class="err" id="qErr"></div>
+   <div id="quizBox"></div>
+  </div>
+ </section>
+
+ <section class="pane" id="p-mock">
+  <div class="paper">
+   <h2>Timed mock exam</h2>
+   <p class="lead">Sit a real paper against the official time, then get it marked against the real mark scheme with a grade estimate.</p>
+   <div id="mockSetup">
+    <div class="row">
+     <label style="flex:2">Paper<select id="mkPaper"></select></label>
+     <label style="flex:2">Source<select id="mkSource"></select></label>
+     <button id="mkGo" type="button">Start the clock</button>
+    </div>
+    <p class="muted" id="mkInfo"></p>
+   </div>
+   <div class="err" id="mkErr"></div>
+   <div id="mockRun"></div>
+  </div>
+ </section>
+
+ <section class="pane" id="p-topic">
+  <div class="paper">
+   <h2>Past papers by topic</h2>
+   <p class="lead">Find every real past-paper question on a topic in your Library, then practise them with their mark schemes.</p>
+   <div class="row">
+    <label style="flex:1">Topic<input id="tpQ" placeholder="e.g. moles, integration by parts, enzymes, binary shifts"></label>
+    <button id="tpGo" type="button">Find questions</button>
+    <button class="ghost" id="tpPractise" type="button" disabled>Practise these</button>
+   </div>
+   <div class="err" id="tpErr"></div>
+   <div id="tpHits"></div>
+   <div id="tpQuiz"></div>
+  </div>
+ </section>
+
+ <section class="pane" id="p-mark">
+  <div class="paper">
+   <h2>Mark my work</h2>
+   <p class="lead">Type your answer or photograph your handwritten working. It's marked line by line like an examiner, with method (M), accuracy (A) and independent (B) marks where the board uses them.</p>
+   <div class="grid2">
+    <label>Question<textarea id="mQ" placeholder="Paste the question, or leave blank if it's in the photo"></textarea></label>
+    <label>Your answer<textarea id="mA" placeholder="Type your answer here, or add photos below"></textarea></label>
+   </div>
+   <div class="row" style="margin-top:12px">
+    <label style="max-width:160px">Marks available<input id="mMarks" type="number" min="1" max="100" value="6"></label>
+    <button class="ghost" id="mPhoto" type="button">Add photos</button>
+    <button id="mGo" type="button">Mark it</button>
+   </div>
+   <div class="thumbs" id="mThumbs" style="margin-top:10px"></div>
+   <input type="file" id="mFile" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
+   <div class="err" id="mErr"></div>
+   <div class="msg ai md" id="mOut" style="margin-top:16px;display:none"></div>
+  </div>
+ </section>
+
+ <section class="pane" id="p-cards">
+  <div class="paper">
+   <h2>Flashcards</h2>
+   <p class="lead">Spaced repetition: each card comes back just before you'd forget it. Questions you get wrong elsewhere are added here automatically.</p>
+   <div class="stat" id="deckStats"></div>
+   <div class="row"><button id="fReview" type="button">Review due cards</button><button class="ghost" id="fManage" type="button">See all cards</button></div>
+   <div id="fBox" style="display:none">
+    <button class="card md" id="fCard" type="button"></button>
+    <div class="row" style="justify-content:space-between">
+     <span class="muted" id="fPos"></span>
+     <div class="row" id="fBtns"><button class="ghost" id="fAgain" type="button">Again</button><button class="ghost" id="fHard" type="button">Hard</button><button id="fGot" type="button">Got it</button></div>
+    </div>
+   </div>
+   <div id="fList"></div>
+   <h3>Make new cards</h3>
+   <div class="row">
+    <label style="flex:2">Topic<input id="fTopic" placeholder="e.g. Cell structure, Circular motion, Logic gates"></label>
+    <label style="flex:1">Cards<select id="fNum"><option>10</option><option selected>15</option><option>25</option></select></label>
+    <button id="fGo" type="button">Add to my deck</button>
+   </div>
+   <div class="err" id="fErr"></div>
+  </div>
+ </section>
+
+ <section class="pane" id="p-sheets">
+  <div class="paper">
+   <h2>Formula and definition sheets</h2>
+   <p class="lead noprint">Made from your syllabus or specification (from the Library when it has it), in the board's own wording.</p>
+   <div class="row noprint">
+    <label style="flex:1">Sheet<select id="shType"><option value="both">Formulas and key definitions</option><option value="formulas">Formulas and equations only</option><option value="defs">Key definitions only</option><option value="facts">Key facts and processes</option></select></label>
+    <label style="flex:1">Topic (optional)<input id="shTopic" placeholder="Whole syllabus"></label>
+    <button id="shGo" type="button">Make sheet</button>
+    <button class="ghost" id="shPrint" type="button">Print</button>
+   </div>
+   <div class="err" id="shErr"></div>
+   <div class="md" id="shOut"></div>
+  </div>
+ </section>
+
+ <section class="pane" id="p-essay">
+  <div class="paper">
+   <h2>Essay coach</h2>
+   <p class="lead">Feedback on your writing using the real assessment criteria for your English paper: band or level, marks, strengths, and exactly how to move up.</p>
+   <div class="grid2">
+    <label>Task type<select id="esType">
+     <option>Directed writing (letter, speech, article, report)</option><option>Descriptive writing</option><option>Narrative writing</option>
+     <option>Transactional writing</option><option>Imaginative writing</option><option>Summary</option><option>Reading response (language analysis)</option>
+     <option>Literature essay</option><option>ESL writing task (email, article, report, review)</option></select></label>
+    <label>Marks available<input id="esMarks" type="number" min="1" max="60" value="25"></label>
+   </div>
+   <label style="margin-top:12px">The question or task<textarea id="esTask" style="min-height:70px"></textarea></label>
+   <label style="margin-top:12px">Your writing <span id="esCount"></span><textarea id="esText" style="min-height:260px"></textarea></label>
+   <div class="row" style="margin-top:12px"><button id="esGo" type="button">Get feedback</button></div>
+   <div class="err" id="esErr"></div>
+   <div class="msg ai md" id="esOut" style="margin-top:16px;display:none"></div>
+  </div>
+ </section>
+
+ <section class="pane" id="p-code">
+  <div class="paper">
+   <h2>Coding practice</h2>
+   <p class="lead">Programming and pseudocode tasks in your syllabus style. Python runs right here and is checked against tests.</p>
+   <div class="row">
+    <label style="flex:1">Language<select id="cdLang"><option value="python">Python</option><option value="pseudocode">Pseudocode (Cambridge style)</option></select></label>
+    <label style="flex:2">Skill<input id="cdTopic" placeholder="e.g. loops, arrays, linear search, validation, string handling"></label>
+    <label style="flex:1">Level<select id="cdLevel"><option>Easy</option><option selected>Exam standard</option><option>Hard</option></select></label>
+    <button id="cdGo" type="button">New task</button>
+   </div>
+   <div class="err" id="cdErr"></div>
+   <div id="cdTask"></div>
+  </div>
+ </section>
+
+ <section class="pane" id="p-plan">
+  <div class="paper">
+   <h2>Exam countdown and revision plan</h2>
+   <p class="lead">Add your real exam dates. The countdown at the top and your plan follow them, and the plan puts more time on your weakest topics.</p>
+   <div class="box">
+    <h3 style="margin-top:0">My exams</h3>
+    <div id="exList"></div>
+    <div class="row" style="margin-top:10px">
+     <label style="flex:2">Paper (for the subject selected above)<select id="exPaper"></select></label>
+     <label style="flex:1">Date<input id="exDate" type="date"></label>
+     <button class="ghost" id="exAdd" type="button">Add exam</button>
+    </div>
+   </div>
+   <div class="grid2">
+    <label>Hours a week for this subject<input id="pHours" type="number" min="1" max="40" value="5"></label>
+    <label>Anything else (topics you find hard, days off…)<input id="pNotes"></label>
+   </div>
+   <div class="row" style="margin-top:12px"><button id="pGo" type="button">Make my plan for this subject</button></div>
+   <div class="err" id="pErr"></div>
+   <div class="msg ai md" id="pOut" style="margin-top:16px;display:none"></div>
+  </div>
+ </section>
+
+
+ <section class="pane" id="p-notes">
+  <div class="paper">
+   <h2>Notes maker</h2>
+   <p class="lead">Turn a topic, a PDF chapter or your class notes into a clear one-page summary, then into flashcards.</p>
+   <div class="row">
+    <label style="flex:2">Topic<input id="nTopic" placeholder="e.g. Electrolysis (or leave blank and add a file or your notes)"></label>
+    <label style="flex:1">Style<select id="nStyle"><option value="one page">One-page summary</option><option value="detailed">Detailed notes</option><option value="mindmap">Mind-map outline</option><option value="qa">Question and answer</option></select></label>
+    <button class="ghost" id="nUpload" type="button">Add a file</button>
+    <button id="nGo" type="button">Make notes</button>
+   </div>
+   <div class="docs" id="nDocs" style="margin-top:8px"></div>
+   <label style="margin-top:10px">Or paste your class notes<textarea id="nPaste" placeholder="Paste notes here (optional)"></textarea></label>
+   <input type="file" id="nFile" accept=".pdf,.txt,.md,application/pdf,text/plain" hidden>
+   <div class="err" id="nErr"></div>
+   <div class="msg ai md" id="nOut" style="display:none;margin-top:14px"></div>
+   <div class="row noprint" id="nActs" style="margin-top:10px;display:none"><button type="button" id="nCards">Make flashcards from these notes</button><button type="button" class="ghost" id="nPrint">Print</button></div>
+   <h3>Saved notes</h3><div class="files" id="nList"></div>
+  </div>
+ </section>
+
+ <section class="pane" id="p-mist">
+  <div class="paper">
+   <h2>Mistake notebook</h2>
+   <p class="lead">Every question you get wrong is saved here with the right method. Retry them until they're fixed, especially just before the exam.</p>
+   <div class="stat" id="miStats"></div>
+   <div class="row"><button type="button" id="miRetry">Retry my mistakes</button><label class="tick"><input type="checkbox" id="miFixed"> Show fixed ones too</label></div>
+   <div id="miQuiz"></div>
+   <div id="miList"></div>
+  </div>
+ </section>
+
+ <section class="pane" id="p-cmd">
+  <div class="paper">
+   <h2>Command words</h2>
+   <p class="lead">The command word tells you what the examiner wants. Learn what each one needs for full marks, then practise.</p>
+   <div class="row"><label style="flex:1">Practise<select id="cwWord"></select></label><button id="cwGo" type="button">Give me questions</button></div>
+   <div class="err" id="cwErr"></div>
+   <div id="cwQuiz"></div>
+   <div id="cwTable"></div>
+  </div>
+ </section>
+
+ <section class="pane" id="p-prac">
+  <div class="paper">
+   <h2>Practical skills</h2>
+   <p class="lead" id="prLead">Practice for practical and alternative-to-practical papers: tables, graphs, variables, errors and improvements.</p>
+   <div class="row"><label style="flex:2">Skill<select id="prSkill"></select></label><button id="prGo" type="button">Give me a task</button></div>
+   <p class="muted">Drawn a graph or table on paper? Photograph it in <b>Mark my work</b> to get it marked.</p>
+   <div class="err" id="prErr"></div>
+   <div id="prQuiz"></div>
+  </div>
+ </section>
+
+ <section class="pane" id="p-pattern">
+  <div class="paper">
+   <h2>Topic patterns</h2>
+   <p class="lead">How often each syllabus topic came up in the past papers in your Library, year by year. It's a guide to what's common, not a prediction of what will come up.</p>
+   <div class="row"><button id="ptGo" type="button">Analyse my past papers</button><button id="ptRedo" type="button" class="ghost small">Refresh the topic list</button></div>
+   <div class="err" id="ptErr"></div>
+   <div id="ptOut"></div>
+  </div>
+ </section>
+
+ <section class="pane" id="p-night">
+  <div class="paper">
+   <h2>Exam night</h2>
+   <p class="lead">A short, calm review for the night before: key formulas and definitions, your own weak spots and mistakes, and command-word reminders.</p>
+   <div class="row"><button id="enGo" type="button">Make my exam-night sheet</button><button id="enQuiz" type="button" class="ghost">10 quick questions on my weak topics</button><button id="enPrint" type="button" class="ghost">Print</button></div>
+   <div class="err" id="enErr"></div>
+   <div class="md" id="enOut"></div>
+   <div id="enQuizBox"></div>
+  </div>
+ </section>
+
+ <section class="pane" id="p-progress">
+  <div class="paper">
+   <h2>Progress</h2>
+   <p class="lead">Every marked answer is tracked by syllabus topic, so you can see your scores over time and your weakest topics.</p>
+   <div class="row noprint"><button type="button" class="ghost" id="pgReport">Weekly report for a parent or teacher</button></div>
+   <div id="pgBox"></div>
+   <h3>Points and badges</h3><div id="pgBadges"></div>
+  </div>
+ </section>
+
+ <section class="pane" id="p-lib">
+  <div class="paper">
+   <h2>Library</h2>
+   <p class="lead">Everything in your Library folder is read by the tutor: past papers, mark schemes, examiner reports, syllabuses, books you own and your notes. Add PDFs to this folder (sub-folders are fine) and they're picked up automatically:</p>
+   <p><code class="path" id="libDir">…</code></p>
+   <div class="box">
+    <h3 style="margin-top:0">Get official papers</h3>
+    <p class="muted">Downloads the free past papers, mark schemes, examiner reports and syllabuses that Pearson Edexcel and Cambridge publish on their own websites. Cambridge's public pages only carry the latest exam series plus specimen papers; older Cambridge papers need a school login, so add those yourself if your school gives you them.</p>
+    <div id="dlSubjects" class="grid2"></div>
+    <div class="row" style="margin-top:10px">
+     <label style="max-width:120px">From<input id="dlFrom" type="number" value="2019" min="2010" max="2030"></label>
+     <label style="max-width:120px">To<input id="dlTo" type="number" value="2026" min="2010" max="2030"></label>
+     <button id="dlGo" type="button">Download</button><button class="ghost" id="dlStop" type="button" style="display:none">Stop</button>
+    </div>
+    <div id="dlStatus" style="margin-top:10px"></div>
+   </div>
+   <div class="row"><button class="ghost" id="libScan" type="button">Rescan now</button><span class="muted" id="libStatus"></span></div>
+   <div class="row" style="margin-top:16px">
+    <label style="flex:1">Search your Library<input id="libQ" placeholder="e.g. enthalpy change of neutralisation"></label>
+    <button id="libGo" type="button">Search</button>
+   </div>
+   <div id="libHits"></div>
+   <div class="row" style="margin:20px 0 8px;justify-content:space-between"><h3 style="margin:0" id="libHead">Files for this subject</h3>
+    <label class="tick"><input type="checkbox" id="libAll"> Show all subjects</label></div>
+   <div class="files" id="libFiles"></div>
+  </div>
+ </section>
+</main>
+
+<dialog id="dlg">
+ <h2>Settings</h2>
+ <p class="muted">Paste an <b>OpenRouter</b> key (free models, get one at <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a>) or an <b>Anthropic</b> key (<a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com</a>). It's stored only on this computer, in the app folder's config.json. Never share it.</p>
+ <label>API key<input id="sKey" type="password" autocomplete="off" placeholder="sk-or-… or sk-ant-…"></label>
+ <div class="muted" id="sHave" style="margin-top:4px"></div>
+ <div class="err" id="sErr"></div>
+ <label style="margin-top:12px">Model<select id="sModel"></select></label>
+ <label style="margin-top:12px">Other OpenRouter model (optional)<input id="sCustom" autocomplete="off" placeholder="e.g. anthropic/claude-sonnet-5.5 (needs OpenRouter credit)"></label>
+ <p class="muted" style="margin:4px 0 0">Free models have limits (about 20 questions a minute and a daily cap) and are less accurate than paid ones. Photos are sent to a model that can read them automatically.</p>
+ <label class="tick" style="margin-top:12px"><input type="checkbox" id="sDouble"> Double-check mode: a second AI checks marks and maths answers (uses extra requests)</label>
+ <label class="tick" style="margin-top:8px"><input type="checkbox" id="sSpeak"> Read answers aloud automatically</label>
+ <label style="margin-top:12px">Explain things for me like<select id="sStyle">
+  <option value="clear and concise, with worked examples">Clear and concise (default)</option>
+  <option value="very simple, step by step, assuming I'm finding this hard">Simple, step by step</option>
+  <option value="rigorous and detailed, aiming for an A*">Detailed, aiming for A*</option>
+ </select></label>
+ <div id="sLocal">
+  <h3>Use it on your phone</h3>
+  <p class="muted" id="lanInfo"></p>
+  <div class="row"><label style="flex:1">PIN for your phone (4 to 8 digits)<input id="lanPin" inputmode="numeric" autocomplete="off" maxlength="8"></label><button type="button" class="ghost" id="lanBtn">Turn on</button></div>
+  <div class="err" id="lanErr"></div>
+  <h3>Updates</h3>
+  <p class="muted" id="updInfo"></p>
+  <div class="row"><button type="button" class="ghost" id="updBtn">Check for updates</button></div>
+ </div>
+ <h3>Students</h3>
+ <div class="row"><button type="button" class="ghost small" id="profAdd">Add a student</button><button type="button" class="ghost small" id="profRen">Rename this student</button><button type="button" class="ghost small" id="profDel">Remove this student</button></div>
+ <div class="row" style="margin-top:18px;justify-content:flex-end">
+  <button class="ghost" id="sClose" type="button">Close</button><button id="sSave" type="button">Save</button>
+ </div>
+</dialog>
+
+<dialog id="loginDlg">
+ <h2>Enter your PIN</h2>
+ <p class="muted">This is the PIN set on the computer that runs Study mate AI.</p>
+ <input id="loginPin" type="password" inputmode="numeric" autocomplete="off" maxlength="8">
+ <div class="err" id="loginErr"></div>
+ <div class="row" style="margin-top:14px;justify-content:flex-end"><button type="button" id="loginGo">Open</button></div>
+</dialog>
+
+<div id="focusBox" class="focus" hidden>
+ <div class="row" style="justify-content:space-between;align-items:center"><b id="fcMode">Focus</b><button type="button" class="ghost small" id="fcClose" aria-label="Hide timer">×</button></div>
+ <div id="fcClock">25:00</div>
+ <div class="row"><button type="button" id="fcStart">Start</button><button type="button" class="ghost" id="fcReset">Reset</button></div>
+ <div class="muted" id="fcToday"></div>
+</div>
+<div id="toast" class="toast" hidden></div>
+
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/papers.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

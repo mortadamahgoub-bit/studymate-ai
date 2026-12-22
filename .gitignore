@@ -1,0 +1,10 @@
+node_modules/
+config.json
+data/
+Library/*
+!Library/READ ME.txt
+.library-cache/
+library-index.json
+package-lock.json
+*.part
+*.new

@@ -1,0 +1,73 @@
+STUDY MATE AI  -  your IGCSE and A Level tutor (Cambridge + Edexcel)
+=====================================================================
+
+HOW TO START
+1. Double-click START.bat
+   - First time only: it installs Node.js if needed (click Yes if Windows asks),
+     then sets itself up (about a minute).
+2. Your browser opens at http://localhost:5173
+3. First time only: click Settings and paste your API key. Either:
+   - an OpenRouter key (starts sk-or-), which can use free models.
+     Get one at https://openrouter.ai/keys
+   - or an Anthropic key (starts sk-ant-) from https://console.anthropic.com
+   The key is saved only in this folder, in config.json. Don't share that file.
+4. Keep the black window open while you study. Close it to stop.
+
+GET THE OFFICIAL PAST PAPERS (do this once)
+Library tab > Get official papers. Tick your subjects and years, then Start.
+It downloads the free official question papers, mark schemes, examiner reports,
+grade boundaries and syllabuses from Pearson Edexcel and Cambridge into the
+Library folder. The tutor then reads them when it answers, quizzes and marks.
+- Edexcel: 2019 onwards. The newest series may be locked by Pearson until
+  later; those are skipped and counted as "locked".
+- Cambridge only publishes its latest series, specimens and syllabuses for free.
+  Older Cambridge papers need your school's School Support Hub login: download
+  them there and drop the PDFs into the Library folder.
+- Textbooks: drop in PDFs of books you own. They are searched too.
+
+WHAT IT DOES
+Learn
+- Ask            : chat with a tutor that follows your syllabus. Photos, PDFs
+                   (even scanned ones) and voice. Draws graphs and diagrams.
+                   Modes: explain fully, step-by-step hints, or explain it back.
+- Notes maker    : one-page notes from a topic, a PDF or your class notes.
+- Formula sheets, Command words, Practical skills, Essay coach, Coding.
+Practise
+- Quiz me        : exam-style questions, marked for you. Send a quiz to a friend.
+- Mock exam      : real papers with the official time limit and a grade estimate.
+- By topic       : every past-paper question on a topic.
+- Mark my work   : photo or typed answer, marked line by line, with a model answer.
+- Mistakes       : every wrong answer saved, to retry until it's fixed.
+- Flashcards     : spaced repetition.
+Plan
+- Topic patterns : which topics come up most in your past papers.
+- Exam night     : a short review sheet for the night before.
+- Plan & countdown, Progress (predicted grade, points, badges, weekly report).
+- Focus timer    : the Focus button at the top (25-minute sessions).
+
+STUDENTS
+Each student gets their own progress, plan, flashcards and chats. Pick the
+student at the top; add students in Settings.
+
+DOUBLE-CHECK MODE (Settings)
+A second AI checks marks and maths answers and warns you when they disagree.
+It uses extra requests, so leave it off if you hit the free daily limit.
+
+USE IT ON YOUR PHONE (Settings)
+Turn on phone access and choose a PIN. Your phone must be on the same Wi-Fi.
+Open the address shown in Settings and enter the PIN. If Windows asks, allow
+Node.js on private networks. Your API key can only be changed on the PC.
+
+UPDATES (Settings > Check for updates)
+The app downloads new versions itself. Your key, progress and Library are
+never touched by an update.
+
+Your progress is saved in the data folder here. Back it up if you move the app.
+
+COST AND MODELS
+OpenRouter free models cost nothing but have limits (about 20 questions a
+minute and a daily cap) and are less accurate than paid models. If one is busy
+the app tries another free model automatically. Photos go to a free model that
+can read images. Adding $10 of credit on OpenRouter raises the daily cap.
+With an Anthropic key: Opus is the smartest, Sonnet cheaper, Haiku cheapest.
+Change the model in Settings.

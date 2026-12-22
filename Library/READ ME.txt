@@ -1,0 +1,2 @@
+Put your PDFs here: past papers, mark schemes, examiner reports, syllabuses, books you own, notes.
+Sub-folders are fine. Cambridge-style names like 0620_s23_qp_42.pdf are recognised automatically.

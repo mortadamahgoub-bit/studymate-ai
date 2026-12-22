@@ -1,0 +1,14 @@
+{
+  "name": "studymate-ai",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Study mate AI: a personal tutor for Cambridge and Edexcel IGCSE and A Level",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.23.0",
+    "unpdf": "3.1.0"
+  }
+}
