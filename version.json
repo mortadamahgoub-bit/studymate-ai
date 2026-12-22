@@ -1,6 +1,6 @@
 {
-  "version": "3.0.0",
-  "notes": "First published version",
+  "version": "3.0.1",
+  "notes": "Each visit now starts a new chat. Earlier chats are under Earlier chats. Tidier message box.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -33,11 +33,11 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "8fdb460c4eea0b69b0b67e70044b32a7f74889e09c1e3313d0b038184184593b"
+      "sha256": "1a02cabba889a662287d3bfbab727208d7038aaa2bca5d69f210a0002bade681"
     },
     {
       "path": "public/index.html",
-      "sha256": "cd5f0ddb2f5ba2b6cb9290f970155c84086ddb51f34633a46200b5ba047c193a"
+      "sha256": "97eeef7df82763e01e1b944243cb58cbc5247025ceb1d901d9f271d48e61b8b9"
     },
     {
       "path": "public/papers.js",

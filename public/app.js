@@ -200,9 +200,33 @@ function renderMode() {
 $("askMode").addEventListener("change", () => { local.set("askMode", $("askMode").value); renderMode(); });
 $("starters").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; const t = ctx().topic;
   $("askIn").value = b.textContent + (t ? ` (topic: ${t})` : ""); $("askIn").focus(); });
-function loadChat() { chat = local.get("chat:" + ctx().key, []); renderChat(); }
+// Every visit starts with a fresh chat. Earlier chats are kept per subject (the last 30) and can be reopened.
+let chatId = null;
+const chatHistory = () => {
+  const k = ctx().key, old = local.get("chat:" + k, null);
+  if (old?.length) { const h = local.get("chats:" + k, []); h.unshift({ id: rid(), d: Date.now(), msgs: old }); local.set("chats:" + k, h.slice(0, 30)); local.set("chat:" + k, null); }
+  return local.get("chats:" + k, []);
+};
+function loadChat() { chat = []; chatId = null; $("chatList").hidden = true; renderChat(); renderChatCount(); }
+function renderChatCount() { const n = chatHistory().length; $("askHist").textContent = n ? `Earlier chats (${n})` : "Earlier chats"; $("askHist").disabled = !n; }
 // Files are kept in full only while the page is open; saved chats keep just their names (so the browser's storage doesn't fill up).
-function saveChat() { local.set("chat:" + ctx().key, chat.slice(-40).map((m) => ({ role: m.role, text: m.text, imgs: m.imgs ? (m.imgs.length ?? m.imgs) : 0, src: m.src, docs: m.docs?.map((d) => d.name || d) }))); }
+function saveChat() {
+  if (!chat.length) return;
+  const h = chatHistory(), msgs = chat.slice(-40).map((m) => ({ role: m.role, text: m.text, imgs: m.imgs ? (m.imgs.length ?? m.imgs) : 0, src: m.src, docs: m.docs?.map((d) => d.name || d) }));
+  chatId ||= rid(); const i = h.findIndex((c) => c.id === chatId), entry = { id: chatId, d: Date.now(), msgs };
+  if (i >= 0) h.splice(i, 1); h.unshift(entry); local.set("chats:" + ctx().key, h.slice(0, 30)); renderChatCount();
+}
+$("askHist").addEventListener("click", () => {
+  const box = $("chatList"); if (!box.hidden) { box.hidden = true; return; }
+  const h = chatHistory();
+  box.innerHTML = h.map((c) => { const first = c.msgs.find((m) => m.role === "user"); return `<div class="file"><div><b>${esc((first?.text || "Chat").slice(0, 90))}</b><span class="muted">${new Date(c.d).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })} · ${c.msgs.length} messages</span></div><div class="row"><button type="button" class="ghost small" data-copen="${c.id}">Open</button><button type="button" class="ghost small" data-cdel="${c.id}">Delete</button></div></div>`; }).join("");
+  box.hidden = false;
+});
+$("chatList").addEventListener("click", (e) => {
+  const o = e.target.closest("[data-copen]"), d = e.target.closest("[data-cdel]");
+  if (o) { const c = chatHistory().find((x) => x.id === o.dataset.copen); chat = c.msgs; chatId = c.id; $("chatList").hidden = true; renderChat(); $("log").lastElementChild?.scrollIntoView({ block: "nearest" }); }
+  if (d) { local.set("chats:" + ctx().key, chatHistory().filter((x) => x.id !== d.dataset.cdel)); if (chatId === d.dataset.cdel) chatId = null; d.closest(".file").remove(); renderChatCount(); }
+});
 const docChip = (d) => `<span class="file">📄 ${esc(d.name || d)}</span>`;
 function renderChat() {
   $("log").innerHTML = chat.map((m, i) => m.role === "user"
@@ -322,7 +346,7 @@ $("askIn").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shif
 $("askPhoto").addEventListener("click", () => $("askFile").click());
 $("askFile").addEventListener("change", async (e) => { askImgs.push(...await readImages(e.target.files)); e.target.value = ""; thumbs($("askThumbs"), askImgs); });
 $("askIn").addEventListener("paste", async (e) => { const f = [...e.clipboardData.files].filter((x) => x.type.startsWith("image/")); if (f.length) { askImgs.push(...await readImages(f)); thumbs($("askThumbs"), askImgs); } });
-$("askClear").addEventListener("click", () => { chat = []; askDocs = []; renderDocs(); saveChat(); renderChat(); });
+$("askClear").addEventListener("click", () => { chat = []; chatId = null; askDocs = []; renderDocs(); renderChat(); });
 
 // ================= Quiz engine (used by Quiz me and By topic) =================
 const QUIZ_SCHEMA = { type: "object", additionalProperties: false, required: ["questions"], properties: { questions: { type: "array", items: {

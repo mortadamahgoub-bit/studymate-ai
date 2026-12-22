@@ -128,6 +128,7 @@ nav{flex-wrap:wrap}
 .cmp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}@media(max-width:700px){.cmp{grid-template-columns:minmax(0,1fr)}}
 .ok{color:var(--ok)}.no{color:var(--bad)}
 .sharecode{font-family:ui-monospace,Consolas,monospace;font-size:12px;min-height:80px}
+.askbtns{display:grid;grid-template-columns:auto auto;gap:6px}.askbtns button{min-height:40px;padding:6px 12px}
 </style>
 </head>
 <body>
@@ -176,14 +177,15 @@ nav{flex-wrap:wrap}
    <div class="docs" id="askDocs"></div>
    <div class="row">
     <textarea id="askIn" placeholder="Type your question… (Enter to send, Shift+Enter for a new line)"></textarea>
-    <div class="row" style="flex-direction:column;align-items:stretch">
+    <div class="askbtns">
      <button id="askSend" type="button">Send</button>
      <button class="ghost" id="askPhoto" type="button">Photo</button>
      <button class="ghost" id="askUpload" type="button" title="Upload a PDF or text file">Upload file</button>
      <button class="ghost" id="askMic" type="button" title="Ask out loud">🎤 Speak</button>
     </div>
    </div>
-   <div class="row"><button class="ghost small" id="askClear" type="button">New chat</button><span class="muted">Chats are kept per subject on this computer.</span></div>
+   <div class="row"><button class="ghost small" id="askClear" type="button">New chat</button><button class="ghost small" id="askHist" type="button">Earlier chats</button><span class="muted">Each visit starts a new chat. Earlier chats are saved per subject.</span></div>
+   <div class="files" id="chatList" style="max-height:40vh;overflow:auto" hidden></div>
    <input type="file" id="askFile" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
    <input type="file" id="askDocFile" accept=".pdf,.txt,.md,.csv,application/pdf,text/plain" multiple hidden>
   </div>
