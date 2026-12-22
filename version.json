@@ -1,6 +1,6 @@
 {
-  "version": "3.0.1",
-  "notes": "Each visit now starts a new chat. Earlier chats are under Earlier chats. Tidier message box.",
+  "version": "3.0.2",
+  "notes": "New ChatGPT-style look: sidebar with tools and chats, centred chat, rounded message box, subject picker at the top, dark mode and phone menu.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -33,11 +33,11 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "1a02cabba889a662287d3bfbab727208d7038aaa2bca5d69f210a0002bade681"
+      "sha256": "a6c61457ceddaa00e88a3a565150d543db7feb010fcff8d9c6baccede8d848f9"
     },
     {
       "path": "public/index.html",
-      "sha256": "97eeef7df82763e01e1b944243cb58cbc5247025ceb1d901d9f271d48e61b8b9"
+      "sha256": "b47be274fb1ed166c9d824d8ccb7a664775b023f0e456bc749815ee994159461"
     },
     {
       "path": "public/papers.js",

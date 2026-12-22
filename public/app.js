@@ -151,7 +151,12 @@ function readImages(files) {
   })));
 }
 const imgBlocks = (imgs) => imgs.map((i) => ({ type: "image", source: { type: "base64", media_type: i.media_type, data: i.data } }));
-function busy(btn, on, label) { btn.disabled = on; if (on) { btn.dataset.l = btn.textContent; btn.innerHTML = `<span class="spin"></span>${label || "Working…"}`; } else btn.textContent = btn.dataset.l || btn.textContent; }
+const btnHTML = new WeakMap();
+function busy(btn, on, label) {
+  btn.disabled = on;
+  if (on) { if (!btnHTML.has(btn)) btnHTML.set(btn, btn.innerHTML); btn.innerHTML = btn.classList.contains("sendbtn") ? '<span class="spin" style="margin:0"></span>' : `<span class="spin"></span>${label || "Working…"}`; }
+  else if (btnHTML.has(btn)) { btn.innerHTML = btnHTML.get(btn); btnHTML.delete(btn); }
+}
 function thumbs(box, imgs) {
   const draw = () => { box.innerHTML = imgs.map((i, n) => `<span><img src="${i.url}" alt="Photo ${n + 1}"><button type="button" data-n="${n}" aria-label="Remove photo">×</button></span>`).join("");
     box.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { imgs.splice(+b.dataset.n, 1); draw(); })); };
@@ -170,7 +175,29 @@ const topicOf = (t) => (String(t).match(/^\s*Topic:\s*(.+)$/im) || [])[1]?.trim(
 const TABS = [["ask", "Ask"], ["notes", "Notes maker"], ["quiz", "Quiz me"], ["mock", "Mock exam"], ["topic", "By topic"], ["mark", "Mark my work"], ["mist", "Mistakes"], ["cards", "Flashcards"],
   ["sheets", "Formula sheets"], ["cmd", "Command words"], ["prac", "Practical skills"], ["essay", "Essay coach"], ["code", "Coding"],
   ["pattern", "Topic patterns"], ["night", "Exam night"], ["plan", "Plan & countdown"], ["progress", "Progress"], ["lib", "Library"]];
-$("tabs").innerHTML = TABS.map(([k, n]) => `<button role="tab" type="button" data-k="${k}" aria-selected="false">${n}</button>`).join("");
+const ICONS = {
+  ask: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
+  notes: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+  quiz: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12 3 3 5-6"/>',
+  mock: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>',
+  topic: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
+  mark: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/>',
+  mist: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/>',
+  cards: '<rect x="3" y="7" width="14" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/>',
+  sheets: '<path d="M18 5H6l6 7-6 7h12"/>',
+  cmd: '<path d="M7 8h10M7 12h7M7 16h4"/><rect x="3" y="3" width="18" height="18" rx="4"/>',
+  prac: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/><path d="M7.5 15h9"/>',
+  essay: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  code: '<path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/>',
+  pattern: '<path d="M3 20h18M6 16v-5M11 16V6M16 16v-8"/>',
+  night: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+  plan: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  progress: '<path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+  lib: '<path d="M4 4h6a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4z"/><path d="M20 4h-6a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h7z"/>',
+};
+const GROUPS = [["Study", ["ask", "notes", "sheets", "cmd", "prac", "essay", "code"]], ["Practise", ["quiz", "mock", "topic", "mark", "mist", "cards"]], ["Plan", ["pattern", "night", "plan", "progress", "lib"]]];
+const tabName = (k) => (k === "ask" ? "Chat" : TABS.find((t) => t[0] === k)[1]);
+$("tabs").innerHTML = GROUPS.map(([g, ks]) => `<div class="navgroup"><span>${g}</span>${ks.map((k) => `<button role="tab" type="button" data-k="${k}" aria-selected="false"><svg class="ico" viewBox="0 0 24 24">${ICONS[k]}</svg>${tabName(k)}</button>`).join("")}</div>`).join("");
 $("tabSel").innerHTML = TABS.map(([k, n]) => `<option value="${k}">${n}</option>`).join("");
 $("tabSel").addEventListener("change", () => show($("tabSel").value));
 const onShow = {};
@@ -180,7 +207,16 @@ function show(k) {
   document.querySelectorAll(".pane").forEach((p) => p.classList.toggle("on", p.id === "p-" + k));
   $("tabSel").value = k; local.set("tab", k); onShow[k]?.();
 }
-$("tabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) show(b.dataset.k); });
+$("tabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { show(b.dataset.k); closeSide(); } });
+// Sidebar on phones
+function closeSide() { $("side").classList.remove("open"); $("scrim").classList.remove("show"); }
+$("menuBtn").addEventListener("click", () => { $("side").classList.add("open"); $("scrim").classList.add("show"); });
+$("scrim").addEventListener("click", closeSide); $("sideClose").addEventListener("click", closeSide);
+// Subject picker (top left)
+function subjLabelUpdate() { const c = ctx(); $("subjLabel").textContent = `${c.label}${c.code ? " (" + c.code + ")" : ""}`; }
+$("subjBtn").addEventListener("click", (e) => { e.stopPropagation(); const p = $("subjPop"); p.hidden = !p.hidden; $("subjBtn").setAttribute("aria-expanded", !p.hidden); });
+$("subjDone").addEventListener("click", () => { $("subjPop").hidden = true; $("subjBtn").setAttribute("aria-expanded", "false"); });
+document.addEventListener("click", (e) => { if (!$("subjPop").hidden && !e.target.closest(".subjwrap")) $("subjDone").click(); });
 
 // ================= Ask (normal, hints first, explain it back) =================
 let chat = [], askImgs = [], askDocs = [];
@@ -208,7 +244,17 @@ const chatHistory = () => {
   return local.get("chats:" + k, []);
 };
 function loadChat() { chat = []; chatId = null; $("chatList").hidden = true; renderChat(); renderChatCount(); }
-function renderChatCount() { const n = chatHistory().length; $("askHist").textContent = n ? `Earlier chats (${n})` : "Earlier chats"; $("askHist").disabled = !n; }
+function renderChatCount() {
+  const h = chatHistory();
+  $("sideChats").innerHTML = h.length ? h.slice(0, 30).map((c) => { const first = c.msgs.find((m) => m.role === "user"); return `<button type="button" class="chatitem${c.id === chatId ? " on" : ""}" data-chat="${c.id}" title="${esc(new Date(c.d).toLocaleString())}">${esc((first?.text || "Chat").slice(0, 60))}</button>`; }).join("")
+    : '<span class="muted">Your chats for this subject appear here.</span>';
+}
+$("sideChats").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-chat]"); if (!b) return;
+  const c = chatHistory().find((x) => x.id === b.dataset.chat); if (!c) return;
+  chat = c.msgs; chatId = c.id; show("ask"); renderChat(); renderChatCount(); closeSide();
+  setTimeout(() => $("log").lastElementChild?.scrollIntoView({ block: "nearest" }), 30);
+});
 // Files are kept in full only while the page is open; saved chats keep just their names (so the browser's storage doesn't fill up).
 function saveChat() {
   if (!chat.length) return;
@@ -229,6 +275,7 @@ $("chatList").addEventListener("click", (e) => {
 });
 const docChip = (d) => `<span class="file">📄 ${esc(d.name || d)}</span>`;
 function renderChat() {
+  $("hero").hidden = chat.length > 0; $("heroSub").textContent = `${ctx().label}. Ask anything, or add a photo or a PDF.`;
   $("log").innerHTML = chat.map((m, i) => m.role === "user"
     ? `<div class="msg me">${(m.docs || []).map(docChip).join("")}${Array.isArray(m.imgs) ? m.imgs.map((i) => `<img src="${i.url}" alt="Your photo">`).join("") : m.imgs ? `<span style="opacity:.8">[${m.imgs} photo]</span><br>` : ""}${esc(m.text).replace(/\n/g, "<br>")}</div>`
     : `<div class="msg ai md" data-i="${i}">${md(m.text)}${srcHTML(m.src)}${m.text && !m.text.startsWith("⚠️") ? `<div class="acts noprint">${speakBtn()}<button type="button" class="ghost small dcq">Double-check</button></div>` : ""}${m.dc ? `<div class="fb md">${md(m.dc)}</div>` : ""}</div>`).join("");
@@ -236,7 +283,7 @@ function renderChat() {
 async function ask() {
   if (askDocs.some((d) => d.loading)) { $("askDocs").insertAdjacentHTML("beforeend", '<span class="muted">Wait for the file to finish reading…</span>'); return; }
   const text = $("askIn").value.trim(); if (!text && !askImgs.length && !askDocs.length) return;
-  const imgs = askImgs.splice(0), docs = askDocs.splice(0); thumbs($("askThumbs"), askImgs); renderDocs(); $("askIn").value = "";
+  const imgs = askImgs.splice(0), docs = askDocs.splice(0); thumbs($("askThumbs"), askImgs); renderDocs(); $("askIn").value = ""; grow();
   chat.push({ role: "user", text: text || (docs.length ? "Please help me with this file." : "Please help me with this question."), imgs, docs }, { role: "assistant", text: "" });
   renderChat(); const out = $("log").lastElementChild; out.innerHTML = '<span class="spin"></span>Thinking…'; out.scrollIntoView({ block: "nearest" });
   busy($("askSend"), true, "…");
@@ -346,7 +393,10 @@ $("askIn").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shif
 $("askPhoto").addEventListener("click", () => $("askFile").click());
 $("askFile").addEventListener("change", async (e) => { askImgs.push(...await readImages(e.target.files)); e.target.value = ""; thumbs($("askThumbs"), askImgs); });
 $("askIn").addEventListener("paste", async (e) => { const f = [...e.clipboardData.files].filter((x) => x.type.startsWith("image/")); if (f.length) { askImgs.push(...await readImages(f)); thumbs($("askThumbs"), askImgs); } });
-$("askClear").addEventListener("click", () => { chat = []; chatId = null; askDocs = []; renderDocs(); renderChat(); });
+$("askClear").addEventListener("click", () => { chat = []; chatId = null; askDocs = []; renderDocs(); renderChat(); renderChatCount(); show("ask"); closeSide(); $("askIn").focus(); });
+// The message box grows with what you type.
+const grow = () => { const t = $("askIn"); t.style.height = "auto"; t.style.height = Math.min(220, t.scrollHeight) + "px"; };
+$("askIn").addEventListener("input", grow);
 
 // ================= Quiz engine (used by Quiz me and By topic) =================
 const QUIZ_SCHEMA = { type: "object", additionalProperties: false, required: ["questions"], properties: { questions: { type: "array", items: {
@@ -1071,8 +1121,8 @@ $("askMic").addEventListener("click", () => {
   const base = $("askIn").value.trim();
   rec.onresult = (e) => { $("askIn").value = (base ? base + " " : "") + [...e.results].map((r) => r[0].transcript).join(""); };
   rec.onerror = (e) => toast(e.error === "not-allowed" ? "Allow the microphone for this page to talk to the app." : "Voice didn't work: " + e.error);
-  rec.onend = () => { rec = null; $("askMic").textContent = "🎤 Speak"; $("askIn").focus(); };
-  rec.start(); $("askMic").textContent = "⏹ Stop";
+  rec.onend = () => { rec = null; $("askMic").classList.remove("rec"); $("askMic").title = "Speak your question"; $("askIn").focus(); };
+  rec.start(); $("askMic").classList.add("rec"); $("askMic").title = "Stop listening";
 });
 
 // ================= Double-check mode: a second AI checks marks and answers =================
@@ -1520,12 +1570,12 @@ $("loginPin").addEventListener("keydown", (e) => { if (e.key === "Enter") $("log
 
 // ================= Boot =================
 function subjectChanged() {
-  saveSel(); loadChat(); quiz.set([]); tpQuiz.set([]); quizFile = null; $("qFrom").textContent = ""; cdTask = null; $("cdTask").innerHTML = "";
+  saveSel(); subjLabelUpdate(); loadChat(); quiz.set([]); tpQuiz.set([]); quizFile = null; $("qFrom").textContent = ""; cdTask = null; $("cdTask").innerHTML = "";
   if (!mock) { $("mockRun").innerHTML = ""; }
   const on = local.get("tab", "ask"); onShow[on]?.();
   if (on === "lib") renderLib();
 }
-fill(); $("topic").value = sel.topic || "";
+fill(); $("topic").value = sel.topic || ""; subjLabelUpdate();
 $("askMode").value = local.get("askMode", "normal"); renderMode();
 $("board").addEventListener("change", () => { fillLevels(); subjectChanged(); });
 $("level").addEventListener("change", () => { fillSubjects(); subjectChanged(); });
