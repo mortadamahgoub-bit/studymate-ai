@@ -321,14 +321,14 @@ body.locked .app{display:none}
  <section class="pane" id="p-mock">
   <div class="paper">
    <h2>Timed mock exam</h2>
-   <p class="lead">Sit a real paper against the official time, then get it marked against the real mark scheme with a grade estimate.</p>
+   <p class="lead">Sit a real past paper or a brand-new AI exam with the official structure, marks and time. It's marked strictly, like a real examiner, with a grade estimate.</p>
    <div id="mockSetup">
     <div class="row">
      <label style="flex:2">Paper<select id="mkPaper"></select></label>
      <label style="flex:2">Source<select id="mkSource"></select></label>
      <button id="mkGo" type="button">Start the clock</button>
     </div>
-    <p class="muted" id="mkInfo"></p>
+    <div class="box" id="mkInfo" style="font-size:14px"></div>
    </div>
    <div class="err" id="mkErr"></div>
    <div id="mockRun"></div>

@@ -125,7 +125,16 @@ Write all maths, chemical equations and units in LaTeX between \\( and \\) inlin
 If you are not sure about a syllabus detail, such as whether a topic is on the current specification, say so instead of guessing.
 ${FIGURES}${extra ? "\n" + extra : ""}`;
 }
-const EXAMINER = "You are now acting as a strict but fair examiner for this board. Mark exactly as the board's mark schemes do.";
+const EXAMINER = `You are now a strict senior examiner for this board. Mark exactly as the board's mark schemes do, with no benefit of the doubt:
+- Award a mark only when its marking point is clearly and correctly present in the student's answer. Vague, incomplete, implied or "nearly there" answers score 0 for that point. Never round up.
+- Follow the scheme's accept / reject / ignore notes. Accept an alternative only if it is clearly equivalent and correct.
+- Contradictions cancel: a right point next to a wrong one scores 0. Where the question asks for a number of points ("give two"), mark only that many, in order.
+- Require the precise terminology the scheme requires (e.g. "particles", "mitochondria", "enzyme denatured"), correct units, and the significant figures or form the question asks for.
+- Maths and calculations: method (M) marks only for a correct method actually shown; accuracy (A) marks depend on the M marks; independent (B) marks as stated; follow-through only where the scheme allows it. A bare correct answer gets full marks only if the scheme allows it.
+- For extended or levels-based answers, place the answer in a level by the scheme's descriptors, then decide the mark within it. Be strict about the top level.
+- Never give more than the marks available.
+For every mark lost, name the exact marking point that was missing and why.
+If an official mark scheme is provided, use it word for word and say so. If none is provided, say clearly "No official mark scheme was available, so this was marked against the board's usual marking standards."`;
 
 // ================= API helpers =================
 function libReq(query, types, more = {}) { const c = ctx(); return { query: (query + " " + c.topic).trim(), code: c.code, subject: c.subject, types, ...more }; }
@@ -413,7 +422,7 @@ function makeQuiz(box, { onDone, onAnswer } = {}) {
   const render = () => {
     const got = qs.reduce((a, q) => a + (q.got ?? 0), 0), max = qs.reduce((a, q) => a + q.marks, 0), done = qs.filter((q) => q.got != null).length;
     box.innerHTML = (qs.length ? `<div style="margin:18px 0"><div class="score">${got} / ${max}</div><div class="muted">${done} of ${qs.length} questions answered</div></div>` : "") +
-      qs.map((q, i) => `<div class="q" data-i="${i}"><h4>Question ${i + 1} · ${q.marks} mark${q.marks > 1 ? "s" : ""}${q.topic ? " · " + esc(q.topic) : ""}${q.source ? " · " + esc(q.source) : ""}</h4><div class="md">${md(q.question)}</div>
+      qs.map((q, i) => `<div class="q" data-i="${i}"><h4>Question ${i + 1} · ${q.marks} mark${q.marks > 1 ? "s" : ""}${q.topic ? " · " + esc(q.topic) : ""}${q.source ? ` · <span class="tag">Real past-paper question: ${esc(q.source)}</span>` : ' · <span class="tag">AI-written question</span>'}</h4><div class="md">${md(q.question)}</div>
       ${q.kind === "mcq" ? q.options.map((o, j) => `<button type="button" class="opt ${q.pick != null ? (j === q.correct ? "right" : j === q.pick ? "wrong" : "") : ""}" data-j="${j}" ${q.pick != null ? "disabled" : ""}>${String.fromCharCode(65 + j)}. ${mdInline(o)}</button>`).join("")
         : `<textarea data-a="${i}" placeholder="Write your answer as you would in the exam" ${q.got != null ? "disabled" : ""}>${esc(q.answer || "")}</textarea><div class="row" style="margin-top:8px"><button type="button" class="markq" ${q.got != null ? "disabled" : ""}>Mark my answer</button><button type="button" class="ghost showms">Show mark scheme</button><button type="button" class="ghost modelq">Compare with a model answer</button></div>`}
       ${q.fb ? `<div class="fb md">${md(q.fb)}</div>` : ""}${q.model ? `<div class="fb">${q.model}</div>` : ""}</div>`).join("");
@@ -484,14 +493,69 @@ async function renderMockSetup() {
   const keep = local.get("mkPaper:" + ctx().key, 0); if (ps[keep]) $("mkPaper").value = keep;
   renderMockSources();
 }
+const fmtOf = (p) => (window.paperFormat ? window.paperFormat(ctx().key, p) : { mcq: 0, calc: true, aids: "", structure: "", ai: true });
 function renderMockSources() {
   const p = papers()[+$("mkPaper").value];
   if (!p) { $("mkSource").innerHTML = ""; $("mkInfo").textContent = ""; $("mkGo").disabled = true; return; }
-  const fs = paperFiles(p);
-  $("mkSource").innerHTML = `<option value="mixed">Mixed paper built from real past questions</option>` + fs.map((f) => `<option value="${esc(f.rel)}">${esc(f.session ? f.session + " " : "")}${f.year || ""} · ${esc(f.name)}</option>`).join("");
-  if (fs.length) $("mkSource").value = fs[0].rel;
-  $("mkGo").disabled = false;
-  $("mkInfo").textContent = `Official time ${fmtMin(p.min)}, ${p.marks} marks. ` + (fs.length ? `${fs.length} real paper${fs.length > 1 ? "s" : ""} for this in your Library.` : "No real papers for this in your Library yet: use Library > Get official papers, or try a mixed paper.");
+  const fs = paperFiles(p), f = fmtOf(p);
+  $("mkSource").innerHTML = (f.ai ? `<option value="ai">AI exam: brand-new, harder questions in the official format</option>` : "") +
+    (fs.length ? `<option value="mixed">Mixed paper built from real past questions</option>` : "") +
+    fs.map((x) => `<option value="${esc(x.rel)}">Real paper: ${esc(x.session ? x.session + " " : "")}${x.year || ""} · ${esc(x.name)}</option>`).join("");
+  $("mkSource").value = fs.length ? fs[0].rel : f.ai ? "ai" : "";
+  $("mkGo").disabled = !$("mkSource").value;
+  $("mkInfo").innerHTML = `<b>Official format</b> · ${fmtMin(p.min)} · ${p.marks} marks<br>${esc(f.structure)}<br>${f.calc ? "Calculator allowed." : "<b>No calculator.</b>"} ${esc(f.aids)}` +
+    `<br><span class="muted">${fs.length ? `${fs.length} real paper${fs.length > 1 ? "s" : ""} for this in your Library.` : svc?.online ? "Real past papers aren't available in the online version, so mocks here are AI exams." : "No real papers for this in your Library yet (Library > Get official papers). You can sit an AI exam meanwhile."}${f.ai ? "" : " An AI exam can't stand in for this paper (it needs a recording or files), so use a real paper."}</span>`;
+}
+// ---- AI exam: a brand-new paper with the official structure, built in parts ----
+const BLUEPRINT = { type: "object", additionalProperties: false, required: ["items"], properties: { items: { type: "array", items: { type: "object", additionalProperties: false, required: ["number", "kind", "marks", "topic", "idea"],
+  properties: { number: { type: "string" }, kind: { type: "string", enum: ["mcq", "written"] }, marks: { type: "integer" }, topic: { type: "string" }, idea: { type: "string" } } } } } };
+const MOCKQ = { type: "object", additionalProperties: false, required: ["questions"], properties: { questions: { type: "array", items: { type: "object", additionalProperties: false,
+  required: ["number", "kind", "question", "options", "correct", "marks", "markScheme", "topic"],
+  properties: { number: { type: "string" }, kind: { type: "string", enum: ["mcq", "written"] }, question: { type: "string" }, options: { type: "array", items: { type: "string" } }, correct: { type: "integer" }, marks: { type: "integer" }, markScheme: { type: "string" }, topic: { type: "string" } } } } } };
+const HARDER = `Write ORIGINAL questions: never copy or lightly reword past-paper questions. Make them more developed and demanding than typical past-paper questions: multi-step reasoning, unfamiliar but realistic contexts, data, tables or graphs to interpret, application, analysis and evaluation. But stay strictly inside this syllabus, this paper's content and tier, and use the board's real layout, command words and marks per part, so a student could meet them in the real exam.`;
+async function buildAIExam(p, progress) {
+  const f = fmtOf(p), c = ctx();
+  const about = `Paper: ${c.board} ${c.level} ${c.subject}${c.code ? " (" + c.code + ")" : ""}, "${p.p}". Official format: ${f.structure} Time ${fmtMin(p.min)}, ${p.marks} marks in total. ${f.calc ? "Calculator allowed." : "No calculator allowed."} ${f.aids}`;
+  progress("Planning the paper…");
+  const bp = await getJSON({ system: system(), schema: BLUEPRINT, effort: "high", prompt:
+    `${about}\n\nPlan one complete new exam paper. List every question part in order as one item: number like "1", "2(a)", "2(b)(i)"; kind; marks; the syllabus topic; and a one-line idea for the question.
+${f.mcq ? `The first ${f.mcq} items are the multiple-choice questions, numbered 1 to ${f.mcq}, 1 mark each, each on a different point of the syllabus.` : "There are no multiple-choice questions."}
+The marks of all items must add up to exactly ${p.marks}. Cover the syllabus the way the real paper does, with harder parts later in each question. ${HARDER}` });
+  let items = (bp.items || []).filter((x) => x.marks > 0);
+  if (f.mcq) { const m = items.filter((x) => x.kind === "mcq").slice(0, f.mcq); items = [...m, ...items.filter((x) => x.kind !== "mcq")]; m.forEach((x) => (x.marks = 1)); }
+  // Make the marks add up to the official total: trim from the end, or add to the last written part.
+  let sum = items.reduce((a, x) => a + x.marks, 0);
+  for (let i = items.length - 1; sum > p.marks && i >= 0; i--) { if (items[i].kind === "mcq") continue; const cut = Math.min(items[i].marks, sum - p.marks); items[i].marks -= cut; sum -= cut; }
+  items = items.filter((x) => x.marks > 0);
+  const lastW = [...items].reverse().find((x) => x.kind !== "mcq");
+  if (sum < p.marks && lastW) lastW.marks += p.marks - sum;
+  if (!items.length) throw new Error("Couldn't plan the paper. Try again.");
+  // Split into parts the free AI can write in one go: 10 multiple-choice questions, or whole questions up to about 22 marks.
+  const chunks = [], mcqs = items.filter((x) => x.kind === "mcq"), groups = new Map();
+  for (let i = 0; i < mcqs.length; i += 10) chunks.push(mcqs.slice(i, i + 10));
+  for (const it of items.filter((x) => x.kind !== "mcq")) { const k = (it.number.match(/^\d+/) || [it.number])[0]; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(it); }
+  let cur = [], cm = 0;
+  for (const g of groups.values()) { const gm = g.reduce((a, x) => a + x.marks, 0); if (cur.length && cm + gm > 22) { chunks.push(cur); cur = []; cm = 0; } cur.push(...g); cm += gm; }
+  if (cur.length) chunks.push(cur);
+  let done = 0; progress(`Writing the questions… part 1 of ${chunks.length}`);
+  const write = async (ch) => {
+    const d = await getJSON({ system: system(), schema: MOCKQ, effort: "high", prompt:
+      `${about}\n\nWrite these question parts of a new exam paper, exactly as planned (same numbers, kinds, marks and topics). Parts sharing a question number belong to one question: put the shared stem, data or diagram in the first part.
+${ch.map((x) => `- ${x.number} [${x.kind}, ${x.marks} mark${x.marks > 1 ? "s" : ""}] ${x.topic}: ${x.idea}`).join("\n")}
+${HARDER}
+For multiple choice: exactly 4 options, correct is the 0-based index, with believable wrong options based on common misconceptions. For written parts: options [], correct -1.
+markScheme: the official-style mark scheme for the part, one marking point per line with its mark, including accept / reject notes and M/A/B marks where the board uses them. For levels-marked writing, give the level descriptors.
+Put any data, tables or a description of diagrams inside the question. Draw graphs with a \`\`\`graph block or simple diagrams with an \`\`\`svg block if needed.` });
+    progress(`Writing the questions… ${++done} of ${chunks.length} parts done`);
+    const byNum = new Map((d.questions || []).map((q) => [q.number, q]));
+    return ch.map((x, i) => { const q = byNum.get(x.number) || d.questions?.[i]; if (!q) return null;
+      return { ...q, number: x.number, kind: x.kind, marks: x.marks, topic: q.topic || x.topic, options: x.kind === "mcq" ? (q.options || []).slice(0, 4) : [], correct: x.kind === "mcq" ? q.correct : -1, explanation: "", source: "AI exam" }; });
+  };
+  const out = []; for (let i = 0; i < chunks.length; i += 3) out.push(...(await Promise.all(chunks.slice(i, i + 3).map(write))).flat());
+  const qs = out.filter((q) => q && q.question && (q.kind !== "mcq" || (q.options.length === 4 && q.correct >= 0 && q.correct < 4)));
+  const got = qs.reduce((a, q) => a + q.marks, 0);
+  if (got < p.marks * 0.9) throw new Error(`Only ${got} of the ${p.marks} marks could be written (the free AI may be busy). Try again.`);
+  return { qs, note: got === p.marks ? "" : `This AI exam came out at ${got} marks instead of ${p.marks}; the score is out of ${got}.` };
 }
 $("mkPaper").addEventListener("change", () => { local.set("mkPaper:" + ctx().key, +$("mkPaper").value); renderMockSources(); });
 function timerHTML() { return `<div class="timer" id="mkTimer"><div><div style="font-size:14px">${esc(mock.p.p)}</div><b id="mkClock"></b></div><div class="row"><button type="button" id="mkFinish">Finish and mark</button></div></div>`; }
@@ -506,7 +570,14 @@ $("mkGo").addEventListener("click", async () => {
   const p = papers()[+$("mkPaper").value]; if (!p) return;
   const src = $("mkSource").value; $("mkErr").textContent = "";
   mock = { p, src, imgs: [], start: Date.now() };
-  if (src === "mixed") {
+  if (src === "ai") {
+    busy($("mkGo"), true, "Writing your exam…");
+    try { const r = await buildAIExam(p, (t) => { $("mkGo").innerHTML = `<span class="spin"></span>${esc(t)}`; }); mock.qs = r.qs; mock.note = r.note; }
+    catch (e) { $("mkErr").textContent = e.message; busy($("mkGo"), false); mock = null; return; }
+    busy($("mkGo"), false);
+  } else if (src !== "mixed") {
+    try { mock.ms = (await (await fetch("/api/library/ms?rel=" + encodeURIComponent(src))).json()).ms || ""; } catch { mock.ms = ""; }
+  } else if (src === "mixed") {
     busy($("mkGo"), true, "Building your paper…");
     try {
       const fs = paperFiles(p).sort(() => Math.random() - 0.5).slice(0, 4).map((f) => f.rel);
@@ -524,10 +595,15 @@ ${QUIZ_RULES}` });
   $("mockSetup").style.display = "none"; renderMockRun();
   clearInterval(mockTick); mockTick = setInterval(tick, 1000); tick();
 });
+function mockLabel() {
+  if (mock.src === "ai") return `<div class="box"><b>AI exam</b>: brand-new questions written by AI in the official format of ${esc(mock.p.p)}. Its mark scheme is AI-written too, so marking follows that scheme, not an official one.${mock.note ? " " + esc(mock.note) : ""}</div>`;
+  if (mock.src === "mixed") return `<div class="box"><b>Mixed paper</b> built from real past-paper questions (sources shown). Marking uses the official mark scheme where it was found with the question.</div>`;
+  return `<div class="box"><b>Real past paper</b>. ${mock.ms ? `Marked against its official mark scheme (${esc(mock.ms.split("/").pop())}).` : "No official mark scheme for it is in your Library, so marking follows the board's usual standards. Get the mark scheme in Library for exact marking."}</div>`;
+}
 function renderMockRun() {
   const box = $("mockRun");
-  if (mock.src !== "mixed") {
-    box.innerHTML = timerHTML() + `<p class="muted">Work through the paper below (or print it). Write your answers in the box with question numbers, like "1(a) …", or photograph your answer sheets. For multiple choice just write "1 B, 2 D, …".</p>
+  if (!mock.qs) {
+    box.innerHTML = timerHTML() + mockLabel() + `<p class="muted">Work through the paper below (or print it). Write your answers in the box with question numbers, like "1(a) …", or photograph your answer sheets. For multiple choice just write "1 B, 2 D, …".</p>
       <iframe class="pdf" src="${fileURL(mock.src)}" title="Question paper"></iframe>
       <label style="margin-top:12px">Your answers<textarea id="mkAns" style="min-height:220px" placeholder="1(a) …&#10;1(b) …"></textarea></label>
       <div class="row" style="margin-top:8px"><button class="ghost" id="mkPhoto" type="button">Add photos of my answers</button></div><div class="thumbs" id="mkThumbs" style="margin-top:8px"></div>
@@ -535,7 +611,7 @@ function renderMockRun() {
     $("mkPhoto").addEventListener("click", () => $("mkFile").click());
     $("mkFile").addEventListener("change", async (e) => { mock.imgs.push(...await readImages(e.target.files)); e.target.value = ""; thumbs($("mkThumbs"), mock.imgs); });
   } else {
-    box.innerHTML = timerHTML() + mock.qs.map((q, i) => `<div class="q"><h4>Question ${i + 1} · ${q.marks} mark${q.marks > 1 ? "s" : ""}${q.source ? " · " + esc(q.source) : ""}</h4><div class="md">${md(q.question)}</div>
+    box.innerHTML = timerHTML() + mockLabel() + mock.qs.map((q, i) => `<div class="q"><h4>Question ${esc(q.number || String(i + 1))} · ${q.marks} mark${q.marks > 1 ? "s" : ""}${q.source && q.source !== "AI exam" ? " · " + esc(q.source) : ""}</h4><div class="md">${md(q.question)}</div>
       ${q.kind === "mcq" ? q.options.map((o, j) => `<button type="button" class="opt mkopt" data-i="${i}" data-j="${j}">${String.fromCharCode(65 + j)}. ${mdInline(o)}</button>`).join("") : `<textarea class="mkw" data-i="${i}" placeholder="Your answer"></textarea>`}</div>`).join("");
     box.querySelectorAll(".mkopt").forEach((b) => b.addEventListener("click", () => { const q = mock.qs[+b.dataset.i]; q.pick = +b.dataset.j;
       box.querySelectorAll(`.mkopt[data-i="${b.dataset.i}"]`).forEach((x) => x.classList.toggle("sel", x === b)); }));
@@ -547,7 +623,7 @@ async function finishMock() {
   const used = Math.round((Date.now() - mock.start) / 60000), p = mock.p;
   const box = $("mockRun");
   let prompt, fromFile = null, images = [];
-  if (mock.src !== "mixed") {
+  if (!mock.qs) {
     const ans = $("mkAns")?.value || ""; images = mock.imgs; fromFile = mock.src;
     prompt = `The student sat "${p.p}" (${p.marks} marks, ${fmtMin(p.min)}) from the paper provided, in ${used} minutes${mock.timeUp ? " (time ran out)" : ""}.
 Their answers are below${images.length ? " and in the attached photos of their answer sheets" : ""}:\n${ans || "(see photos)"}\n
@@ -557,8 +633,8 @@ summary: 2-3 sentences on strengths and what to fix. tips: up to 4 examiner tips
   } else {
     box.querySelectorAll(".mkw").forEach((t) => { mock.qs[+t.dataset.i].answer = t.value; });
     prompt = `The student sat a mock of "${p.p}" (${p.marks} marks) in ${used} minutes${mock.timeUp ? " (time ran out)" : ""}. Mark each question strictly against its mark scheme.\n\n` +
-      mock.qs.map((q, i) => `Question ${i + 1} (${q.marks} marks, topic: ${q.topic})\n${q.question}\n${q.kind === "mcq" ? `Options: ${q.options.map((o, j) => String.fromCharCode(65 + j) + ". " + o).join(" | ")}\nCorrect: ${String.fromCharCode(65 + q.correct)}\nStudent chose: ${q.pick != null ? String.fromCharCode(65 + q.pick) : "(no answer)"}` : `Mark scheme:\n${q.markScheme}\nStudent answer:\n${q.answer || "(no answer)"}`}`).join("\n\n") +
-      `\n\nOne entry per question (number "1", "2", …). total = marks awarded; max = ${mock.qs.reduce((a, q) => a + q.marks, 0)}. Grade: estimate the grade, using grade thresholds from the excerpts if given (say so in gradeNote), otherwise a rough estimate that you label approximate. summary: 2-3 sentences. tips: up to 4 examiner tips, using examiner report excerpts when given.`;
+      mock.qs.map((q, i) => `Question ${q.number || i + 1} (${q.marks} marks, topic: ${q.topic})\n${q.question}\n${q.kind === "mcq" ? `Options: ${q.options.map((o, j) => String.fromCharCode(65 + j) + ". " + o).join(" | ")}\nCorrect: ${String.fromCharCode(65 + q.correct)}\nStudent chose: ${q.pick != null ? String.fromCharCode(65 + q.pick) : "(no answer)"}` : `Mark scheme:\n${q.markScheme}\nStudent answer:\n${q.answer || "(no answer)"}`}`).join("\n\n") +
+      `\n\nOne entry per question, using the question numbers exactly as given above. total = marks awarded; max = ${mock.qs.reduce((a, q) => a + q.marks, 0)}. Grade: estimate the grade, using grade thresholds from the excerpts if given (say so in gradeNote), otherwise a rough estimate that you label approximate. summary: 2-3 sentences. tips: up to 4 examiner tips, using examiner report excerpts when given.`;
   }
   box.querySelector("#mkTimer")?.remove();
   box.insertAdjacentHTML("afterbegin", '<div class="box" id="mkMarking"><span class="spin"></span>Marking your paper like an examiner… this can take a minute.</div>');
@@ -566,9 +642,9 @@ summary: 2-3 sentences on strengths and what to fix. tips: up to 4 examiner tips
     const r = await getJSON({ system: system(EXAMINER), schema: MOCK_RESULT, effort: "high", fromFile, images,
       library: libReq(`${p.p} grade thresholds boundaries examiner report common errors`, ["Grade thresholds", "Examiner report"], { k: 6 }), prompt });
     const pct = r.max ? Math.round((r.total / r.max) * 100) : 0;
-    for (const q of r.questions) { record(q.topic, q.awarded, q.max, "mock"); if (q.awarded < q.max && mock.qs) { const src = mock.qs[+q.number - 1]; if (src) { addCard(src.question, src.markScheme + "\n\n" + src.explanation, "missed"); addMistake({ ...src, answer: src.kind === "mcq" ? src.options[src.pick] : src.answer, why: q.feedback }); } } }
+    for (const q of r.questions) { record(q.topic, q.awarded, q.max, "mock"); if (q.awarded < q.max && mock.qs) { const src = mock.qs.find((x, i) => String(x.number || i + 1) === String(q.number)); if (src) { addCard(src.question, src.markScheme + "\n\n" + src.explanation, "missed"); addMistake({ ...src, answer: src.kind === "mcq" ? src.options[src.pick] : src.answer, why: q.feedback }); } } }
     saved.progress.push({ k: ctx().key, t: "MOCK: " + p.p, s: r.total, m: r.max, src: "mockpaper", d: Date.now(), g: r.grade }); persist("progress");
-    box.innerHTML = `<div class="box"><div class="score">${r.total} / ${r.max}</div><p><b>${pct}%</b> · estimated grade <b>${esc(r.grade)}</b> · time used ${used} of ${p.min} min</p>
+    box.innerHTML = mockLabel() + `<div class="box"><div class="score">${r.total} / ${r.max}</div><p><b>${pct}%</b> · estimated grade <b>${esc(r.grade)}</b> · time used ${used} of ${p.min} min</p>
       <p class="muted">${esc(r.gradeNote)}</p><div class="md">${md(r.summary)}</div>
       ${r.tips.length ? `<h3>Examiner tips</h3><ul>${r.tips.map((t) => `<li>${mdInline(t)}</li>`).join("")}</ul>` : ""}
       ${fromFile ? `<p><a href="${fileURL(fromFile)}" target="_blank" rel="noopener">Open the paper</a></p>` : ""}</div>

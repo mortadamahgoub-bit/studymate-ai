@@ -1,6 +1,6 @@
 {
-  "version": "3.1.0",
-  "notes": "Sign-in: every student has their own account and password. Can also run online on Render with a Neon database.",
+  "version": "3.2.0",
+  "notes": "Strict examiner marking, official format shown for every paper, and AI exams: brand-new harder papers with the official structure.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -37,15 +37,15 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "676fbf0a450b3b1b26ddfe4a2e9bf1cfb83c4e6575f32d5b5c099b203d4f7ce0"
+      "sha256": "9d958173d6f03d469aa38fa4895ec5df2c16d12a9250e4e63d492be9cadae359"
     },
     {
       "path": "public/index.html",
-      "sha256": "90a830e496a5966c6003726bce8d8850511ee92b1178ae8b39cb7d79a25f8c40"
+      "sha256": "b1c873ec7dbf6e6949ae76452bb6db1c91b1ac895ddf73d4097af97bd6acfe4b"
     },
     {
       "path": "public/papers.js",
-      "sha256": "bb0400ed6de816bad6b018c28013adf73e3c4c4c8ecf49dfdcf2bfbd1e4023f4"
+      "sha256": "18e2d471587c79efc89ed6b397f3a4befb980cb335e681fe10c32507c3817d25"
     },
     {
       "path": "public/vendor/katex/LICENSE",

@@ -131,3 +131,67 @@ window.PAPERS = {
   { p: "Statistics 3 (WST03)", min: 90, marks: 75, m: "^wst03[-_]01[ra]?[-_]que" },
   { p: "Decision Mathematics 1 (WDM11)", min: 90, marks: 75, m: "^wdm11[-_]01[ra]?[-_]que" }],
 };
+
+// What each paper looks like, from the current syllabuses and specifications (Cambridge 2026-2030, Pearson Edexcel issues in use in 2026).
+// Used to build AI exams with the official structure and to show the rules before a mock starts.
+// mcq: number of multiple-choice questions (1 mark each). calc: calculator allowed. aids: what the real exam gives you.
+// ai: false when an AI exam can't stand in for the paper (listening, on-screen practicals).
+window.paperFormat = function (key, p) {
+  const n = p.p, code = key.split("-").pop();
+  const f = { mcq: 0, calc: true, aids: "", structure: "", ai: true };
+  const sci = /^(0625|0620|0610|9702|9701|9700|4PH1|4CH1|4BI1|YPH11|YCH11|YBI11)$/.test(code);
+  const aidsFor = { "0620": "The Periodic Table is printed on the paper.", "9701": "The Periodic Table and a data booklet are provided.", "9702": "A data and formulae page is printed on the paper.",
+    "4CH1": "The Periodic Table is printed on the paper.", "YCH11": "The Periodic Table is printed on the paper; some questions need the Data Booklet.", "YPH11": "A list of data, formulae and relationships is provided." };
+  f.aids = aidsFor[code] || "";
+  if (/listening/i.test(n)) return { ...f, ai: false, structure: "Listening exercises played from a recording." };
+  if (/on-screen|Practical\)$|\(practical\)|Paper 2: Practical/i.test(n) && /0417|4IT1|4CP0/.test(code)) return { ...f, ai: false, structure: "Practical tasks done on a computer with the exam's source files." };
+  if (/Multiple Choice/i.test(n)) return { ...f, mcq: 40, structure: "40 four-option multiple-choice questions, 1 mark each. All questions are compulsory." };
+  if (/^(0625|0620|0610)$/.test(code)) {
+    if (/Theory/.test(n)) f.structure = "Short-answer and structured questions (usually 6 to 10 numbered questions, each split into parts), 80 marks, all compulsory.";
+    else if (/Practical Test/.test(n)) f.structure = "Practical experiments with structured questions on the results (in a mock: questions about given results), 40 marks.";
+    else f.structure = "Alternative to Practical: written questions about experiments, results tables, graphs, planning and improvements, 40 marks.";
+    return f;
+  }
+  if (/^(9702|9701|9700)$/.test(code)) {
+    if (/Practical Skills/.test(n)) f.structure = "Practical work with structured questions on measurements, tables, graphs and evaluation (in a mock: given data), 40 marks.";
+    else if (/Planning/.test(n)) f.structure = "Two questions: one on planning an investigation, one on analysis and evaluation of given data, 30 marks.";
+    else f.structure = `Structured questions (each split into parts), ${p.marks} marks, all compulsory.`;
+    return f;
+  }
+  if (code === "0580") {
+    f.calc = /Paper [34]/.test(n); f.aids = "A list of formulas is printed on the paper.";
+    f.structure = `Short-answer and structured questions on the ${/Core/.test(n) ? "Core" : "Extended"} content, ${p.marks} marks, all compulsory. ${f.calc ? "A scientific calculator is needed." : "No calculator allowed."}`;
+    return f;
+  }
+  if (code === "9709") {
+    const q = { 1: "10 to 12", 2: "6 to 8", 3: "9 to 11", 4: "6 to 8", 5: "6 to 8", 6: "6 to 8" }[(n.match(/Paper (\d)/) || [])[1]] || "about 8";
+    f.aids = "List of formulae and statistical tables (MF19).";
+    f.structure = `${q} structured questions, ${p.marks} marks, all compulsory.`;
+    return f;
+  }
+  if (code === "0500") { f.calc = false; f.structure = /Reading/.test(n) ? "Three reading texts with structured and extended writing questions, 80 marks." : "One directed writing task (40 marks) and one composition from a choice of descriptive or narrative titles (40 marks)."; return f; }
+  if (code === "0510") { f.calc = false; f.structure = "Six exercises: four reading exercises and two writing exercises, 60 marks."; return f; }
+  if (code === "0417") { f.structure = "Theory questions on all of the content, 80 marks, all compulsory."; return f; }
+  if (code === "0478") { f.calc = /Paper 2/.test(n); f.structure = /Paper 2/.test(n) ? "Short-answer and structured questions plus one longer scenario-based programming question (15 marks), 75 marks. Pseudocode or a programming language." : "Short-answer and structured questions, 75 marks, all compulsory. No calculator."; return f; }
+  if (/^(4PH1|4CH1|4BI1)$/.test(code)) { f.structure = `About 10 to 12 numbered questions with parts, mixing multiple-choice, short-answer, calculation and extended open-response (6-mark) questions, ${p.marks} marks, all compulsory.${/2[PCB]/.test(n) ? " Includes the content in bold (separate science only)." : ""}`; return f; }
+  if (code === "4MA1") { f.aids = "A formulae sheet is printed on the paper."; f.structure = `About 20 to 25 questions getting harder through the paper, ${p.marks} marks, all compulsory, ${/F/.test(n.match(/\d([FH])/)?.[1] || "") ? "Foundation tier (grades 5 to 1)" : "Higher tier (grades 9 to 4)"}. Calculator allowed.`; return f; }
+  if (code === "4EA1") { f.calc = false; f.structure = /Paper 1/.test(n) ? "Section A: reading questions on one non-fiction anthology text and one unseen text (45 marks). Section B: one transactional writing task from a choice of two (45 marks)." : "Section A: one essay on a poetry or prose anthology text (30 marks). Section B: one imaginative writing task from a choice of three (30 marks)."; return f; }
+  if (code === "4ES1") { f.calc = false; f.structure = /Writing/.test(n) ? "Writing tasks of different lengths and text types, 50 marks." : "Reading parts with a mix of question types on several texts, " + p.marks + " marks."; return f; }
+  if (code === "4IT1") { f.structure = "A mixture of multiple-choice, short-answer and long-answer questions, 100 marks."; return f; }
+  if (code === "4CP0") { f.structure = "Short-answer, structured and extended questions on the principles of computer science, 80 marks, all compulsory."; return f; }
+  if (code === "YPH11") {
+    if (/Practical/.test(n)) f.structure = "Written questions on experimental methods, measurements, uncertainties and data analysis, 50 marks.";
+    else { f.mcq = 10; f.structure = `Section A: 10 multiple-choice questions (1 mark each). Section B: short-open, open-response, calculation and extended-writing questions, ${p.marks - 10} marks.`; }
+    return f;
+  }
+  if (code === "YCH11") {
+    if (/Practical/.test(n)) f.structure = "Written questions on practical techniques, results and analysis, 50 marks.";
+    else if (/Unit 1/.test(n)) { f.mcq = 20; f.structure = "Section A: 20 multiple-choice questions (20 marks, about 20 minutes). Section B: short-open, open-response and calculation questions (60 marks)."; }
+    else { f.mcq = 20; f.structure = `Section A: 20 multiple-choice questions (20 marks). Section B: short-open, open-response, calculation and extended-writing questions (about ${p.marks - 38} marks). Section C: one longer ${/Unit 2/.test(n) ? "contemporary-context" : "data or calculation"} question (about 18 marks). ${p.marks} marks in all.`; }
+    return f;
+  }
+  if (code === "YBI11") { f.structure = /Practical/.test(n) ? "Written questions on the core practicals: methods, data, statistics and evaluation, 50 marks." : `Multiple-choice, short-open, open-response, calculation and extended-writing questions, ${p.marks} marks.${/Unit 5/.test(n) ? " Some questions are on a pre-released scientific article." : ""}`; return f; }
+  if (code === "YMA01") { f.calc = !/WMA11/.test(n); f.aids = "The Mathematical Formulae and Statistical Tables booklet."; f.structure = `About 8 to 11 structured questions, ${p.marks} marks, all compulsory. ${f.calc ? "Calculator allowed." : "No calculator allowed."}`; return f; }
+  f.structure = `${p.marks} marks of questions in the style of the real paper.`;
+  return f;
+};
