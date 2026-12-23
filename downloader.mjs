@@ -67,7 +67,7 @@ export function cambridgeName(code, text, href) {
   if (/specimen/.test(t)) return `${code} ${clean(text.replace(/\(.*?\)/g, ""))}.pdf`;
   return `${code} ${clean(text.replace(/\(.*?\)/g, "")) || path.basename(href)}.pdf`.replace(/\.pdf\.pdf$/, ".pdf");
 }
-async function cambridgeItems(s, from, to) {
+export async function cambridgeItems(s, from, to) {
   const out = [];
   for (const page of [`${CAM}/programmes-and-qualifications/${s.slug}/past-papers/`, `${CAM}/programmes-and-qualifications/${s.slug}/`]) {
     let html; try { html = await get(page); } catch { continue; }
@@ -96,7 +96,7 @@ async function algoliaKeys() {
   return algolia;
 }
 const TYPES = ["Question-paper", "Mark-scheme", "Examiner-report", "Specification", "Sample-assessment-material"];
-async function pearsonItems(s, from, to) {
+export async function pearsonItems(s, from, to) {
   const k = await algoliaKeys(), out = [];
   for (const spec of s.specs) {
     const filters = `category:'Pearson-UK:Specification-Code/${spec}' AND (${TYPES.map((t) => `category:'Pearson-UK:Document-Type/${t}'`).join(" OR ")})`;

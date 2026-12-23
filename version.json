@@ -1,6 +1,6 @@
 {
-  "version": "3.2.0",
-  "notes": "Strict examiner marking, official format shown for every paper, and AI exams: brand-new harder papers with the official structure.",
+  "version": "3.3.0",
+  "notes": "Mock exam: Mix of questions from past papers, fetched from the boards' websites when your Library has none (works online). Online hides the Library features.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -17,7 +17,7 @@
     },
     {
       "path": "downloader.mjs",
-      "sha256": "5550994dab406d921b556a35e1d2e088b31b53176c01b63f916a53febd72dc4c"
+      "sha256": "fd31c55fa2775f652f9966fbb5b2a4c953b0c5233fe74f3a2cd1a4c1956c53ef"
     },
     {
       "path": "extras.mjs",
@@ -36,8 +36,12 @@
       "sha256": "a2555b126964005bdd151cd80e3fa3774a7162e80fdb7ca64ed8a3864ef4dd62"
     },
     {
+      "path": "pastpapers.mjs",
+      "sha256": "ca2589a88d251c9647beb5322fc643f88d361acdeaa8fda89295a554af3f2b66"
+    },
+    {
       "path": "public/app.js",
-      "sha256": "9d958173d6f03d469aa38fa4895ec5df2c16d12a9250e4e63d492be9cadae359"
+      "sha256": "c613cba050fceab6491703025b40b2fd5ef0432cd1435bdff3c0184679743ce3"
     },
     {
       "path": "public/index.html",
@@ -145,7 +149,7 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "4ceb3d94afba37d40561b20def3d3162cd2f49421a4ccd59ca405f7a0d4d4eb1"
+      "sha256": "616a587f5170cd3558ad16fa3142c37f01e502acd8d95b645eec40034bd34d51"
     },
     {
       "path": "store.mjs",

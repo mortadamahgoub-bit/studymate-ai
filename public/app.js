@@ -499,12 +499,12 @@ function renderMockSources() {
   if (!p) { $("mkSource").innerHTML = ""; $("mkInfo").textContent = ""; $("mkGo").disabled = true; return; }
   const fs = paperFiles(p), f = fmtOf(p);
   $("mkSource").innerHTML = (f.ai ? `<option value="ai">AI exam: brand-new, harder questions in the official format</option>` : "") +
-    (fs.length ? `<option value="mixed">Mixed paper built from real past questions</option>` : "") +
+    (f.ai ? `<option value="mixed">Mix of questions from past papers${fs.length ? "" : " (from the board's website)"}</option>` : "") +
     fs.map((x) => `<option value="${esc(x.rel)}">Real paper: ${esc(x.session ? x.session + " " : "")}${x.year || ""} · ${esc(x.name)}</option>`).join("");
   $("mkSource").value = fs.length ? fs[0].rel : f.ai ? "ai" : "";
   $("mkGo").disabled = !$("mkSource").value;
   $("mkInfo").innerHTML = `<b>Official format</b> · ${fmtMin(p.min)} · ${p.marks} marks<br>${esc(f.structure)}<br>${f.calc ? "Calculator allowed." : "<b>No calculator.</b>"} ${esc(f.aids)}` +
-    `<br><span class="muted">${fs.length ? `${fs.length} real paper${fs.length > 1 ? "s" : ""} for this in your Library.` : svc?.online ? "Real past papers aren't available in the online version, so mocks here are AI exams." : "No real papers for this in your Library yet (Library > Get official papers). You can sit an AI exam meanwhile."}${f.ai ? "" : " An AI exam can't stand in for this paper (it needs a recording or files), so use a real paper."}</span>`;
+    `<br><span class="muted">${fs.length ? `${fs.length} real paper${fs.length > 1 ? "s" : ""} for this in your Library.` : "A mix of past-paper questions is fetched from the board's public website when you start. Cambridge only publishes its latest exam series publicly, so Cambridge mixes come from fewer papers."}${f.ai ? "" : " An AI exam can't stand in for this paper (it needs a recording or files), so use a real paper."}</span>`;
 }
 // ---- AI exam: a brand-new paper with the official structure, built in parts ----
 const BLUEPRINT = { type: "object", additionalProperties: false, required: ["items"], properties: { items: { type: "array", items: { type: "object", additionalProperties: false, required: ["number", "kind", "marks", "topic", "idea"],
@@ -513,6 +513,39 @@ const MOCKQ = { type: "object", additionalProperties: false, required: ["questio
   required: ["number", "kind", "question", "options", "correct", "marks", "markScheme", "topic"],
   properties: { number: { type: "string" }, kind: { type: "string", enum: ["mcq", "written"] }, question: { type: "string" }, options: { type: "array", items: { type: "string" } }, correct: { type: "integer" }, marks: { type: "integer" }, markScheme: { type: "string" }, topic: { type: "string" } } } } } };
 const HARDER = `Write ORIGINAL questions: never copy or lightly reword past-paper questions. Make them more developed and demanding than typical past-paper questions: multi-step reasoning, unfamiliar but realistic contexts, data, tables or graphs to interpret, application, analysis and evaluation. But stay strictly inside this syllabus, this paper's content and tier, and use the board's real layout, command words and marks per part, so a student could meet them in the real exam.`;
+// ---- Mix of real past-paper questions: from the Library, or fetched from the board's public website ----
+async function buildMixedExam(p, progress) {
+  const f = fmtOf(p), c = ctx();
+  let files = paperFiles(p).sort(() => Math.random() - 0.5).slice(0, 3).map((x) => ({ id: x.rel, name: x.name }));
+  if (!files.length) {
+    progress("Getting past papers from the board's website…");
+    const r = await fetch("/api/pp/pick", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: c.code, m: p.m, n: 3 }) }), j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || "Couldn't get past papers.");
+    if (!j.papers?.length) throw new Error(j.available ? "The board's public past papers for this paper don't have public mark schemes right now. Try an AI exam." : "The board doesn't publish this paper's past papers publicly, so a mix can't be built. Try an AI exam.");
+    files = j.papers.map((x) => ({ id: x.id, name: x.name }));
+  }
+  const share = (i) => Math.round(((i + 1) * p.marks) / files.length) - Math.round((i * p.marks) / files.length);
+  let done = 0; progress(`Picking questions… 0 of ${files.length} papers`);
+  const parts = await Promise.all(files.map(async (file, i) => {
+    const want = share(i), mcq = f.mcq ? Math.round((f.mcq * want) / p.marks) : 0;
+    const d = await getJSON({ system: system(), schema: QUIZ_SCHEMA, files: [file.id], effort: "medium", prompt:
+      `Official format of "${p.p}": ${f.structure} ${p.marks} marks in ${fmtMin(p.min)}.
+From the real past paper provided ("${file.name}"), take real questions worth ${want} marks in total${mcq ? `, including ${mcq} of its multiple-choice questions` : ""}, spread across different topics.
+Copy each question exactly as printed (same wording, numbers, data and marks). Split structured questions into their parts, one item per part with its own marks, and keep the shared stem in the first part. Skip any part that cannot be answered without a diagram, graph or image you can't see in the text.
+markScheme: copy that part's marking points from the official mark scheme provided, word for word, with accept / reject notes. kind: "mcq" with its 4 options and correct letter as an index for multiple choice, otherwise "written".
+source: the paper and question number, e.g. "${file.name.replace(/\.pdf$/i, "")} Q3(b)".
+explanation: one line on the key idea. topic: the syllabus topic.` });
+    progress(`Picking questions… ${++done} of ${files.length} papers`);
+    return (d.questions || []).filter((q) => q.question && q.marks > 0 && (q.kind !== "mcq" || (q.options?.length === 4 && q.correct >= 0)));
+  }));
+  let qs = parts.flat();
+  if (f.mcq) qs = [...qs.filter((q) => q.kind === "mcq"), ...qs.filter((q) => q.kind !== "mcq")];
+  let got = qs.reduce((a, q) => a + q.marks, 0);
+  while (got > p.marks && qs.length) { const i = qs.findLastIndex((q) => q.marks <= got - p.marks) ; if (i < 0) break; got -= qs[i].marks; qs.splice(i, 1); }
+  if (!qs.length) throw new Error("No usable questions came back. Try again.");
+  qs.forEach((q, i) => (q.number = String(i + 1)));
+  return { qs, from: files.map((x) => x.name), note: got === p.marks ? "" : `It came to ${got} marks instead of ${p.marks} (some questions needed diagrams and were left out), so the score is out of ${got}.` };
+}
 async function buildAIExam(p, progress) {
   const f = fmtOf(p), c = ctx();
   const about = `Paper: ${c.board} ${c.level} ${c.subject}${c.code ? " (" + c.code + ")" : ""}, "${p.p}". Official format: ${f.structure} Time ${fmtMin(p.min)}, ${p.marks} marks in total. ${f.calc ? "Calculator allowed." : "No calculator allowed."} ${f.aids}`;
@@ -578,17 +611,9 @@ $("mkGo").addEventListener("click", async () => {
   } else if (src !== "mixed") {
     try { mock.ms = (await (await fetch("/api/library/ms?rel=" + encodeURIComponent(src))).json()).ms || ""; } catch { mock.ms = ""; }
   } else if (src === "mixed") {
-    busy($("mkGo"), true, "Building your paper…");
-    try {
-      const fs = paperFiles(p).sort(() => Math.random() - 0.5).slice(0, 4).map((f) => f.rel);
-      const d = await getJSON({ system: system(), schema: QUIZ_SCHEMA, files: fs, effort: "medium",
-        library: fs.length ? null : libReq(p.p + " exam questions", ["Question paper", "Specimen paper"], { k: 10 }), prompt:
-        `Build one complete mock of "${p.p}" worth exactly ${p.marks} marks in total, to be sat in ${fmtMin(p.min)}, matching the real paper's structure and question styles.
-${fs.length ? "Use real questions taken from the past papers provided (spread across the papers and topics), with their real mark schemes, and give each one's source." : "No real papers are available, so write questions in the exact style of this paper."}
-${/multiple choice/i.test(p.p) ? "All questions are multiple choice." : ""}
-${QUIZ_RULES}` });
-      mock.qs = d.questions || [];
-    } catch (e) { $("mkErr").textContent = e.message; busy($("mkGo"), false); mock = null; return; }
+    busy($("mkGo"), true, "Getting past papers…");
+    try { const r = await buildMixedExam(p, (t) => { $("mkGo").innerHTML = `<span class="spin"></span>${esc(t)}`; }); mock.qs = r.qs; mock.note = r.note; mock.from = r.from; }
+    catch (e) { $("mkErr").textContent = e.message; busy($("mkGo"), false); mock = null; return; }
     busy($("mkGo"), false);
   }
   mock.end = Date.now() + p.min * 60000;
@@ -597,7 +622,7 @@ ${QUIZ_RULES}` });
 });
 function mockLabel() {
   if (mock.src === "ai") return `<div class="box"><b>AI exam</b>: brand-new questions written by AI in the official format of ${esc(mock.p.p)}. Its mark scheme is AI-written too, so marking follows that scheme, not an official one.${mock.note ? " " + esc(mock.note) : ""}</div>`;
-  if (mock.src === "mixed") return `<div class="box"><b>Mixed paper</b> built from real past-paper questions (sources shown). Marking uses the official mark scheme where it was found with the question.</div>`;
+  if (mock.src === "mixed") return `<div class="box"><b>Mix of questions from past papers</b>: ${esc((mock.from || []).join(", "))}. Each question shows where it came from and is marked against that paper's official mark scheme.${mock.note ? " " + esc(mock.note) : ""}</div>`;
   return `<div class="box"><b>Real past paper</b>. ${mock.ms ? `Marked against its official mark scheme (${esc(mock.ms.split("/").pop())}).` : "No official mark scheme for it is in your Library, so marking follows the board's usual standards. Get the mark scheme in Library for exact marking."}</div>`;
 }
 function renderMockRun() {
@@ -1031,6 +1056,14 @@ onShow.lib = async () => { await loadLibFiles(); renderLib(); renderDownloader()
 // ================= Settings =================
 const dlg = $("dlg");
 let svc = { models: [], default: "" };
+// The online version has no Library: hide the Library and the things that only work with it.
+function applyOnline() {
+  if (!svc.online) return;
+  for (const k of ["lib", "topic", "pattern"]) { const b = document.querySelector(`#tabs [data-k="${k}"]`); if (b) b.hidden = true; }
+  $("useLib").checked = false; $("useLib").closest("label").hidden = true;
+  $("qLib").checked = false; $("qLib").closest("label").hidden = true;
+  if (["lib", "topic", "pattern"].includes(local.get("tab", "ask"))) show("ask");
+}
 function useModel() { return settings.custom?.trim() || (svc.models.some((m) => m.id === settings.model) ? settings.model : svc.default); }
 function fillModels() {
   $("sModel").innerHTML = svc.models.length ? svc.models.map((m) => `<option value="${esc(m.id)}">${esc(m.label)}</option>`).join("") : '<option value="">Add a key first</option>';
@@ -1050,7 +1083,7 @@ $("sSave").addEventListener("click", async () => {
   dlg.close(); checkStatus();
 });
 async function checkStatus() {
-  try { const s = await (await fetch("/api/status")).json(); if (s.needLogin) return location.reload(); svc = s; $("keyBanner").style.display = s.ready ? "none" : "block"; }
+  try { const s = await (await fetch("/api/status")).json(); if (s.needLogin) return location.reload(); svc = s; applyOnline(); $("keyBanner").style.display = s.ready ? "none" : "block"; }
   catch { $("keyBanner").style.display = "block"; $("keyBanner").textContent = "The app server isn't running. Double-click START.bat in the StudyMate AI folder."; }
 }
 

@@ -10,6 +10,7 @@ import { Library, matches } from "./library.mjs";
 import * as X from "./extras.mjs";
 import { createAccounts } from "./accounts.mjs";
 import { openStore } from "./store.mjs";
+import { pickPapers, ppContext } from "./pastpapers.mjs";
 import { Downloader, CATALOG } from "./downloader.mjs";
 import * as OR from "./openrouter.mjs";
 
@@ -85,6 +86,8 @@ function libraryContext(lib) {
 }
 // A whole paper (plus its mark scheme, if present) for "quiz me from this paper".
 function papersContext(rels) {
+  const remote = (rels || []).filter((r) => String(r).startsWith("pp:")).slice(0, 6);
+  if (remote.length) return "\n\nReal past papers from the board's public website, with their official mark schemes. Build questions from these.\n" + ppContext(remote, Math.floor(90000 / remote.length));
   const list = (rels || []).filter((r) => library.files[r]).slice(0, 6);
   if (!list.length) return "";
   const per = Math.floor(90000 / list.length);
@@ -224,6 +227,11 @@ const server = http.createServer(async (req, res) => {
     if (!X.isLocal(req) && /^\/api\/(key|lan|update)/.test(url.pathname)) return send(res, 403, { error: "This setting can only be changed on the computer running the app." });
     if (/^\/api\/(profiles|invite)/.test(url.pathname) && !isAdmin(req, me)) return send(res, 403, { error: "Only the owner of the app can do this." });
     if (url.pathname === "/api/profiles" && req.method === "GET") return send(res, 200, ACC.list());
+    if (url.pathname === "/api/pp/pick" && req.method === "POST") {
+      const b = await readBody(req);
+      try { return send(res, 200, await pickPapers(String(b.code || ""), String(b.m || "^$"), Math.min(4, +b.n || 3))); }
+      catch (e) { return send(res, 502, { error: "Couldn't get past papers from the board's website: " + e.message }); }
+    }
     if (url.pathname === "/api/invite" && req.method === "GET") return send(res, 200, { invite: process.env.INVITE_CODE || store.get("settings.json")?.invite || "", fixed: !!process.env.INVITE_CODE });
     if (ONLINE && /^\/api\/(download|library\/upload|library\/rescan)/.test(url.pathname) && req.method === "POST") return send(res, 400, { error: "The online version can't store past-paper PDFs. Use the app on a PC for the Library." });
     if ((url.pathname === "/api/chat" || url.pathname === "/api/json") && overLimit(me)) return send(res, 429, { error: `You've used today's ${DAILY} AI requests. They reset at midnight (UTC). This keeps the shared free AI working for everyone.` });
