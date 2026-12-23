@@ -8,6 +8,8 @@ import { exec } from "node:child_process";
 import Anthropic from "@anthropic-ai/sdk";
 import { Library, matches } from "./library.mjs";
 import * as X from "./extras.mjs";
+import { createAccounts } from "./accounts.mjs";
+import { openStore } from "./store.mjs";
 import { Downloader, CATALOG } from "./downloader.mjs";
 import * as OR from "./openrouter.mjs";
 
@@ -40,7 +42,7 @@ function statusInfo() {
     { id: "claude-sonnet-5-5", label: "Claude Sonnet 5.5 (cheaper)", vision: true },
     { id: "claude-haiku-5-5", label: "Claude Haiku 5.5 (cheapest)", vision: true });
   if (orKey()) models.push(...OR.OR_MODELS.map((m) => ({ ...m, label: "OpenRouter: " + m.label })));
-  return { ready: hasCredentials(), anthropic: hasAnthropic(), openrouter: !!orKey(), savedKey: !!savedKey(), models, default: models[0]?.id || "" };
+  return { online: ONLINE, ready: hasCredentials(), anthropic: hasAnthropic(), openrouter: !!orKey(), savedKey: !!savedKey(), models, default: models[0]?.id || "" };
 }
 const LIB_DIR = path.join(here, "Library");
 const library = new Library(LIB_DIR, path.join(here, ".library-cache"));
@@ -52,7 +54,20 @@ const downloader = new Downloader(LIB_DIR, rescanSoon);
 // Small key-value store for progress, flashcard decks and exam dates (kept in the app's data folder).
 const DATA_DIR = path.join(here, "data");
 fs.mkdirSync(DATA_DIR, { recursive: true });
-const dataFile = (k, p) => path.join(X.profileDir(DATA_DIR, p), String(k).replace(/[^a-z0-9_-]/gi, "_") + ".json");
+const store = await openStore(DATA_DIR);
+const ONLINE = store.online;   // running on an online host (Render + Neon) instead of the student's PC
+const ACC = createAccounts(store, () => process.env.INVITE_CODE || store.get("settings.json")?.invite || "", ONLINE);
+// The owner: whoever sits at the PC, or online the account named in ADMIN_USER. They can reset passwords and set the invite code.
+const isAdmin = (req, me) => X.isLocal(req) || (!!process.env.ADMIN_USER && me?.user === process.env.ADMIN_USER.trim().toLowerCase());
+// Online, everyone shares one OpenRouter key, so each student gets a daily number of AI requests.
+const DAILY = Number(process.env.DAILY_LIMIT) || 60, used = new Map();
+function overLimit(me) {
+  if (!ONLINE || !me) return false;
+  const k = me.id + ":" + new Date().toISOString().slice(0, 10), n = (used.get(k) || 0) + 1;
+  if (used.size > 5000) used.clear();
+  used.set(k, n); return n > DAILY;
+}
+const dataKey = (k, p) => (p === "main" ? "" : `profiles/${String(p).replace(/[^a-z0-9_-]/gi, "")}/`) + String(k).replace(/[^a-z0-9_-]/gi, "_") + ".json";
 
 // Turn Library search results into a block the tutor reads before answering.
 function libraryContext(lib) {
@@ -185,25 +200,44 @@ const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", "
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, "http://localhost");
+    res.setHeader("X-Content-Type-Options", "nosniff"); res.setHeader("X-Frame-Options", "DENY"); res.setHeader("Referrer-Policy", "no-referrer");
+    if (ONLINE) res.setHeader("Strict-Transport-Security", "max-age=31536000");
     // Only the app's own pages may change things (stops other websites from calling the app in the background).
     if (req.method !== "GET" && req.headers.origin) { let ok = false; try { ok = new URL(req.headers.origin).host === req.headers.host; } catch {} if (!ok) return send(res, 403, { error: "Not allowed" }); }
-    // Phone access: other devices must log in with the PIN before they can use the app's data or AI.
-    if (!X.isLocal(req)) {
-      if (req.method === "POST" && url.pathname === "/api/login") { const b = await readBody(req); const r = X.login(req, res, readConfig().pin, b.pin); return send(res, r.ok ? 200 : 401, r); }
-      if (url.pathname === "/api/status" && !X.authed(req)) return send(res, 200, { needLogin: true });
-      if ((url.pathname.startsWith("/api/") || url.pathname.startsWith("/file/")) && !X.authed(req)) return send(res, 401, { error: "Enter the PIN first." });
-      if (/^\/api\/(key|lan|update)/.test(url.pathname)) return send(res, 403, { error: "This setting can only be changed on the computer running the app." });
+    // Accounts: signing up, in and out is open; everything else needs a signed-in student.
+    if (url.pathname.startsWith("/api/account/")) {
+      const a = url.pathname.slice(13);
+      if (req.method === "GET" && a === "info") return send(res, 200, ACC.info(req));
+      if (req.method === "POST") {
+        const b = await readBody(req);
+        const r = a === "signup" ? ACC.signup(req, res, b) : a === "login" ? ACC.login(req, res, b) : a === "logout" ? ACC.logout(req, res)
+          : a === "rename" ? ACC.rename(req, b) : a === "password" ? ACC.password(req, b) : a === "delete" ? ACC.remove(req, b)
+          : a === "reset" && isAdmin(req, ACC.who(req)) && ACC.who(req) ? ACC.reset(b) : { error: "Not found" };
+        return send(res, r.ok ? 200 : 400, r);
+      }
     }
-    if (url.pathname === "/api/profiles") {
-      if (req.method === "GET") return send(res, 200, X.readProfiles(DATA_DIR));
-      if (req.method === "PUT") return send(res, 200, X.writeProfiles(DATA_DIR, await readBody(req)));
+    let me = null;
+    if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/file/")) {
+      me = ACC.who(req);
+      if (!me) return url.pathname === "/api/status" ? send(res, 200, { needLogin: true }) : send(res, 401, { error: "Sign in first.", needLogin: true });
+    }
+    if (!X.isLocal(req) && /^\/api\/(key|lan|update)/.test(url.pathname)) return send(res, 403, { error: "This setting can only be changed on the computer running the app." });
+    if (/^\/api\/(profiles|invite)/.test(url.pathname) && !isAdmin(req, me)) return send(res, 403, { error: "Only the owner of the app can do this." });
+    if (url.pathname === "/api/profiles" && req.method === "GET") return send(res, 200, ACC.list());
+    if (url.pathname === "/api/invite" && req.method === "GET") return send(res, 200, { invite: process.env.INVITE_CODE || store.get("settings.json")?.invite || "", fixed: !!process.env.INVITE_CODE });
+    if (ONLINE && /^\/api\/(download|library\/upload|library\/rescan)/.test(url.pathname) && req.method === "POST") return send(res, 400, { error: "The online version can't store past-paper PDFs. Use the app on a PC for the Library." });
+    if ((url.pathname === "/api/chat" || url.pathname === "/api/json") && overLimit(me)) return send(res, 429, { error: `You've used today's ${DAILY} AI requests. They reset at midnight (UTC). This keeps the shared free AI working for everyone.` });
+    if (url.pathname === "/api/invite" && req.method === "POST") {
+      const b = await readBody(req), v = String(b.invite || "").trim();
+      if (process.env.INVITE_CODE) return send(res, 400, { error: "The invite code is set on the online host (INVITE_CODE). Change it there." });
+      if (v && !/^[A-Za-z0-9-]{6,40}$/.test(v)) return send(res, 400, { error: "Use 6 to 40 letters, numbers or dashes." });
+      store.set("settings.json", { ...(store.get("settings.json") || {}), invite: v }); return send(res, 200, { ok: true });
     }
     if (url.pathname === "/api/lan") {
-      if (req.method === "GET") { const c = readConfig(); return send(res, 200, { enabled: !!c.lan, hasPin: !!c.pin, urls: c.lan ? X.lanURLs(PORT) : [] }); }
+      if (req.method === "GET") { const c = readConfig(); return send(res, 200, { enabled: !!c.lan, urls: c.lan ? X.lanURLs(PORT) : [], invite: c.invite || "" }); }
       if (req.method === "POST") {
         const b = await readBody(req), c = readConfig();
-        if (b.enabled && !/^\d{4,8}$/.test(String(b.pin || c.pin || ""))) return send(res, 400, { error: "Choose a PIN of 4 to 8 digits." });
-        c.lan = !!b.enabled; if (b.pin) c.pin = String(b.pin);
+        c.lan = !!b.enabled; delete c.pin;
         fs.writeFileSync(CONFIG, JSON.stringify(c, null, 2));
         send(res, 200, { ok: true, restarting: true }); return restartSoon();
       }
@@ -237,9 +271,9 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === "GET" && url.pathname === "/api/library/ms") return send(res, 200, { ms: library.markSchemeFor(url.searchParams.get("rel") || "") });
     if (url.pathname.startsWith("/api/data/")) {
-      const f = dataFile(url.pathname.slice(10), url.searchParams.get("p"));
-      if (req.method === "GET") { try { return send(res, 200, JSON.parse(fs.readFileSync(f, "utf8"))); } catch { return send(res, 200, null); } }
-      if (req.method === "PUT") { const b = await readBody(req); fs.writeFileSync(f + ".tmp", JSON.stringify(b)); fs.renameSync(f + ".tmp", f); return send(res, 200, { ok: true }); }
+      const k = dataKey(url.pathname.slice(10), me.id); // always the signed-in student's own data
+      if (req.method === "GET") return send(res, 200, store.get(k));
+      if (req.method === "PUT") { store.set(k, await readBody(req)); return send(res, 200, { ok: true }); }
     }
     if (req.method === "POST" && url.pathname === "/api/library/upload") {
       const name = path.basename(String(url.searchParams.get("name") || "upload.pdf")).replace(/[<>:"/\\|?*\x00-\x1f]/g, "_");
@@ -290,8 +324,8 @@ server.on("error", (e) => {
 });
 // Exit code 3 tells START.bat to start the app again (after an update or a settings change).
 function restartSoon() { setTimeout(() => { console.log("\n  Restarting…\n"); process.exit(3); }, 400); }
-const LAN = !!readConfig().lan && !!readConfig().pin;
-server.listen(PORT, LAN ? "0.0.0.0" : "127.0.0.1", () => {
+const LAN = !!readConfig().lan;
+server.listen(PORT, LAN || ONLINE ? "0.0.0.0" : "127.0.0.1", () => {
   console.log(`\n  Study mate AI is running at  ${APP_URL}\n  Keep this window open while you study. Close it to stop.\n  Library folder: ${LIB_DIR}\n`);
   if (LAN) console.log(`  Phone access is ON. On your phone (same Wi-Fi) open:\n${X.lanURLs(PORT).map((u) => "    " + u).join("\n")}\n  If Windows asks, allow Node.js on private networks.\n`);
   openBrowser();

@@ -175,6 +175,21 @@ pre.out{background:var(--soft);padding:10px;border-radius:10px;white-space:pre-w
 .ok{color:var(--ok)}.no{color:var(--bad)}
 .sharecode{font-family:ui-monospace,Consolas,monospace;font-size:12px;min-height:80px}
 .scrim{display:none}
+/* ---------- sign in ---------- */
+.auth{position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;padding:24px;overflow-y:auto}
+.authcard{width:min(380px,100%);display:grid;gap:12px;text-align:left}
+.authcard h1{font-size:28px;font-weight:600;letter-spacing:-.02em;margin:6px 0 0;text-align:center}
+.authcard>.muted{text-align:center;margin:0 0 8px}
+.authcard input,.authcard select{min-height:48px;border-radius:12px;font-size:16px}
+.logo.big{width:48px;height:48px;border-radius:14px;margin:0 auto}.logo.big svg{width:28px;height:28px}
+.authbtn{min-height:50px;border-radius:12px;font-size:16px;margin-top:4px}
+.authswitch{text-align:center;margin:4px 0 0;font-size:14px;color:var(--mute)}
+.linkbtn{background:none;color:var(--blue);padding:0;min-height:0;font-weight:500;border-radius:4px}
+body.locked .app{display:none}
+.acct{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:10px;font-size:14px;font-weight:500}
+.acct .grow{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.avatar{width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--onaccent);display:grid;place-items:center;font-size:13px;font-weight:600;flex:none}
+#accForm:not(:empty){margin-top:10px}
 
 /* ---------- phones and small windows ---------- */
 @media(max-width:860px){
@@ -193,6 +208,22 @@ pre.out{background:var(--soft);padding:10px;border-radius:10px;white-space:pre-w
 </style>
 </head>
 <body>
+<div class="auth" id="authPage" hidden>
+ <form class="authcard" id="authForm" novalidate>
+  <span class="logo big" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5z"/><path d="M6 10.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-5.5"/></svg></span>
+  <h1 id="authTitle">Welcome back</h1>
+  <p class="muted" id="authSub">Sign in to Study mate AI to carry on studying.</p>
+  <label id="aNameL" hidden>Your name<input id="aName" autocomplete="name" maxlength="40" placeholder="e.g. Mortada"></label>
+  <label>Username<input id="aUser" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24" placeholder="e.g. mortada"></label>
+  <label>Password<input id="aPass" type="password" autocomplete="current-password" maxlength="200" placeholder="At least 6 characters"></label>
+  <label id="aInvL" hidden>Invite code<input id="aInv" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40" placeholder="Ask the owner of the app for it"></label>
+  <label id="aClaimL" hidden>Keep the progress already saved on this computer?<select id="aClaim"></select></label>
+  <div class="err" id="authErr" role="alert"></div>
+  <button type="submit" id="authGo" class="authbtn">Sign in</button>
+  <p class="authswitch"><span id="authQ">New here?</span> <button type="button" class="linkbtn" id="authSwitch">Create an account</button></p>
+  <p class="muted fine" id="authForgot">Forgot your password? On the computer that runs the app, open Settings and reset it there.</p>
+ </form>
+</div>
 <div class="app">
 <aside class="side" id="side" aria-label="Menu">
  <div class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5z"/><path d="M6 10.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-5.5"/></svg></span><b>Study mate AI</b>
@@ -201,7 +232,7 @@ pre.out{background:var(--soft);padding:10px;border-radius:10px;white-space:pre-w
  <nav role="tablist" id="tabs" aria-label="Tools"></nav>
  <div class="navgroup" id="sideChatsBox"><span>Chats</span><div id="sideChats"></div></div>
  <div class="sidefoot">
-  <label class="who"><span>Student</span><select id="profSel"></select></label>
+  <div class="acct"><span class="avatar" id="meAvatar">?</span><span class="grow" id="meName">Student</span><button type="button" class="iconbtn" id="logoutBtn" title="Log out" aria-label="Log out"><svg class="ico" viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l4-4-4-4M14 12H4"/></svg></button></div>
   <div class="footrow">
    <button id="pointsChip" type="button" class="footbtn" title="Your points, streak and badges">🔥 0 · 0 pts</button>
    <button id="focusBtn" type="button" class="footbtn" title="25-minute focus timer">⏱ Focus</button>
@@ -570,26 +601,35 @@ pre.out{background:var(--soft);padding:10px;border-radius:10px;white-space:pre-w
  <div id="sLocal">
   <h3>Use it on your phone</h3>
   <p class="muted" id="lanInfo"></p>
-  <div class="row"><label style="flex:1">PIN for your phone (4 to 8 digits)<input id="lanPin" inputmode="numeric" autocomplete="off" maxlength="8"></label><button type="button" class="ghost" id="lanBtn">Turn on</button></div>
+  <div class="row"><button type="button" class="ghost" id="lanBtn">Turn on</button></div>
   <div class="err" id="lanErr"></div>
+
   <h3>Updates</h3>
   <p class="muted" id="updInfo"></p>
   <div class="row"><button type="button" class="ghost" id="updBtn">Check for updates</button></div>
  </div>
- <h3>Students</h3>
- <div class="row"><button type="button" class="ghost small" id="profAdd">Add a student</button><button type="button" class="ghost small" id="profRen">Rename this student</button><button type="button" class="ghost small" id="profDel">Remove this student</button></div>
+ <div id="sInvite" hidden>
+  <h3>Invite code for new students</h3>
+  <p class="muted" id="invInfo">Anyone making an account on another phone or computer must type this code. Leave it empty so new accounts can only be made on this computer.</p>
+  <div class="row"><label style="flex:1">Invite code<input id="invCode" autocomplete="off" maxlength="40" placeholder="e.g. physics-club-2027"></label><button type="button" class="ghost" id="invSave">Save code</button></div>
+  <div class="err" id="invErr"></div>
+ </div>
+ <h3>Your account</h3>
+ <p class="muted" id="accInfo"></p>
+ <div class="row"><button type="button" class="ghost small" id="accRen">Change my name</button><button type="button" class="ghost small" id="accPw">Change password</button><button type="button" class="ghost small" id="accOut">Log out</button><button type="button" class="ghost small" id="accDel">Delete my account</button></div>
+ <div id="accForm"></div>
+ <div id="accReset" hidden>
+  <h3>Reset a student's password</h3>
+  <p class="muted">For a student who forgot theirs. Only possible on this computer.</p>
+  <div class="row"><label style="flex:1">Student<select id="rsWho"></select></label><label style="flex:1">New password<input id="rsPw" type="password" autocomplete="new-password"></label><button type="button" class="ghost" id="rsGo">Reset</button></div>
+  <div class="err" id="rsErr"></div>
+ </div>
  <div class="row" style="margin-top:18px;justify-content:flex-end">
   <button class="ghost" id="sClose" type="button">Close</button><button id="sSave" type="button">Save</button>
  </div>
 </dialog>
 
-<dialog id="loginDlg">
- <h2>Enter your PIN</h2>
- <p class="muted">This is the PIN set on the computer that runs Study mate AI.</p>
- <input id="loginPin" type="password" inputmode="numeric" autocomplete="off" maxlength="8">
- <div class="err" id="loginErr"></div>
- <div class="row" style="margin-top:14px;justify-content:flex-end"><button type="button" id="loginGo">Open</button></div>
-</dialog>
+
 
 <div id="focusBox" class="focus" hidden>
  <div class="row" style="justify-content:space-between;align-items:center"><b id="fcMode">Focus</b><button type="button" class="ghost small" id="fcClose" aria-label="Hide timer">×</button></div>

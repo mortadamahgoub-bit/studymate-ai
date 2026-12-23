@@ -1,0 +1,22 @@
+# Online version on Render (free). Secrets are typed into Render's Environment page, never stored here.
+services:
+  - type: web
+    name: studymate-ai
+    runtime: node
+    plan: free
+    buildCommand: npm install --no-audit --no-fund
+    startCommand: node server.mjs
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: INVITE_CODE
+        sync: false
+      - key: ADMIN_USER
+        sync: false
+      - key: DAILY_LIMIT
+        value: "60"

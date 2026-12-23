@@ -1,6 +1,6 @@
 {
-  "version": "3.0.2",
-  "notes": "New ChatGPT-style look: sidebar with tools and chats, centred chat, rounded message box, subject picker at the top, dark mode and phone menu.",
+  "version": "3.1.0",
+  "notes": "Sign-in: every student has their own account and password. Can also run online on Render with a Neon database.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -9,7 +9,11 @@
     },
     {
       "path": "README.txt",
-      "sha256": "8bb7719c6d6c0783ff30fa325ba4173b9ca25a58e261e01b4664e8aecf4cd903"
+      "sha256": "36db5d0dc2567e0c11fb561c79287f69e2c58ae4bb447df19323916830478631"
+    },
+    {
+      "path": "accounts.mjs",
+      "sha256": "c22c4efe21d7ecfefff1fa202babb32372c934046191fd4861354c87fa2b5dd3"
     },
     {
       "path": "downloader.mjs",
@@ -17,7 +21,7 @@
     },
     {
       "path": "extras.mjs",
-      "sha256": "e4dc594ee11829c6a116acc8a8962d31c4a72806fa8465197865e5769bba428f"
+      "sha256": "eb3f09bf60392be17dd6aa9351afab1ee0f4aa7e2cd0a816479d56a210d2f4e5"
     },
     {
       "path": "library.mjs",
@@ -29,15 +33,15 @@
     },
     {
       "path": "package.json",
-      "sha256": "78b09698613b6501efb56c77d1be601fee631075a4df89c7c8d43290d45e0bda"
+      "sha256": "a2555b126964005bdd151cd80e3fa3774a7162e80fdb7ca64ed8a3864ef4dd62"
     },
     {
       "path": "public/app.js",
-      "sha256": "a6c61457ceddaa00e88a3a565150d543db7feb010fcff8d9c6baccede8d848f9"
+      "sha256": "676fbf0a450b3b1b26ddfe4a2e9bf1cfb83c4e6575f32d5b5c099b203d4f7ce0"
     },
     {
       "path": "public/index.html",
-      "sha256": "b47be274fb1ed166c9d824d8ccb7a664775b023f0e456bc749815ee994159461"
+      "sha256": "90a830e496a5966c6003726bce8d8850511ee92b1178ae8b39cb7d79a25f8c40"
     },
     {
       "path": "public/papers.js",
@@ -136,8 +140,16 @@
       "sha256": "dc84b296ec3e884de093158f760fd9d45b6c7abe58b5381557f4e138f46a58ae"
     },
     {
+      "path": "render.yaml",
+      "sha256": "e3078a33d4c951e258127ade688c59072458fa7c60087b7cb8f9d345efb4d483"
+    },
+    {
       "path": "server.mjs",
-      "sha256": "1f2d0e1e4b2aa92c30afbbb3e97b82974db8213df1658a1732e8cf469152f09d"
+      "sha256": "4ceb3d94afba37d40561b20def3d3162cd2f49421a4ccd59ca405f7a0d4d4eb1"
+    },
+    {
+      "path": "store.mjs",
+      "sha256": "1dff96ea0e1aef57b2827446c4b02a736ae51b2dce5a038c82fd6da800be42ec"
     }
   ]
 }

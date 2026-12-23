@@ -24,7 +24,14 @@ export function writeProfiles(dataDir, list) {
 }
 
 // ---------- Phone access (other devices on the home Wi-Fi) ----------
-export const isLocal = (req) => { const a = req.socket.remoteAddress || ""; return a === "127.0.0.1" || a === "::1" || a === "::ffff:127.0.0.1"; };
+// "Local" means someone sitting at this PC. Requests passed on by a tunnel (Tailscale Funnel, Cloudflare and so on) also arrive
+// from 127.0.0.1, so anything carrying proxy headers, or addressed to a name other than localhost, counts as coming from outside.
+export const isLocal = (req) => {
+  const a = req.socket.remoteAddress || "", h = req.headers;
+  if (!(a === "127.0.0.1" || a === "::1" || a === "::ffff:127.0.0.1")) return false;
+  if (h["x-forwarded-for"] || h["forwarded"] || h["x-real-ip"] || h["tailscale-funnel-request"] || h["cf-connecting-ip"] || h["x-forwarded-host"]) return false;
+  return /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(String(h.host || ""));
+};
 export function lanURLs(port) {
   const out = [];
   for (const list of Object.values(os.networkInterfaces())) for (const n of list || []) if (n.family === "IPv4" && !n.internal) out.push(`http://${n.address}:${port}`);

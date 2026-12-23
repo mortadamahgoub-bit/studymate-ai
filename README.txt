@@ -54,8 +54,8 @@ A second AI checks marks and maths answers and warns you when they disagree.
 It uses extra requests, so leave it off if you hit the free daily limit.
 
 USE IT ON YOUR PHONE (Settings)
-Turn on phone access and choose a PIN. Your phone must be on the same Wi-Fi.
-Open the address shown in Settings and enter the PIN. If Windows asks, allow
+Turn on phone access in Settings. Your phone must be on the same Wi-Fi.
+Open the address shown in Settings and sign in. If Windows asks, allow
 Node.js on private networks. Your API key can only be changed on the PC.
 
 UPDATES (Settings > Check for updates)
@@ -71,3 +71,19 @@ the app tries another free model automatically. Photos go to a free model that
 can read images. Adding $10 of credit on OpenRouter raises the daily cap.
 With an Anthropic key: Opus is the smartest, Sonnet cheaper, Haiku cheapest.
 Change the model in Settings.
+
+ACCOUNTS AND SIGNING IN
+Everyone signs in with their own username and password. The first time you
+open the app after this update, create your account and pick "Yes, keep ...'s
+progress" so your old progress, chats and points move into it.
+Passwords are stored only as scrambled hashes, never as plain text.
+Forgot a password? Sign in on the PC as anyone, open Settings and use
+"Reset a student's password". Other phones and computers need the invite code
+you set in Settings to make a new account.
+
+ONLINE VERSION (no PC needed)
+The same app can run on Render (free) with a Neon database (free). Your OpenRouter
+key, database address and invite code go into Render's Environment settings,
+never into GitHub. Online, each student gets DAILY_LIMIT AI requests a day,
+the account named in ADMIN_USER can reset passwords, and the past-papers
+Library is not available (the free host can't store the PDFs).

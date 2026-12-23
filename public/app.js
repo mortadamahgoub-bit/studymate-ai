@@ -961,7 +961,7 @@ function fillModels() {
   $("sModel").value = svc.models.some((m) => m.id === settings.model) ? settings.model : svc.default;
   $("sHave").textContent = [svc.openrouter && "OpenRouter key saved.", svc.anthropic && "Anthropic key saved."].filter(Boolean).join(" ") || "No key saved yet.";
 }
-$("setBtn").addEventListener("click", async () => { await checkStatus(); fillModels(); $("sDouble").checked = !!settings.doubleCheck; $("sSpeak").checked = !!settings.autoSpeak; renderLanUpd(); $("sCustom").value = settings.custom || ""; $("sStyle").value = settings.style; $("sKey").value = ""; $("sErr").textContent = ""; dlg.showModal(); });
+$("setBtn").addEventListener("click", async () => { await checkStatus(); fillModels(); $("sDouble").checked = !!settings.doubleCheck; $("sSpeak").checked = !!settings.autoSpeak; renderLanUpd(); renderReset(); renderInvite(); $("accForm").innerHTML = ""; $("sCustom").value = settings.custom || ""; $("sStyle").value = settings.style; $("sKey").value = ""; $("sErr").textContent = ""; dlg.showModal(); });
 $("sClose").addEventListener("click", () => dlg.close());
 $("sSave").addEventListener("click", async () => {
   settings.model = $("sModel").value; settings.custom = $("sCustom").value.trim(); settings.style = $("sStyle").value; settings.doubleCheck = $("sDouble").checked; settings.autoSpeak = $("sSpeak").checked; local.set("settings", settings);
@@ -974,7 +974,7 @@ $("sSave").addEventListener("click", async () => {
   dlg.close(); checkStatus();
 });
 async function checkStatus() {
-  try { const s = await (await fetch("/api/status")).json(); if (s.needLogin) return showLogin(); svc = s; $("keyBanner").style.display = s.ready ? "none" : "block"; }
+  try { const s = await (await fetch("/api/status")).json(); if (s.needLogin) return location.reload(); svc = s; $("keyBanner").style.display = s.ready ? "none" : "block"; }
   catch { $("keyBanner").style.display = "block"; $("keyBanner").textContent = "The app server isn't running. Double-click START.bat in the StudyMate AI folder."; }
 }
 
@@ -1506,27 +1506,71 @@ $("pgReport").addEventListener("click", () => {
   w.document.write(html); w.document.close(); setTimeout(() => w.print(), 400);
 });
 
-// ================= Student profiles =================
-let profiles = [{ id: "main", name: "Me" }];
-async function loadProfiles() {
-  try { const r = await fetch("/api/profiles"); if (r.ok) profiles = await r.json(); } catch {}
-  if (!profiles.some((p) => p.id === PROFILE)) { localStorage.setItem("sm:profile", JSON.stringify("main")); location.reload(); return; }
-  $("profSel").innerHTML = profiles.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join(""); $("profSel").value = PROFILE;
+// ================= Accounts and sign-in =================
+let profiles = [{ id: PROFILE, name: "Me" }], me = null;
+const post = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) }).then(async (r) => ({ ok: r.ok, ...(await r.json().catch(() => ({}))) }));
+let authMode = "login", authInfo = null;
+function setAuthMode(m) {
+  authMode = m; const up = m === "signup";
+  $("authTitle").textContent = up ? "Create your account" : "Welcome back";
+  $("authSub").textContent = up ? "Your progress, chats and mistakes are saved to your own account." : "Sign in to Study mate AI to carry on studying.";
+  $("aNameL").hidden = !up; $("aInvL").hidden = !(up && authInfo?.inviteNeeded); $("aClaimL").hidden = !(up && authInfo?.unclaimed?.length);
+  $("aPass").autocomplete = up ? "new-password" : "current-password";
+  $("authGo").textContent = up ? "Create account" : "Sign in";
+  $("authQ").textContent = up ? "Already have an account?" : "New here?"; $("authSwitch").textContent = up ? "Sign in" : "Create an account";
+  $("authForgot").hidden = up; $("authErr").textContent = "";
+  (up ? $("aName") : $("aUser")).focus();
 }
-const saveProfiles = async () => { profiles = await (await fetch("/api/profiles", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(profiles) })).json(); };
-$("profSel").addEventListener("change", () => { localStorage.setItem("sm:profile", JSON.stringify($("profSel").value)); location.reload(); });
-$("profAdd").addEventListener("click", async () => {
-  const name = (prompt("New student's name:") || "").trim(); if (!name) return;
-  const id = "s" + rid(); profiles.push({ id, name }); await saveProfiles(); localStorage.setItem("sm:profile", JSON.stringify(id)); location.reload();
+function showAuth(info) {
+  authInfo = info || {}; document.body.classList.add("locked"); $("authPage").hidden = false;
+  const un = authInfo.unclaimed || [];
+  $("aClaim").innerHTML = un.map((p) => `<option value="${esc(p.id)}">Yes, keep ${esc(p.name)}'s progress</option>`).join("") + '<option value="">No, start fresh</option>';
+  if (authInfo.online) $("authForgot").textContent = "Forgot your password? Ask the owner of the app to reset it.";
+  setAuthMode(authInfo.hasAccounts ? "login" : "signup");
+}
+$("authSwitch").addEventListener("click", () => setAuthMode(authMode === "login" ? "signup" : "login"));
+$("authForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const body = { user: $("aUser").value, password: $("aPass").value };
+  if (authMode === "signup") Object.assign(body, { name: $("aName").value, invite: $("aInv").value, claim: $("aClaimL").hidden ? "" : $("aClaim").value });
+  busy($("authGo"), true, authMode === "signup" ? "Creating…" : "Signing in…");
+  const r = await post("/api/account/" + authMode, body).catch(() => ({ error: "Couldn't reach the app. Is START.bat still running?" }));
+  busy($("authGo"), false);
+  if (!r.ok) { $("authErr").textContent = r.error || "Something went wrong."; return; }
+  localStorage.setItem("sm:profile", JSON.stringify(r.user.id)); location.reload();
 });
-$("profRen").addEventListener("click", async () => {
-  const p = profiles.find((x) => x.id === PROFILE), name = (prompt("Name for this student:", p?.name || "") || "").trim(); if (!name || !p) return;
-  p.name = name; await saveProfiles(); loadProfiles();
-});
-$("profDel").addEventListener("click", async () => {
-  if (PROFILE === "main") { toast("The first student can't be removed, but you can rename it."); return; }
-  if (!confirm(`Remove ${profileName()} from the list? Their saved progress stays in the app's data folder.`)) return;
-  profiles = profiles.filter((x) => x.id !== PROFILE); await saveProfiles(); localStorage.setItem("sm:profile", JSON.stringify("main")); location.reload();
+async function logout() { await post("/api/account/logout").catch(() => {}); location.reload(); }
+$("logoutBtn").addEventListener("click", logout); $("accOut").addEventListener("click", logout);
+function renderMe() {
+  $("meName").textContent = me.name; $("meAvatar").textContent = (me.name.trim()[0] || "?").toUpperCase(); $("meName").title = "@" + me.user;
+  $("accInfo").innerHTML = `Signed in as <b>${esc(me.name)}</b> (username <b>${esc(me.user)}</b>).`;
+}
+function accForm(html, go) {
+  $("accForm").innerHTML = `<div class="box" style="margin:0">${html}<div class="err" id="afErr"></div><div class="row" style="margin-top:10px"><button type="button" id="afGo">Save</button><button type="button" class="ghost" id="afNo">Cancel</button></div></div>`;
+  $("accForm").querySelector("input")?.focus();
+  $("afNo").addEventListener("click", () => ($("accForm").innerHTML = ""));
+  $("afGo").addEventListener("click", async () => { const r = await go(); if (r.ok) $("accForm").innerHTML = ""; else $("afErr").textContent = r.error || "Couldn't save."; });
+}
+$("accRen").addEventListener("click", () => accForm(`<label>Your name<input id="afName" maxlength="40" value="${esc(me.name)}"></label>`, async () => {
+  const r = await post("/api/account/rename", { name: $("afName").value }); if (r.ok) { me.name = $("afName").value.trim(); profiles = [me]; renderMe(); toast("Name changed."); } return r; }));
+$("accPw").addEventListener("click", () => accForm(`<div class="grid2"><label>Current password<input id="afOld" type="password" autocomplete="current-password"></label><label>New password<input id="afNew" type="password" autocomplete="new-password"></label></div>`, async () => {
+  const r = await post("/api/account/password", { old: $("afOld").value, password: $("afNew").value }); if (r.ok) toast("Password changed. Other devices were signed out."); return r; }));
+$("accDel").addEventListener("click", () => accForm(`<p style="margin:0 0 8px">This removes your account. Your saved progress stays in the app's data folder on the computer. Type your password to confirm.</p><label>Password<input id="afDel" type="password" autocomplete="current-password"></label>`, async () => {
+  const r = await post("/api/account/delete", { password: $("afDel").value }); if (r.ok) location.reload(); return r; }));
+async function renderInvite() {
+  const r = await fetch("/api/invite").catch(() => null); if (!r?.ok) { $("sInvite").hidden = true; return; }
+  const j = await r.json(); $("sInvite").hidden = false; $("invCode").value = j.invite; $("invErr").textContent = "";
+  $("invCode").disabled = $("invSave").disabled = j.fixed;
+  if (svc?.online) $("invInfo").textContent = j.fixed ? "Set on the online host (INVITE_CODE). New students need this code to make an account." : "New students need this code to make an account. Leave it empty to stop new sign-ups.";
+}
+async function renderReset() {
+  const r = await fetch("/api/profiles").catch(() => null); if (!r?.ok) { $("accReset").hidden = true; return; }
+  const l = (await r.json()).filter((p) => p.user && p.id !== me.id); $("accReset").hidden = !l.length; $("rsErr").textContent = "";
+  $("rsWho").innerHTML = l.map((p) => `<option value="${esc(p.id)}">${esc(p.name)} (${esc(p.user)})</option>`).join("");
+}
+$("rsGo").addEventListener("click", async () => {
+  const r = await post("/api/account/reset", { id: $("rsWho").value, password: $("rsPw").value });
+  if (r.ok) { $("rsPw").value = ""; $("rsErr").textContent = ""; toast("Password reset. Tell the student their new password."); } else $("rsErr").textContent = r.error || "Couldn't reset it.";
 });
 
 // ================= Phone access, updates and login =================
@@ -1538,10 +1582,9 @@ function waitRestart(msg) {
 async function renderLanUpd() {
   let lan; try { const r = await fetch("/api/lan"); if (!r.ok) { $("sLocal").hidden = true; return; } lan = await r.json(); } catch { $("sLocal").hidden = true; return; }
   $("sLocal").hidden = false; $("lanErr").textContent = "";
-  $("lanInfo").innerHTML = lan.enabled ? `Phone access is <b>on</b>. Connect your phone to the same Wi-Fi and open ${lan.urls.map((u) => `<b>${esc(u)}</b>`).join(" or ")}. It will ask for your PIN.`
-    : "Open the app on your phone or tablet over your home Wi-Fi, and take photos of your work straight from the phone. A PIN stops anyone else on the network from using it. If Windows asks, allow Node.js on private networks.";
-  $("lanBtn").textContent = lan.enabled ? "Turn off" : "Turn on"; $("lanBtn").dataset.on = lan.enabled ? "1" : ""; $("lanPin").value = "";
-  $("lanPin").placeholder = lan.hasPin ? "Leave blank to keep your PIN" : "e.g. 4821";
+  $("lanInfo").innerHTML = lan.enabled ? `Phone access is <b>on</b>. Connect your phone to the same Wi-Fi and open ${lan.urls.map((u) => `<b>${esc(u)}</b>`).join(" or ")}, then sign in with your account.`
+    : "Open the app on your phone or tablet over your home Wi-Fi, and take photos of your work straight from the phone. Everyone signs in with their own account. If Windows asks, allow Node.js on private networks.";
+  $("lanBtn").textContent = lan.enabled ? "Turn off" : "Turn on"; $("lanBtn").dataset.on = lan.enabled ? "1" : "";
   $("updInfo").textContent = "Checking…";
   try { const r = await fetch("/api/update"); updState = await r.json(); if (!r.ok) throw new Error(updState.error);
     $("updInfo").textContent = !updState.setup ? `You have version ${updState.current}. Automatic updates aren't set up yet.` : updState.available ? `Version ${updState.latest} is ready (you have ${updState.current}). ${updState.notes || ""}` : `You have the latest version (${updState.current}). ${updState.notes || ""}`;
@@ -1549,10 +1592,14 @@ async function renderLanUpd() {
   catch (e) { $("updInfo").textContent = e.message; $("updBtn").disabled = false; $("updBtn").textContent = "Check again"; }
 }
 $("lanBtn").addEventListener("click", async () => {
-  const on = !$("lanBtn").dataset.on, pin = $("lanPin").value.trim();
-  const r = await fetch("/api/lan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled: on, pin }) }), j = await r.json().catch(() => ({}));
+  const on = !$("lanBtn").dataset.on;
+  const r = await fetch("/api/lan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled: on }) }), j = await r.json().catch(() => ({}));
   if (!r.ok) { $("lanErr").textContent = j.error || "Couldn't change it."; return; }
   dlg.close(); waitRestart(on ? "Turning on phone access. The app restarts…" : "Turning off phone access…");
+});
+$("invSave").addEventListener("click", async () => {
+  const r = await post("/api/invite", { invite: $("invCode").value });
+  if (r.ok) { $("invErr").textContent = ""; toast($("invCode").value.trim() ? "Invite code saved." : "Invite code removed. New accounts only on this computer now."); } else $("invErr").textContent = r.error || "Couldn't save it.";
 });
 $("updBtn").addEventListener("click", async () => {
   if (!updState?.available) return renderLanUpd();
@@ -1561,13 +1608,6 @@ $("updBtn").addEventListener("click", async () => {
   if (!r.ok) { $("updInfo").textContent = j.error || "The update failed. Nothing was changed."; busy($("updBtn"), false); return; }
   dlg.close(); waitRestart(`Updated to ${j.version}. Restarting…`);
 });
-function showLogin() { $("loginDlg").showModal(); $("loginPin").focus(); }
-$("loginGo").addEventListener("click", async () => {
-  const r = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin: $("loginPin").value }) }), j = await r.json().catch(() => ({}));
-  if (r.ok) location.reload(); else $("loginErr").textContent = j.error || "Wrong PIN.";
-});
-$("loginPin").addEventListener("keydown", (e) => { if (e.key === "Enter") $("loginGo").click(); });
-
 // ================= Boot =================
 function subjectChanged() {
   saveSel(); subjLabelUpdate(); loadChat(); quiz.set([]); tpQuiz.set([]); quizFile = null; $("qFrom").textContent = ""; cdTask = null; $("cdTask").innerHTML = "";
@@ -1583,7 +1623,11 @@ $("subject").addEventListener("change", subjectChanged);
 $("topic").addEventListener("input", saveSel);
 addEventListener("beforeunload", (e) => { if (mock && !mock.marking) { e.preventDefault(); e.returnValue = ""; } });
 (async () => {
-  await Promise.all([loadSaved(), loadProfiles()]); renderCountdown(); loadChat(); checkStatus(); updatePoints(); booted = true;
+  let info = null; try { info = await (await fetch("/api/account/info")).json(); } catch {}
+  if (!info?.user) { showAuth(info); return; }
+  if (info.user.id !== PROFILE) { localStorage.setItem("sm:profile", JSON.stringify(info.user.id)); location.reload(); return; }
+  me = info.user; profiles = [me]; renderMe();
+  await loadSaved(); renderCountdown(); loadChat(); checkStatus(); updatePoints(); booted = true;
   show(local.get("tab", "ask"));
   loadLibFiles();
 })();
