@@ -175,6 +175,8 @@ pre.out{background:var(--soft);padding:10px;border-radius:10px;white-space:pre-w
 .ok{color:var(--ok)}.no{color:var(--bad)}
 .sharecode{font-family:ui-monospace,Consolas,monospace;font-size:12px;min-height:80px}
 .scrim{display:none}
+.rawq{white-space:pre-wrap;font-size:15px;line-height:1.6;margin:4px 0 6px}
+img.qshot{display:block;width:100%;max-width:760px;height:auto;background:#fff;border-radius:8px;margin:6px 0}
 /* ---------- sign in ---------- */
 .auth{position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;padding:24px;overflow-y:auto}
 .authcard{width:min(380px,100%);display:grid;gap:12px;text-align:left}
@@ -329,6 +331,8 @@ body.locked .app{display:none}
      <button id="mkGo" type="button">Start the clock</button>
     </div>
     <div class="box" id="mkInfo" style="font-size:14px"></div>
+    <div class="row" style="margin-top:4px"><button type="button" class="ghost small" id="mkPendBtn">Mark a paper I did on paper</button></div>
+    <div id="mkPend"></div>
    </div>
    <div class="err" id="mkErr"></div>
    <div id="mockRun"></div>

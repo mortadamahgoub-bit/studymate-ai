@@ -72,7 +72,8 @@ function md(src) {
     const lang = (m.match(/^```(\w*)/) || [])[1].toLowerCase(), body = m.replace(/^```\w*\n?|```$/g, ""), closed = m.length > 6 && m.endsWith("```");
     if (lang === "graph" || lang === "svg") return hold(closed ? (lang === "graph" ? drawGraph(body) : safeSvg(body)) : '<div class="figure muted"><span class="spin"></span>Drawing…</div>');
     return hold("<pre><code>" + esc(body) + "</code></pre>"); });
-  s = s.replace(/\\\[([\s\S]+?)\\\]|\$\$([\s\S]+?)\$\$/g, (m, a, b) => hold(tex(a ?? b, true))).replace(/\\\(([\s\S]+?)\\\)/g, (m, a) => hold(tex(a, false)));
+  s = s.replace(/\\\[([\s\S]+?)\\\]|\$\$([\s\S]+?)\$\$/g, (m, a, b) => hold(tex(a ?? b, true))).replace(/\\\(([\s\S]+?)\\\)/g, (m, a) => hold(tex(a, false)))
+    .replace(/(?<![\\$\w])\$(?=\S)([^$\n]+?)(?<=\S)\$(?![\w$])/g, (m, a) => hold(tex(a, false)));
   const lines = esc(s).split("\n"); let out = "", list = null, para = [], tbl = [];
   const flushP = () => { if (para.length) { out += "<p>" + inline(para.join("<br>")) + "</p>"; para = []; } };
   const flushL = () => { if (list) { out += `</${list}>`; list = null; } };
@@ -147,10 +148,10 @@ async function streamChat({ system, messages, effort = "medium", onText, library
   for (;;) { const { done, value } = await rd.read(); if (done) break; text += dec.decode(value, { stream: true }); onText?.(text); }
   return text;
 }
-async function getJSON({ system, prompt, schema, effort = "medium", library, fromFile, files, images, model }) {
+async function getJSON({ system, prompt, schema, effort = "medium", library, fromFile, files, images, model, msq }) {
   const content = images && images.length ? [...imgBlocks(images), { type: "text", text: prompt }] : prompt;
   const res = await fetch("/api/json", { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ system, schema, effort, model: model || useModel(), library, fromFile, files, messages: [{ role: "user", content }] }) });
+    body: JSON.stringify({ system, schema, effort, model: model || useModel(), library, fromFile, files, msq, messages: [{ role: "user", content }] }) });
   const j = await res.json().catch(() => ({ error: "Bad response from the app." }));
   if (!res.ok) throw new Error(j.error); return j.data;
 }
@@ -330,6 +331,53 @@ $("log").addEventListener("click", async (e) => {
 // ---- Upload files (PDF or text) into the chat ----
 let pdfjs = null;
 const loadPdfjs = async () => (pdfjs ||= await import("/vendor/pdfjs.mjs"));
+// Past-paper questions are shown as pictures cut from the original paper, so powers, fractions, roots, symbols,
+// diagrams and tables look exactly as printed. The text copy is only a fallback.
+const ppDocs = new Map(), shotCache = new Map();
+async function questionShots(q) {
+  const key = q.rel + "#" + q.num + "#" + q.page;
+  if (shotCache.has(key)) return shotCache.get(key);
+  const job = (async () => {
+    const lib = await loadPdfjs();
+    if (!ppDocs.has(q.rel)) ppDocs.set(q.rel, (async () => {
+      const r = await fetch("/api/pp/pdf?rel=" + encodeURIComponent(q.rel)); if (!r.ok) throw new Error("paper " + r.status);
+      return lib.getDocument({ data: new Uint8Array(await r.arrayBuffer()), isEvalSupported: false, useSystemFonts: false, standardFontDataUrl: "/vendor/standard_fonts/" }).promise;
+    })().catch((e) => { ppDocs.delete(q.rel); throw e; }));
+    const doc = await ppDocs.get(q.rel), out = [], last = Math.min(doc.numPages, Math.max(q.page, q.endPage || q.page, q.page));
+    const totalRe = new RegExp("Total for Question\\s*" + q.num + "\\b|\\[Total:\\s*\\d+\\]", "i"), prevRe = new RegExp("Total for Question\\s*" + (+q.num - 1) + "\\b|\\[Total:\\s*\\d+\\]", "i");
+    for (let pg = q.page; pg <= last; pg++) {
+      const page = await doc.getPage(pg), vp = page.getViewport({ scale: 2 });
+      const cv = document.createElement("canvas"); cv.width = vp.width; cv.height = vp.height;
+      const cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height);
+      await page.render({ canvasContext: cx, viewport: vp }).promise;
+      const items = (await page.getTextContent()).items.filter((t) => t.str && t.str.trim()).map((t) => {
+        const [x, y] = vp.convertToViewportPoint(t.transform[4], t.transform[5]); return { s: t.str.trim(), x, y, h: Math.abs(t.transform[3]) * 2 || 20 };
+      });
+      // Leave out the page's printed header and footer (barcodes, page numbers, "turn over").
+      let top = vp.height * (pg === q.page ? 0.045 : 0.055), bot = vp.height * 0.94;
+      if (pg === q.page) {
+        const n = items.filter((t) => (t.s === String(q.num) || t.s === q.num + "." || t.s.startsWith(q.num + " ") || t.s.startsWith(q.num + ". ")) && t.x < vp.width * 0.2).sort((a, b) => a.y - b.y)[0];
+        const prev = items.filter((t) => prevRe.test(t.s) && (!n || t.y < n.y)).sort((a, b) => b.y - a.y)[0];
+        if (n) top = Math.max(top, n.y - n.h - 14); else if (prev) top = prev.y + 10;
+      }
+      if (pg === last) {
+        const end = items.filter((t) => totalRe.test(t.s) && t.y > top + 20).sort((a, b) => a.y - b.y)[0];
+        if (end) bot = Math.min(vp.height, end.y + 14);
+      }
+      // Trim blank space at the bottom, but keep the printed answer lines.
+      const inside = items.filter((t) => t.y > top + 4 && t.y < bot - 4 && t.x > vp.width * 0.08 && t.x < vp.width * 0.88 && !/^(DO NOT WRITE|Turn over|\*?P\d{4,}|\d+)$/i.test(t.s));
+      if (!inside.length) continue;
+      // Cut the wide page margins too, so the print is as large as possible.
+      const x0 = Math.round(cv.width * 0.045), cw = cv.width - 2 * x0, h = Math.max(40, Math.round(bot - top)), c2 = document.createElement("canvas"); c2.width = cw; c2.height = h;
+      c2.getContext("2d").drawImage(cv, x0, Math.round(top), cw, h, 0, 0, cw, h);
+      out.push({ src: c2.toDataURL("image/png"), w: cw, h });
+    }
+    return out;
+  })();
+  shotCache.set(key, job); job.catch(() => shotCache.delete(key));
+  return job;
+}
+const shotsHTML = (shots, alt) => shots.map((s) => `<img class="qshot" src="${s.src}" alt="${esc(alt)}" style="aspect-ratio:${s.w}/${s.h}">`).join("");
 const MAX_DOC_CHARS = 150000, MAX_SCAN_PAGES = 15;
 // Read a PDF or text file so the AI can use it: its text, or pictures of its pages if it's a scan.
 async function fileForAI(file, onNote = () => {}) {
@@ -422,7 +470,7 @@ function makeQuiz(box, { onDone, onAnswer } = {}) {
   const render = () => {
     const got = qs.reduce((a, q) => a + (q.got ?? 0), 0), max = qs.reduce((a, q) => a + q.marks, 0), done = qs.filter((q) => q.got != null).length;
     box.innerHTML = (qs.length ? `<div style="margin:18px 0"><div class="score">${got} / ${max}</div><div class="muted">${done} of ${qs.length} questions answered</div></div>` : "") +
-      qs.map((q, i) => `<div class="q" data-i="${i}"><h4>Question ${i + 1} · ${q.marks} mark${q.marks > 1 ? "s" : ""}${q.topic ? " · " + esc(q.topic) : ""}${q.source ? ` · <span class="tag">Real past-paper question: ${esc(q.source)}</span>` : ' · <span class="tag">AI-written question</span>'}</h4><div class="md">${md(q.question)}</div>
+      qs.map((q, i) => `<div class="q" data-i="${i}"><h4>Question ${i + 1} · ${q.marks} mark${q.marks > 1 ? "s" : ""}${q.topic ? " · " + esc(q.topic) : ""}${q.source ? ` · <span class="tag">Real past-paper question: ${esc(q.source)}</span>` : ' · <span class="tag">AI-written question</span>'}</h4>${q.raw ? `<div class="rawq">${esc(q.question)}</div><p class="muted"><a href="${fileURL(q.rel, q.page)}" target="_blank" rel="noopener">Open the original question (page ${q.page})</a>: use it for diagrams, graphs and exact symbols.</p>` : `<div class="md">${md(q.question)}</div>`}
       ${q.kind === "mcq" ? q.options.map((o, j) => `<button type="button" class="opt ${q.pick != null ? (j === q.correct ? "right" : j === q.pick ? "wrong" : "") : ""}" data-j="${j}" ${q.pick != null ? "disabled" : ""}>${String.fromCharCode(65 + j)}. ${mdInline(o)}</button>`).join("")
         : `<textarea data-a="${i}" placeholder="Write your answer as you would in the exam" ${q.got != null ? "disabled" : ""}>${esc(q.answer || "")}</textarea><div class="row" style="margin-top:8px"><button type="button" class="markq" ${q.got != null ? "disabled" : ""}>Mark my answer</button><button type="button" class="ghost showms">Show mark scheme</button><button type="button" class="ghost modelq">Compare with a model answer</button></div>`}
       ${q.fb ? `<div class="fb md">${md(q.fb)}</div>` : ""}${q.model ? `<div class="fb">${q.model}</div>` : ""}</div>`).join("");
@@ -513,38 +561,20 @@ const MOCKQ = { type: "object", additionalProperties: false, required: ["questio
   required: ["number", "kind", "question", "options", "correct", "marks", "markScheme", "topic"],
   properties: { number: { type: "string" }, kind: { type: "string", enum: ["mcq", "written"] }, question: { type: "string" }, options: { type: "array", items: { type: "string" } }, correct: { type: "integer" }, marks: { type: "integer" }, markScheme: { type: "string" }, topic: { type: "string" } } } } } };
 const HARDER = `Write ORIGINAL questions: never copy or lightly reword past-paper questions. Make them more developed and demanding than typical past-paper questions: multi-step reasoning, unfamiliar but realistic contexts, data, tables or graphs to interpret, application, analysis and evaluation. But stay strictly inside this syllabus, this paper's content and tier, and use the board's real layout, command words and marks per part, so a student could meet them in the real exam.`;
-// ---- Mix of real past-paper questions: from the Library, or fetched from the board's public website ----
+// ---- Mix of real past-paper questions: whole questions from many different papers, picked without AI so it starts fast ----
 async function buildMixedExam(p, progress) {
-  const f = fmtOf(p), c = ctx();
-  let files = paperFiles(p).sort(() => Math.random() - 0.5).slice(0, 3).map((x) => ({ id: x.rel, name: x.name }));
-  if (!files.length) {
-    progress("Getting past papers from the board's website…");
-    const r = await fetch("/api/pp/pick", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: c.code, m: p.m, n: 3 }) }), j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(j.error || "Couldn't get past papers.");
-    if (!j.papers?.length) throw new Error(j.available ? "The board's public past papers for this paper don't have public mark schemes right now. Try an AI exam." : "The board doesn't publish this paper's past papers publicly, so a mix can't be built. Try an AI exam.");
-    files = j.papers.map((x) => ({ id: x.id, name: x.name }));
-  }
-  const share = (i) => Math.round(((i + 1) * p.marks) / files.length) - Math.round((i * p.marks) / files.length);
-  let done = 0; progress(`Picking questions… 0 of ${files.length} papers`);
-  const parts = await Promise.all(files.map(async (file, i) => {
-    const want = share(i), mcq = f.mcq ? Math.round((f.mcq * want) / p.marks) : 0;
-    const d = await getJSON({ system: system(), schema: QUIZ_SCHEMA, files: [file.id], effort: "medium", prompt:
-      `Official format of "${p.p}": ${f.structure} ${p.marks} marks in ${fmtMin(p.min)}.
-From the real past paper provided ("${file.name}"), take real questions worth ${want} marks in total${mcq ? `, including ${mcq} of its multiple-choice questions` : ""}, spread across different topics.
-Copy each question exactly as printed (same wording, numbers, data and marks). Split structured questions into their parts, one item per part with its own marks, and keep the shared stem in the first part. Skip any part that cannot be answered without a diagram, graph or image you can't see in the text.
-markScheme: copy that part's marking points from the official mark scheme provided, word for word, with accept / reject notes. kind: "mcq" with its 4 options and correct letter as an index for multiple choice, otherwise "written".
-source: the paper and question number, e.g. "${file.name.replace(/\.pdf$/i, "")} Q3(b)".
-explanation: one line on the key idea. topic: the syllabus topic.` });
-    progress(`Picking questions… ${++done} of ${files.length} papers`);
-    return (d.questions || []).filter((q) => q.question && q.marks > 0 && (q.kind !== "mcq" || (q.options?.length === 4 && q.correct >= 0)));
-  }));
-  let qs = parts.flat();
-  if (f.mcq) qs = [...qs.filter((q) => q.kind === "mcq"), ...qs.filter((q) => q.kind !== "mcq")];
-  let got = qs.reduce((a, q) => a + q.marks, 0);
-  while (got > p.marks && qs.length) { const i = qs.findLastIndex((q) => q.marks <= got - p.marks) ; if (i < 0) break; got -= qs[i].marks; qs.splice(i, 1); }
-  if (!qs.length) throw new Error("No usable questions came back. Try again.");
-  qs.forEach((q, i) => (q.number = String(i + 1)));
-  return { qs, from: files.map((x) => x.name), note: got === p.marks ? "" : `It came to ${got} marks instead of ${p.marks} (some questions needed diagrams and were left out), so the score is out of ${got}.` };
+  const c = ctx(), t0 = Date.now();
+  progress("Getting past papers (about 10 to 30 seconds the first time)…");
+  const tick = setInterval(() => progress(`Getting past papers… ${Math.round((Date.now() - t0) / 1000)} s`), 1000);
+  let r, j;
+  try { r = await fetch("/api/mix", { method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(150000), body: JSON.stringify({ code: c.code, m: p.m, target: p.marks, papers: 8, mcq: fmtOf(p).mcq }) }); j = await r.json().catch(() => ({})); }
+  catch { throw new Error("Getting the past papers took too long. Press Start again to retry."); }
+  finally { clearInterval(tick); }
+  if (!r.ok) throw new Error((j.error || "Couldn't get past papers.") + " Press Start again to retry.");
+  if (!j.questions?.length) throw new Error(j.reason === "split" ? "These past papers are laid out in a way the app can't split into questions (for example multiple-choice papers). Try a real whole paper or an AI exam." : "No public past papers with mark schemes were found for this paper. Try an AI exam.");
+  const qs = j.questions.map((q, i) => ({ number: String(i + 1), kind: "written", question: q.text, raw: true, marks: q.marks, markScheme: "", topic: "", explanation: "", options: [], correct: -1,
+    source: q.label || `${q.name.replace(/\.pdf$/i, "")} Q${q.num}`, rel: q.rel, num: q.num, page: q.page, endPage: q.endPage || q.page }));
+  return { qs, from: j.papers, note: j.total === p.marks ? "" : `It came to ${j.total} marks instead of ${p.marks}, so the score is out of ${j.total}.` };
 }
 async function buildAIExam(p, progress) {
   const f = fmtOf(p), c = ctx();
@@ -616,13 +646,95 @@ $("mkGo").addEventListener("click", async () => {
     catch (e) { $("mkErr").textContent = e.message; busy($("mkGo"), false); mock = null; return; }
     busy($("mkGo"), false);
   }
-  mock.end = Date.now() + p.min * 60000;
+  if (mock.qs) return offerMockWay();
+  startMockClock();
+});
+function startMockClock() {
+  mock.start = Date.now(); mock.end = Date.now() + mock.p.min * 60000;
   $("mockSetup").style.display = "none"; renderMockRun();
   clearInterval(mockTick); mockTick = setInterval(tick, 1000); tick();
+}
+// The exam is ready: sit it here against the clock, or download it as a PDF and sit it on paper.
+function offerMockWay() {
+  const total = mock.qs.reduce((a, q) => a + q.marks, 0);
+  $("mockSetup").style.display = "none";
+  $("mockRun").innerHTML = mockLabel() + `<div class="box"><h3 style="margin-top:0">Your exam is ready</h3><p>${mock.qs.length} questions · ${total} marks · ${fmtMin(mock.p.min)}</p>
+    <div class="row"><button type="button" id="mkHere">Start the timer and do it here</button><button type="button" class="ghost" id="mkPdf">Download as PDF to do on paper</button><button type="button" class="ghost" id="mkBack">Back</button></div></div>`;
+  $("mkHere").addEventListener("click", startMockClock);
+  $("mkBack").addEventListener("click", () => { mock = null; $("mockRun").innerHTML = ""; $("mockSetup").style.display = ""; renderMockSetup(); });
+  $("mkPdf").addEventListener("click", () => {
+    const id = rid(), list = local.get("pendingMocks", []).filter((x) => Date.now() - x.d < 60 * DAY);
+    list.unshift({ id, d: Date.now(), k: ctx().key, label: ctx().label, p: mock.p, src: mock.src, from: mock.from, note: mock.note, qs: mock.qs.map(({ answer, pick, ...q }) => q) });
+    local.set("pendingMocks", list.slice(0, 12));
+    printExam(mock, id);
+    $("mockRun").innerHTML = mockLabel() + `<div class="box"><b>Your exam opened in a new tab.</b> Choose "Save as PDF" (or print it), then sit it in ${fmtMin(mock.p.min)} with no notes.
+      <p>When you finish, come back to <b>Mock exam</b>, press <b>Mark a paper I did on paper</b>, and upload photos or a PDF of your answers. It's marked strictly, like here.</p><button type="button" id="mkBack2">Done</button></div>`;
+    $("mkBack2").addEventListener("click", () => { mock = null; $("mockRun").innerHTML = ""; $("mockSetup").style.display = ""; renderMockSetup(); });
+  });
+}
+// A printable exam: Study mate AI's own look (not a board's), cover page, questions with marks and answer lines. No mark scheme.
+async function printExam(m, id) {
+  const w = window.open("", "_blank"); if (!w) { toast("Allow pop-ups for this page to download the exam."); return; }
+  w.document.write('<p style="font:16px sans-serif;padding:24px">Preparing your exam… this can take a few seconds.</p>');
+  const shots = [];
+  // KaTeX's styles go inline (fonts with full addresses) so maths prints properly without waiting for another file.
+  const katexCss = await fetch("/vendor/katex/katex.min.css").then((r) => r.text()).then((t) => t.replace(/url\((['"]?)fonts\//g, `url($1${location.origin}/vendor/katex/fonts/`)).catch(() => "");
+  for (const q of m.qs) shots.push(q.raw ? await questionShots(q).catch(() => null) : null);
+  const f = fmtOf(m.p), total = m.qs.reduce((a, q) => a + q.marks, 0), c = ctx();
+  const lines = (n) => Array.from({ length: Math.min(24, Math.max(2, n * 2)) }, () => '<div class="ln"></div>').join("");
+  const body = m.qs.map((q, i) => shots[i]?.length ? `<section class="q"><div class="keep"><div class="qh"><b>Question ${i + 1}</b><span class="src">${esc(q.source)}</span><span class="mk">[${q.marks} mark${q.marks > 1 ? "s" : ""}]</span></div>${shotsHTML(shots[i].slice(0, 1), "Question " + (i + 1))}</div>${shotsHTML(shots[i].slice(1), "Question " + (i + 1))}</section>` : `<section class="q"><div class="qh"><b>Question ${i + 1}</b>${q.source && q.source !== "AI exam" ? `<span class="src">${esc(q.source)}</span>` : ""}<span class="mk">[${q.marks} mark${q.marks > 1 ? "s" : ""}]</span></div>
+    ${q.raw ? `<div class="raw">${esc(q.question)}</div><p class="note">Diagrams, graphs and exact symbols: see the original question, page ${q.page}, at ${esc(location.origin + fileURL(q.rel, q.page))}</p>` : `<div class="md">${md(q.question)}</div>`}
+    ${q.kind === "mcq" ? `<ol type="A" class="opts">${q.options.map((o) => `<li>${mdInline(o)}</li>`).join("")}</ol><p>Answer: ______</p>` : lines(q.marks)}</section>`).join("");
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Practice exam: ${esc(c.label)}, ${esc(m.p.p)}</title><style>${katexCss}</style>
+<style>@page{size:A4;margin:10mm 9mm}body{font:12pt/1.5 "Segoe UI",Arial,sans-serif;color:#111;max-width:800px;margin:auto;padding:16px}@media print{body{max-width:none;padding:0}}
+.cover{border:2px solid #111;border-radius:12px;padding:28px;margin-bottom:24px;page-break-after:always}.cover h1{margin:0 0 4px;font-size:22pt}.cover .brand{font-size:10pt;letter-spacing:.08em;text-transform:uppercase;color:#555}
+.cover table{border-collapse:collapse;margin:16px 0}.cover td{padding:6px 14px 6px 0;font-size:12pt}.cover .who{margin-top:20px}.cover .who div{border-bottom:1px solid #111;height:28px;margin:6px 0 14px}
+.q{margin:0 0 18px;page-break-inside:auto}.qh{display:flex;gap:10px;align-items:baseline;border-bottom:1px solid #999;padding-bottom:4px;margin-bottom:8px}.qh .src{color:#555;font-size:10pt}.qh .mk{margin-left:auto;font-weight:600}
+.raw{white-space:pre-wrap}img.qshot{display:block;width:100%;height:auto;margin:0 0 6px;break-inside:avoid;page-break-inside:avoid}.keep{break-inside:avoid;page-break-inside:avoid}.qh{break-after:avoid;page-break-after:avoid}.note{font-size:9pt;color:#555;overflow-wrap:anywhere}.ln{border-bottom:1px dotted #888;height:26px}.opts li{margin:2px 0}
+table{border-collapse:collapse}td,th{border:1px solid #999;padding:4px 8px}.figure svg{max-width:420px}.foot{margin-top:24px;font-size:9pt;color:#555;text-align:center}
+@media print{.noprint{display:none}}</style></head><body>
+<div class="cover"><div class="brand">Study mate AI · practice exam</div><h1>${esc(c.label)}</h1><div style="font-size:14pt">${esc(m.p.p)}</div>
+<table><tr><td>Time</td><td><b>${fmtMin(m.p.min)}</b></td></tr><tr><td>Total marks</td><td><b>${total}</b></td></tr><tr><td>Calculator</td><td>${f.calc ? "Allowed" : "<b>Not allowed</b>"}</td></tr>${f.aids ? `<tr><td>Provided</td><td>${esc(f.aids)}</td></tr>` : ""}</table>
+<p><b>Instructions:</b> Answer all questions. Show your working. Write your answers in the spaces provided. The marks for each question are shown in brackets.</p>
+<p style="font-size:10pt;color:#555">${m.src === "ai" ? "New questions written by Study mate AI in the format of this paper." : "Questions taken from past papers, with their sources shown. © the exam board; for private practice only."} Mock code: ${id}</p>
+<div class="who">Name<div></div>Date<div></div></div><button class="noprint" onclick="print()">Print or save as PDF</button></div>
+${body}<div class="foot">End of practice exam · Study mate AI · not an official exam paper</div></body></html>`;
+  w.document.open(); w.document.write(html); w.document.close();
+  const ready = () => Promise.all([...w.document.images].map((i) => i.complete || new Promise((r) => (i.onload = i.onerror = r)))).then(() => w.document.fonts?.ready);
+  setTimeout(() => ready().then(() => w.print()), 300);
+}
+// Mark a mock done on paper: pick it, upload photos or a PDF of the answers.
+$("mkPendBtn").addEventListener("click", () => {
+  const list = local.get("pendingMocks", []).filter((x) => x.k === ctx().key);
+  $("mkPend").innerHTML = list.length ? `<div class="files" style="margin-top:8px">${list.map((x) => `<div class="file"><div><b>${esc(x.p.p)}</b><div class="muted">${x.src === "ai" ? "AI exam" : "Past-paper mix"} · ${new Date(x.d).toLocaleString()} · code ${esc(x.id)}</div></div>
+    <div class="row"><button type="button" class="small" data-up="${esc(x.id)}">Upload my answers</button><button type="button" class="ghost small" data-rp="${esc(x.id)}">Download again</button><button type="button" class="ghost small" data-del="${esc(x.id)}">Remove</button></div></div>`).join("")}</div>
+    <input type="file" id="mkAnsFile" accept="image/png,image/jpeg,image/webp,application/pdf" multiple hidden>`
+    : '<p class="muted">No downloaded exams for this subject yet. Build an AI exam or a past-paper mix and choose "Download as PDF".</p>';
+});
+let pendPick = null;
+$("mkPend").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  const list = local.get("pendingMocks", []), x = list.find((y) => y.id === (b.dataset.up || b.dataset.rp || b.dataset.del)); if (!x) return;
+  if (b.dataset.del) { local.set("pendingMocks", list.filter((y) => y !== x)); $("mkPendBtn").click(); return; }
+  if (b.dataset.rp) { printExam({ ...x }, x.id); return; }
+  pendPick = x; $("mkAnsFile").value = ""; $("mkAnsFile").click();
+});
+$("mkPend").addEventListener("change", async (e) => {
+  if (e.target.id !== "mkAnsFile" || !pendPick) return;
+  const imgs = [], texts = []; $("mkErr").textContent = "";
+  for (const file of e.target.files) {
+    if (/^image\//.test(file.type)) imgs.push(...await readImages([file]));
+    else { const d = await fileForAI(file); if (d.imgs?.length) imgs.push(...d.imgs); if (d.text) texts.push(d.text); }
+  }
+  if (!imgs.length && !texts.length) { $("mkErr").textContent = "Couldn't read those files."; return; }
+  const x = pendPick; pendPick = null;
+  mock = { p: x.p, src: x.src, qs: x.qs, from: x.from, note: x.note, imgs: imgs.slice(0, 15), start: Date.now(), paper: true, paperText: texts.join("\n\n").slice(0, 60000), pendId: x.id };
+  $("mockSetup").style.display = "none"; $("mockRun").innerHTML = mockLabel();
+  finishMock();
 });
 function mockLabel() {
   if (mock.src === "ai") return `<div class="box"><b>AI exam</b>: brand-new questions written by AI in the official format of ${esc(mock.p.p)}. Its mark scheme is AI-written too, so marking follows that scheme, not an official one.${mock.note ? " " + esc(mock.note) : ""}</div>`;
-  if (mock.src === "mixed") return `<div class="box"><b>Mix of questions from past papers</b>: ${esc((mock.from || []).join(", "))}. Each question shows where it came from and is marked against that paper's official mark scheme.${mock.note ? " " + esc(mock.note) : ""}</div>`;
+  if (mock.src === "mixed") return `<div class="box"><b>Mix of questions from ${(mock.from || []).length} past paper${(mock.from || []).length === 1 ? "" : "s"}</b>. Each question shows where it came from and is marked against that paper's official mark scheme.${mock.note ? " " + esc(mock.note) : ""}</div>`;
   return `<div class="box"><b>Real past paper</b>. ${mock.ms ? `Marked against its official mark scheme (${esc(mock.ms.split("/").pop())}).` : "No official mark scheme for it is in your Library, so marking follows the board's usual standards. Get the mark scheme in Library for exact marking."}</div>`;
 }
 function renderMockRun() {
@@ -636,8 +748,13 @@ function renderMockRun() {
     $("mkPhoto").addEventListener("click", () => $("mkFile").click());
     $("mkFile").addEventListener("change", async (e) => { mock.imgs.push(...await readImages(e.target.files)); e.target.value = ""; thumbs($("mkThumbs"), mock.imgs); });
   } else {
-    box.innerHTML = timerHTML() + mockLabel() + mock.qs.map((q, i) => `<div class="q"><h4>Question ${esc(q.number || String(i + 1))} · ${q.marks} mark${q.marks > 1 ? "s" : ""}${q.source && q.source !== "AI exam" ? " · " + esc(q.source) : ""}</h4><div class="md">${md(q.question)}</div>
+    box.innerHTML = timerHTML() + mockLabel() + mock.qs.map((q, i) => `<div class="q"><h4>Question ${esc(q.number || String(i + 1))} · ${q.marks} mark${q.marks > 1 ? "s" : ""}${q.source && q.source !== "AI exam" ? " · " + esc(q.source) : ""}</h4>${q.raw ? `<div class="qshots" data-shot="${i}"><div class="rawq">${esc(q.question)}</div><p class="muted">Loading the original question…</p></div>` : `<div class="md">${md(q.question)}</div>`}
       ${q.kind === "mcq" ? q.options.map((o, j) => `<button type="button" class="opt mkopt" data-i="${i}" data-j="${j}">${String.fromCharCode(65 + j)}. ${mdInline(o)}</button>`).join("") : `<textarea class="mkw" data-i="${i}" placeholder="Your answer"></textarea>`}</div>`).join("");
+    box.querySelectorAll("[data-shot]").forEach(async (el) => {
+      const q = mock.qs[+el.dataset.shot];
+      try { el.innerHTML = shotsHTML(await questionShots(q), "Question " + (+el.dataset.shot + 1)); }
+      catch { el.querySelector(".muted").innerHTML = `Couldn't load the picture of this question. <a href="${fileURL(q.rel, q.page)}" target="_blank" rel="noopener">Open the original (page ${q.page})</a>`; }
+    });
     box.querySelectorAll(".mkopt").forEach((b) => b.addEventListener("click", () => { const q = mock.qs[+b.dataset.i]; q.pick = +b.dataset.j;
       box.querySelectorAll(`.mkopt[data-i="${b.dataset.i}"]`).forEach((x) => x.classList.toggle("sel", x === b)); }));
   }
@@ -657,17 +774,26 @@ total = marks awarded; max = ${p.marks}. Grade: estimate the grade this score wo
 summary: 2-3 sentences on strengths and what to fix. tips: up to 4 examiner tips, using the examiner report excerpts when given.`;
   } else {
     box.querySelectorAll(".mkw").forEach((t) => { mock.qs[+t.dataset.i].answer = t.value; });
+    if (mock.paper) { images = mock.imgs; mock.qs.forEach((q) => (q.answer = "(written on paper: see the photos" + (mock.paperText ? " and the answer text below" : "") + ")")); }
     prompt = `The student sat a mock of "${p.p}" (${p.marks} marks) in ${used} minutes${mock.timeUp ? " (time ran out)" : ""}. Mark each question strictly against its mark scheme.\n\n` +
-      mock.qs.map((q, i) => `Question ${q.number || i + 1} (${q.marks} marks, topic: ${q.topic})\n${q.question}\n${q.kind === "mcq" ? `Options: ${q.options.map((o, j) => String.fromCharCode(65 + j) + ". " + o).join(" | ")}\nCorrect: ${String.fromCharCode(65 + q.correct)}\nStudent chose: ${q.pick != null ? String.fromCharCode(65 + q.pick) : "(no answer)"}` : `Mark scheme:\n${q.markScheme}\nStudent answer:\n${q.answer || "(no answer)"}`}`).join("\n\n") +
+      mock.qs.map((q, i) => `Question ${q.number || i + 1} (${q.marks} marks, topic: ${q.topic})\n${q.question}\n${q.kind === "mcq" ? `Options: ${q.options.map((o, j) => String.fromCharCode(65 + j) + ". " + o).join(" | ")}\nCorrect: ${String.fromCharCode(65 + q.correct)}\nStudent chose: ${q.pick != null ? String.fromCharCode(65 + q.pick) : "(no answer)"}` : `${q.raw ? `Source: ${q.source}. Mark scheme: the official mark scheme extract for paper ${q.rel.split("/").pop()} question ${q.num} (provided).` : `Mark scheme:\n${q.markScheme}`}\nStudent answer:\n${q.answer || "(no answer)"}`}`).join("\n\n") +
+      (mock.paper ? `\n\nThe student sat this on paper. Their answers are in the attached photos${mock.paperText ? " and in this text from their answer PDF:\n" + mock.paperText : ""}. Match each answer to its question number (questions are numbered 1, 2, 3… as printed).` : "") +
       `\n\nOne entry per question, using the question numbers exactly as given above. total = marks awarded; max = ${mock.qs.reduce((a, q) => a + q.marks, 0)}. Grade: estimate the grade, using grade thresholds from the excerpts if given (say so in gradeNote), otherwise a rough estimate that you label approximate. summary: 2-3 sentences. tips: up to 4 examiner tips, using examiner report excerpts when given.`;
   }
   box.querySelector("#mkTimer")?.remove();
   box.insertAdjacentHTML("afterbegin", '<div class="box" id="mkMarking"><span class="spin"></span>Marking your paper like an examiner… this can take a minute.</div>');
   try {
-    const r = await getJSON({ system: system(EXAMINER), schema: MOCK_RESULT, effort: "high", fromFile, images,
+    let msq;
+    if (mock.qs?.some((q) => q.raw)) {   // mix of real questions: make sure their official mark schemes have loaded
+      const raw = mock.qs.filter((q) => q.raw);
+      await fetch("/api/mix/ms", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rels: [...new Set(raw.map((q) => q.rel))] }) }).catch(() => {});
+      msq = raw.map((q) => ({ rel: q.rel, num: q.num }));
+    }
+    const r = await getJSON({ system: system(EXAMINER), schema: MOCK_RESULT, effort: "high", fromFile, images, msq,
       library: libReq(`${p.p} grade thresholds boundaries examiner report common errors`, ["Grade thresholds", "Examiner report"], { k: 6 }), prompt });
     const pct = r.max ? Math.round((r.total / r.max) * 100) : 0;
     for (const q of r.questions) { record(q.topic, q.awarded, q.max, "mock"); if (q.awarded < q.max && mock.qs) { const src = mock.qs.find((x, i) => String(x.number || i + 1) === String(q.number)); if (src) { addCard(src.question, src.markScheme + "\n\n" + src.explanation, "missed"); addMistake({ ...src, answer: src.kind === "mcq" ? src.options[src.pick] : src.answer, why: q.feedback }); } } }
+    if (mock.pendId) local.set("pendingMocks", local.get("pendingMocks", []).filter((y) => y.id !== mock.pendId));
     saved.progress.push({ k: ctx().key, t: "MOCK: " + p.p, s: r.total, m: r.max, src: "mockpaper", d: Date.now(), g: r.grade }); persist("progress");
     box.innerHTML = mockLabel() + `<div class="box"><div class="score">${r.total} / ${r.max}</div><p><b>${pct}%</b> · estimated grade <b>${esc(r.grade)}</b> · time used ${used} of ${p.min} min</p>
       <p class="muted">${esc(r.gradeNote)}</p><div class="md">${md(r.summary)}</div>

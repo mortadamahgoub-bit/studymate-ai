@@ -81,7 +81,7 @@ export class Library {
       if (c) this.files[rel] = { ...c, meta: describe(rel) }; else todo.push([p, rel, st]);
     }
     if (todo.length < all.length) this.build();
-    for (const rel of Object.keys(this.files)) if (!seen.has(rel)) delete this.files[rel];
+    for (const rel of Object.keys(this.files)) if (!seen.has(rel) && !this.files[rel].url) delete this.files[rel];
     this.status = { scanning: true, done: 0, total: todo.length, current: "", errors: [] };
     for (const [p, rel, st] of todo) {
       this.status.current = rel;
@@ -105,6 +105,12 @@ export class Library {
     this.build();
     if (this.again) this.scan();
   }
+  // Online papers: read from the board's website and kept in memory only (no file on disk). url is the official PDF.
+  addVirtual(rel, pages, url) {
+    this.files[rel] = { mtime: Date.now(), size: 0, meta: describe(rel), pages, url };
+    clearTimeout(this.vt); this.vt = setTimeout(() => this.build(), 200);
+  }
+  dropVirtual(rel) { if (this.files[rel]?.url) { delete this.files[rel]; clearTimeout(this.vt); this.vt = setTimeout(() => this.build(), 200); } }
   // Inverted index: term -> [chunk index, count, chunk index, count, ...]
   build() {
     this.chunks = []; const post = new Map(); let total = 0;
@@ -123,7 +129,7 @@ export class Library {
     this.post = post; this.avg = total / (this.chunks.length || 1);
   }
   list() {
-    return Object.entries(this.files).map(([rel, f]) => ({ rel, name: path.basename(rel), pages: f.pages.length, chars: f.pages.reduce((a, p) => a + p.length, 0), error: f.error, ...f.meta }));
+    return Object.entries(this.files).map(([rel, f]) => ({ rel, name: path.basename(rel), online: !!f.url, pages: f.pages.length, chars: f.pages.reduce((a, p) => a + p.length, 0), error: f.error, ...f.meta }));
   }
   // BM25 search. Files for the chosen subject are preferred; other files only fill in when there's nothing better.
   search(query, { code, subject, types, k = 8 } = {}) {

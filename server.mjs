@@ -10,7 +10,7 @@ import { Library, matches } from "./library.mjs";
 import * as X from "./extras.mjs";
 import { createAccounts } from "./accounts.mjs";
 import { openStore } from "./store.mjs";
-import { pickPapers, ppContext } from "./pastpapers.mjs";
+import { pickPapers, ppContext, listOfficial, loadOfficial, loadStatus, buildMix, marksReady } from "./pastpapers.mjs";
 import { Downloader, CATALOG } from "./downloader.mjs";
 import * as OR from "./openrouter.mjs";
 
@@ -85,7 +85,22 @@ function libraryContext(lib) {
   return { text, sources: hits.map((h) => ({ rel: h.rel, name: h.name, page: h.page, type: h.type })) };
 }
 // A whole paper (plus its mark scheme, if present) for "quiz me from this paper".
-function papersContext(rels) {
+// The part of a mark scheme for one question: the page where that question number starts, and the next one.
+function msPart(msRel, num) {
+  const pages = library.files[msRel]?.pages || [], re = new RegExp(`(^|\\n)\\s*(Question\\s*)?${num}\\s*(\\(|[a-z]\\b|\\s|$)`, "i");
+  let i = pages.findIndex((t, k) => k > 0 && re.test(t)); if (i < 0) i = pages.findIndex((t) => re.test(t));
+  if (i < 0) return library.text(msRel, 12000);
+  return pages.slice(i, i + 2).map((t, k) => `[Page ${i + k + 1}]\n${t}`).join("\n").slice(0, 9000);
+}
+function papersContext(rels, msOnly, msq) {
+  if (Array.isArray(msq) && msq.length) {   // marking a mix: the official mark scheme part for each question
+    return "\n\nOfficial mark scheme extracts for the questions being marked:\n" + msq.slice(0, 40).map((q) => { const ms = library.files[q.rel] && library.markSchemeFor(q.rel);
+      return ms ? `<mark_scheme paper="${path.basename(q.rel)}" question="${String(q.num).replace(/[^0-9a-z()]/gi, "")}" file="${path.basename(ms)}">${msPart(ms, String(q.num).replace(/\D/g, ""))}</mark_scheme>` : `<mark_scheme paper="${path.basename(q.rel)}" question="${q.num}">(not available)</mark_scheme>`; }).join("\n");
+  }
+  if (msOnly) {   // marking a mix: only the official mark schemes are needed
+    const ms = [...new Set((rels || []).filter((r) => library.files[r]).map((r) => library.markSchemeFor(r)).filter(Boolean))].slice(0, 10);
+    return ms.length ? "\n\nOfficial mark schemes for the questions being marked:\n" + ms.map((m) => `<mark_scheme name="${path.basename(m)}">${library.text(m, Math.floor(120000 / ms.length))}</mark_scheme>`).join("\n") : "";
+  }
   const remote = (rels || []).filter((r) => String(r).startsWith("pp:")).slice(0, 6);
   if (remote.length) return "\n\nReal past papers from the board's public website, with their official mark schemes. Build questions from these.\n" + ppContext(remote, Math.floor(90000 / remote.length));
   const list = (rels || []).filter((r) => library.files[r]).slice(0, 6);
@@ -162,14 +177,14 @@ async function chat(req, res) {
 async function json(req, res) {
   const b = await readBody(req);
   if (route(b.model) === "openrouter") {
-    const extra = libraryContext(b.library).text + paperContext(b.fromFile) + papersContext(b.files);
+    const extra = libraryContext(b.library).text + paperContext(b.fromFile) + papersContext(b.files, b.msOnly, b.msq);
     try { return send(res, 200, { data: await OR.getJSON(orKey(), { model: b.model, system: String(b.system || "") + extra, messages: b.messages || [], schema: b.schema }) }); }
     catch (e) { return send(res, 502, { error: OR.orErrText(e) }); }
   }
   if (!client) return send(res, 400, { error: "No API key yet. Open Settings to add one." });
   const model = pick(b.model, MODELS, MODELS[0]);
   const effort = pick(b.effort, EFFORTS, "medium");
-  const extra = libraryContext(b.library).text + paperContext(b.fromFile) + papersContext(b.files);
+  const extra = libraryContext(b.library).text + paperContext(b.fromFile) + papersContext(b.files, b.msOnly, b.msq);
   const p = params({ model, effort, system: String(b.system || "") + extra, messages: b.messages, maxTokens: 32000,
     format: { type: "json_schema", schema: b.schema } });
   try {
@@ -227,6 +242,32 @@ const server = http.createServer(async (req, res) => {
     if (!X.isLocal(req) && /^\/api\/(key|lan|update)/.test(url.pathname)) return send(res, 403, { error: "This setting can only be changed on the computer running the app." });
     if (/^\/api\/(profiles|invite)/.test(url.pathname) && !isAdmin(req, me)) return send(res, 403, { error: "Only the owner of the app can do this." });
     if (url.pathname === "/api/profiles" && req.method === "GET") return send(res, 200, ACC.list());
+    if (url.pathname === "/api/pp/list" && req.method === "GET") {
+      try { return send(res, 200, { papers: await listOfficial(String(url.searchParams.get("code") || ""), library), status: loadStatus(String(url.searchParams.get("code") || "")) }); }
+      catch (e) { return send(res, 502, { error: "Couldn't reach the board's website: " + e.message }); }
+    }
+    if (url.pathname === "/api/pp/load" && req.method === "POST") {
+      const b = await readBody(req); const code = String(b.code || "");
+      return send(res, 200, loadOfficial(code, library, { names: Array.isArray(b.names) ? b.names.slice(0, 12).map(String) : null, n: 6 }));
+    }
+    if (url.pathname === "/api/pp/status" && req.method === "GET") return send(res, 200, loadStatus(String(url.searchParams.get("code") || "")));
+    if (url.pathname === "/api/mix" && req.method === "POST") {
+      const b = await readBody(req);
+      try { return send(res, 200, await buildMix(library, String(b.code || ""), String(b.m || "^$"), Math.max(1, Math.min(200, +b.target || 60)), Math.max(1, Math.min(10, +b.papers || 8)), Math.max(0, Math.min(40, +b.mcq || 0)))); }
+      catch (e) { return send(res, 502, { error: "Couldn't get past papers: " + e.message }); }
+    }
+    if (url.pathname === "/api/pp/pdf" && req.method === "GET") {   // the original paper, so the browser can show questions exactly as printed
+      const rel = String(url.searchParams.get("rel") || ""), f = library.files[rel];
+      if (!f) return send(res, 404, { error: "Not found" });
+      if (f.url) {
+        try { const r = await fetch(f.url, { headers: { "User-Agent": "Mozilla/5.0 StudyMateAI" }, redirect: "manual", signal: AbortSignal.timeout(60000) }); if (r.status !== 200) throw new Error(String(r.status));
+          res.writeHead(200, { "Content-Type": "application/pdf", "Cache-Control": "private, max-age=3600" }); return res.end(Buffer.from(await r.arrayBuffer())); }
+        catch (e) { return send(res, 502, { error: "Couldn't get the paper: " + e.message }); }
+      }
+      const p = path.normalize(path.join(LIB_DIR, rel)); if (!p.startsWith(LIB_DIR + path.sep) || !fs.existsSync(p)) return send(res, 404, { error: "Not found" });
+      res.writeHead(200, { "Content-Type": "application/pdf" }); return fs.createReadStream(p).pipe(res);
+    }
+    if (url.pathname === "/api/mix/ms" && req.method === "POST") { const b = await readBody(req); return send(res, 200, { papers: await marksReady(library, (b.rels || []).slice(0, 20).map(String)) }); }
     if (url.pathname === "/api/pp/pick" && req.method === "POST") {
       const b = await readBody(req);
       try { return send(res, 200, await pickPapers(String(b.code || ""), String(b.m || "^$"), Math.min(4, +b.n || 3))); }
@@ -301,6 +342,8 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "POST" && url.pathname === "/api/library/rescan") { library.scan(); return send(res, 200, { ok: true }); }
     if (req.method === "GET" && url.pathname === "/api/library/search") return send(res, 200, { hits: library.search(url.searchParams.get("q") || "", { code: url.searchParams.get("code"), subject: url.searchParams.get("subject"), types: (url.searchParams.get("types") || "").split(",").map(t => t.trim()).filter(Boolean), k: Math.min(50, Number(url.searchParams.get("k")) || 12) }) });
     if (req.method === "GET" && url.pathname.startsWith("/file/")) {
+      const v = library.files[decodeURIComponent(url.pathname.slice(6))];
+      if (v?.url) { res.writeHead(302, { Location: v.url }); return res.end(); }   // online papers open on the board's own website
       const f = path.normalize(path.join(LIB_DIR, decodeURIComponent(url.pathname.slice(6))));
       if (!f.startsWith(LIB_DIR + path.sep) || !fs.existsSync(f)) return send(res, 404, { error: "Not found" });
       res.writeHead(200, { "Content-Type": f.toLowerCase().endsWith(".pdf") ? "application/pdf" : "text/plain; charset=utf-8" });
@@ -313,7 +356,7 @@ const server = http.createServer(async (req, res) => {
     if (!file.startsWith(path.join(here, "public"))) return send(res, 403, { error: "Forbidden" });
     fs.readFile(file, (err, data) => {
       if (err) return send(res, 404, { error: "Not found" });
-      res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream" });
+      res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream", "Cache-Control": "no-cache" }); // always check for a newer version after an update
       res.end(data);
     });
   } catch (e) { console.error("  Error:", e?.message || e); if (!res.headersSent) send(res, 500, { error: errText(e) }); else res.end(); }

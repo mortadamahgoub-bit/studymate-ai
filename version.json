@@ -1,6 +1,6 @@
 {
-  "version": "3.3.0",
-  "notes": "Mock exam: Mix of questions from past papers, fetched from the boards' websites when your Library has none (works online). Online hides the Library features.",
+  "version": "3.4.0",
+  "notes": "Exam as PDF or on screen with timer; past-paper questions shown exactly as printed; fast mix from many papers; upload photos of a paper exam to be marked",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -25,7 +25,7 @@
     },
     {
       "path": "library.mjs",
-      "sha256": "7738ba97ffdb9667dd0209b9d22b3e295984962d7721495567042163c5c22651"
+      "sha256": "4187c3cd085553cd0050542c47a474fd0b248fe8800a2d80137f27af15dad0ce"
     },
     {
       "path": "openrouter.mjs",
@@ -37,15 +37,15 @@
     },
     {
       "path": "pastpapers.mjs",
-      "sha256": "ca2589a88d251c9647beb5322fc643f88d361acdeaa8fda89295a554af3f2b66"
+      "sha256": "3170b40d485fd6bb982f85f33aa436b40ade8539b31404a20abc26fa12aa30bb"
     },
     {
       "path": "public/app.js",
-      "sha256": "c613cba050fceab6491703025b40b2fd5ef0432cd1435bdff3c0184679743ce3"
+      "sha256": "10ad937514602b95a2e25da98b7b001ad0652848c22b02c0785a9779d86a418b"
     },
     {
       "path": "public/index.html",
-      "sha256": "b1c873ec7dbf6e6949ae76452bb6db1c91b1ac895ddf73d4097af97bd6acfe4b"
+      "sha256": "c964ced0b9f744717660ba0c41070c11cb3094617d07afee5d0ba85cfba28ff7"
     },
     {
       "path": "public/papers.js",
@@ -144,12 +144,76 @@
       "sha256": "dc84b296ec3e884de093158f760fd9d45b6c7abe58b5381557f4e138f46a58ae"
     },
     {
+      "path": "public/vendor/standard_fonts/FoxitDingbats.pfb",
+      "sha256": "845c752392b6c914fb989c75a08b7792b88f542d2499042ef2889f8c814a16ed"
+    },
+    {
+      "path": "public/vendor/standard_fonts/FoxitFixed.pfb",
+      "sha256": "b6c8fe53f134b8b6d4578cd2d544df4cee9624c4efa8d51a560fb40ea296101b"
+    },
+    {
+      "path": "public/vendor/standard_fonts/FoxitFixedBold.pfb",
+      "sha256": "f1b7159702973f54fc86254ea38bcf3712b2a736eb3a0995751e9f4bb45ad603"
+    },
+    {
+      "path": "public/vendor/standard_fonts/FoxitFixedBoldItalic.pfb",
+      "sha256": "8a000945843bd31add06aee63bf9fd41b7578b4f3242a4b7cd46349ad9d24d4d"
+    },
+    {
+      "path": "public/vendor/standard_fonts/FoxitFixedItalic.pfb",
+      "sha256": "5007faf8320fa1fcc08b8894b356ad976f60b992ba29ee5272578bbdebaf3876"
+    },
+    {
+      "path": "public/vendor/standard_fonts/FoxitSerif.pfb",
+      "sha256": "4f57d2b9d884af8f907bf22df6019b52d86cbf6214fdbd02b1ae05472a543f35"
+    },
+    {
+      "path": "public/vendor/standard_fonts/FoxitSerifBold.pfb",
+      "sha256": "0bdf4b04e964139818d51eda03d566ba999fc3ba2421b1c6c51f9dc969022e80"
+    },
+    {
+      "path": "public/vendor/standard_fonts/FoxitSerifBoldItalic.pfb",
+      "sha256": "a406cac82583bf98175cb62c87ed5e95c45fbb34eece63a10b0a13e793cb2e10"
+    },
+    {
+      "path": "public/vendor/standard_fonts/FoxitSerifItalic.pfb",
+      "sha256": "610ae0687198045c4db5d1a6650fd5e92536631706382eb8b72e38df578d0ae9"
+    },
+    {
+      "path": "public/vendor/standard_fonts/FoxitSymbol.pfb",
+      "sha256": "47967d055530e7357088a08403115425643ec2cdfd6201ba8af0fbd7116c1539"
+    },
+    {
+      "path": "public/vendor/standard_fonts/LICENSE_FOXIT",
+      "sha256": "b578cdd2345840ada550bd12519533812320d5f1d21cf4c1c7e1b1b0a31c98b7"
+    },
+    {
+      "path": "public/vendor/standard_fonts/LICENSE_LIBERATION",
+      "sha256": "93fed46019c38bbe566b479d22148e2e8a1e85ada614accb0211c37b2c61c19b"
+    },
+    {
+      "path": "public/vendor/standard_fonts/LiberationSans-Bold.ttf",
+      "sha256": "361c61b82d575c5c35fd9157fda8b0194bcfcd0d88ea8521a4fb5dd53d33dddc"
+    },
+    {
+      "path": "public/vendor/standard_fonts/LiberationSans-BoldItalic.ttf",
+      "sha256": "a224075ac17495ad0a3af3bc0a419ac0704a8b3fd1095456201fb9b095fc281d"
+    },
+    {
+      "path": "public/vendor/standard_fonts/LiberationSans-Italic.ttf",
+      "sha256": "832b4406dbef23628800d3aaad21048534ac84d7e3ad955be83b8172ed8ef512"
+    },
+    {
+      "path": "public/vendor/standard_fonts/LiberationSans-Regular.ttf",
+      "sha256": "f8ace1f892b2bd9dc1792ba7f097fa7588f84fed48321480e04de5390828221f"
+    },
+    {
       "path": "render.yaml",
       "sha256": "e3078a33d4c951e258127ade688c59072458fa7c60087b7cb8f9d345efb4d483"
     },
     {
       "path": "server.mjs",
-      "sha256": "616a587f5170cd3558ad16fa3142c37f01e502acd8d95b645eec40034bd34d51"
+      "sha256": "10afb9ef102cb56b1102d3e19fe89e3f48fbd5dcc4b9b8c6100bae0dbcb41253"
     },
     {
       "path": "store.mjs",
