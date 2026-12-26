@@ -26,6 +26,7 @@ const DATA = {
    ["Economics A","9EC0"],["Business","9BS0"],["Psychology","9PS0"],["Geography","9GE0"],["History","9HI0"],["English Language","9EN0"],["English Literature","9ET0"]]}
  }}
 };
+const DATA_ALL = JSON.parse(JSON.stringify(DATA));   // the full list, for the owner's plan editor (DATA itself may be narrowed to a student's plan)
 
 const $ = (id) => document.getElementById(id);
 // Each student profile has its own saved chats, plans and choices. "main" is the original one, so older data still loads.
@@ -258,7 +259,7 @@ $("tabSel").innerHTML = TABS.map(([k, n]) => `<option value="${k}">${n}</option>
 $("tabSel").addEventListener("change", () => show($("tabSel").value));
 const onShow = {};
 function show(k) {
-  if (!TABS.some((t) => t[0] === k)) k = "home";
+  if (!TABS.some((t) => t[0] === k) || document.querySelector(`#tabs [data-k="${k}"]`)?.hidden) k = "home";
   document.querySelectorAll("#tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.k === k));
   document.querySelectorAll(".pane").forEach((p) => p.classList.toggle("on", p.id === "p-" + k));
   $("tabSel").value = k; local.set("tab", k); onShow[k]?.();
@@ -1844,7 +1845,7 @@ $("pgReport").addEventListener("click", () => {
 // ================= Accounts and sign-in =================
 let profiles = [{ id: PROFILE, name: "Me" }], me = null;
 const post = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) }).then(async (r) => ({ ok: r.ok, ...(await r.json().catch(() => ({}))) }));
-let authMode = "login", authInfo = null;
+let authMode = "login", authInfo = null, authPlan = "";
 const fieldEl = { name: "aName", user: "aUser", code: "aCode", password: "aPass", invite: "aInv" };
 function clearErrs() { document.querySelectorAll("#authForm .ferr").forEach((e) => (e.textContent = "")); document.querySelectorAll("#authForm input").forEach((i) => i.classList.remove("bad")); $("authErr").textContent = ""; }
 function showErr(r) {
@@ -1875,7 +1876,9 @@ function showAuth(info) {
   const un = authInfo.unclaimed || [];
   $("aClaim").innerHTML = un.map((p) => `<option value="${esc(p.id)}">Yes, keep ${esc(p.name)}'s progress</option>`).join("") + '<option value="">No, start fresh</option>';
   const inv = new URLSearchParams(location.search).get("invite");      // invite links fill in the code
+  const pt = new URLSearchParams(location.search).get("plan"); if (pt) authPlan = pt.slice(0, 2000);
   if (inv) { $("aInv").value = inv.slice(0, 40); history.replaceState(null, "", location.pathname); }
+  $("aPlanNote").hidden = !authPlan; if (authPlan) { try { const pl = JSON.parse(atob(authPlan.split(".")[0].replace(/-/g, "+").replace(/_/g, "/"))); $("aPlanNote").textContent = "Your invite sets you up for " + planLabel(pl) + "."; } catch { $("aPlanNote").hidden = true; } }
   setAuthMode(inv ? "signup" : authInfo.hasAccounts ? "login" : "signup");
 }
 $("authSwitch").addEventListener("click", () => setAuthMode(authMode === "login" ? "signup" : "login"));
@@ -1899,7 +1902,7 @@ $("authForm").addEventListener("submit", async (e) => {
   if (!body.user.trim()) return showErr({ error: "Type your username.", field: "user" });
   if (!body.password) return showErr({ error: authMode === "login" ? "Type your password." : "Choose a password.", field: "password" });
   if (authMode !== "login" && body.password.length < 8) return showErr({ error: "Use at least 8 characters.", field: "password" });
-  if (authMode === "signup") Object.assign(body, { name: $("aName").value, invite: $("aInv").value, claim: $("aClaimL").hidden ? "" : $("aClaim").value });
+  if (authMode === "signup") Object.assign(body, { name: $("aName").value, invite: $("aInv").value, claim: $("aClaimL").hidden ? "" : $("aClaim").value, planToken: authPlan });
   if (authMode === "recover") body.code = $("aCode").value;
   busy($("authGo"), true, authMode === "signup" ? "Creating…" : authMode === "recover" ? "Resetting…" : "Signing in…");
   const r = await post("/api/account/" + authMode, body).catch(() => ({ error: "Couldn't reach the app. Check your internet, or that START.bat is running." }));
@@ -2652,7 +2655,7 @@ async function renderUsers() {
 function drawUsers() {
   const q = $("usQ").value.trim().toLowerCase(), list = usersData.users.filter((u) => !q || (u.name + " " + u.user).toLowerCase().includes(q)).sort((a, b) => (b.seen || 0) - (a.seen || 0));
   $("usList").innerHTML = list.length ? `<table class="sctable ustable"><tr><th>Student</th><th>Joined</th><th>Last active</th><th>AI today</th><th></th></tr>${list.map((u) => `<tr class="${u.paused ? "paused" : ""}">
-    <td><b>${esc(u.name)}</b>${u.owner ? ' <span class="pill gold">You</span>' : ""}${u.paused ? ' <span class="pill">Paused</span>' : ""}<div class="muted">@${esc(u.user)}</div></td><td>${dstr(u.joined)}</td><td>${ago(u.seen)}</td>
+    <td><b>${esc(u.name)}</b>${u.owner ? ' <span class="pill gold">You</span>' : ""}${u.paused ? ' <span class="pill">Paused</span>' : ""}<div class="muted">@${esc(u.user)}${u.plan ? " · " + esc(planLabel(u.plan)) : ""}</div></td><td>${dstr(u.joined)}</td><td>${ago(u.seen)}</td>
     <td>${u.used} of ${u.limit}${u.own != null ? ' <span class="muted">(own)</span>' : ""}</td><td><button type="button" class="ghost small" data-us="${esc(u.id)}">Open</button></td></tr>`).join("")}</table>` : '<p class="muted">No students match.</p>';
 }
 async function openUser(id) {
@@ -2669,6 +2672,7 @@ async function openUser(id) {
       <div><h4>Weakest topics</h4>${u.weak.length ? u.weak.map((t) => `<div class="trow"><span>${esc(t.t)} <span class="muted small">${esc(kl(t.k))}</span></span><b>${t.pct}%</b></div>`).join("") : '<p class="muted">Not enough answers yet.</p>'}</div></div>
     <h4>Mocks and checked papers</h4>${u.mocks.length ? `<table class="sctable"><tr><th>Paper</th><th>Date</th><th>Score</th><th>Estimated grade</th></tr>${u.mocks.map((m) => `<tr><td>${esc(kl(m.k))}: ${esc(m.t)}</td><td>${dstr(m.d)}</td><td>${m.s}/${m.m} (${Math.round((m.s / Math.max(1, m.m)) * 100)}%)</td><td>${esc(m.g || "–")}</td></tr>`).join("")}</table>` : '<p class="muted">None yet.</p>'}
     <h4>Manage</h4>
+    <div><b>Study plan:</b> ${esc(planLabel(u.plan))}</div><div id="usPlan" style="margin:6px 0 12px"></div>
     <div class="row"><label style="width:200px">Daily AI limit<input type="number" min="0" max="2000" id="usLim" value="${u.own ?? ""}" placeholder="Default (${usersData.def})"></label><button type="button" class="small" data-act="limit">Save limit</button></div>
     <div class="row" style="margin-top:10px"><label style="width:200px">New password<input type="password" id="usPw" autocomplete="new-password" placeholder="At least 8 characters"></label><button type="button" class="ghost small" data-act="password">Reset password</button></div>
     ${u.id === usersData.me ? '<p class="muted">This is your own account, so it can\'t be paused, signed out or deleted from here.</p>' : `<div class="row" style="margin-top:10px">
@@ -2677,6 +2681,8 @@ async function openUser(id) {
       <button type="button" class="ghost small danger" data-act="delete">Delete account…</button></div>`}
     <div class="err" id="usErr"></div><p class="muted small">Chats, written answers and photos stay private and aren't shown here.</p>`;
   $("usClose").addEventListener("click", () => (box.hidden = true));
+  if (u.id === usersData.me) $("usPlan").innerHTML = '<p class="muted small">You always see everything.</p>';
+  else planEditor($("usPlan"), u.plan, async (plan) => { const r = await post("/api/users/action", { id: u.id, action: "plan", plan }); if (r.ok) { toast(plan ? "Plan saved. It applies next time they open the app." : "Plan removed: they see everything."); openUser(u.id); renderUsers(); } else $("usErr").textContent = r.error || "Couldn't save."; }, "Save plan");
   box.querySelectorAll("[data-act]").forEach((b) => b.addEventListener("click", async () => {
     const act = b.dataset.act, body = { id: u.id, action: act };
     if (act === "limit") body.value = $("usLim").value;
@@ -2693,14 +2699,67 @@ $("usList").addEventListener("click", (e) => { const b = e.target.closest("[data
 $("usQ").addEventListener("input", () => usersData && drawUsers());
 $("usDefSave").addEventListener("click", async () => { const r = await post("/api/limits", { def: $("usDef").value }); if (r.students) { toast("Default limit saved."); renderUsers(); } else toast(r.error || "Couldn't save."); });
 $("usInvSave").addEventListener("click", async () => { const r = await post("/api/invite", { invite: $("usInv").value.trim() }); if (r.ok) { toast("Invite code saved."); renderUsers(); } else toast(r.error || "Couldn't save."); });
+$("usInvPlan").addEventListener("click", () => {
+  const box = $("usInvPlanBox"); if (!box.hidden) { box.hidden = true; return; } box.hidden = false;
+  planEditor(box, null, async (plan) => {
+    const c = $("usInv").value.trim(); if (!c) return toast("Set an invite code first.");
+    if (!plan) return toast("Pick at least one board and level.");
+    const r = await post("/api/users/planlink", { plan }); if (!r.token) return toast(r.error || "Couldn't make the link.");
+    const link = location.origin + "/?invite=" + encodeURIComponent(c) + "&plan=" + r.token;
+    navigator.clipboard?.writeText(link).then(() => toast(`Invite link for ${planLabel(plan)} copied.`), () => toast("Invite link: " + link));
+  }, "Copy invite link with this plan");
+});
 $("usInvCopy").addEventListener("click", () => { const c = $("usInv").value.trim(); if (!c) return toast("Set an invite code first."); const link = location.origin + "/?invite=" + encodeURIComponent(c); navigator.clipboard?.writeText(link).then(() => toast("Invite link copied. Send it only to students you trust."), () => toast("Invite link: " + link)); });
 onShow.users = () => { if (!document.body.classList.contains("owner")) return show("home"); renderUsers(); };
+
+// ================= Study plans: a student sees only the boards, levels and subjects the owner chose =================
+const trackName = (t) => { const [b, l] = t.split("/"); return DATA_ALL[b] ? `${DATA_ALL[b].name.split(" ")[0] === "Pearson" ? "Edexcel" : "Cambridge"} ${DATA_ALL[b].levels[l]?.name || l}` : t; };
+const planLabel = (pl) => pl?.tracks?.length ? pl.tracks.map(trackName).join(" and ") + (pl.subjects?.length ? ` (${pl.subjects.length} subject${pl.subjects.length > 1 ? "s" : ""})` : "") : "everything";
+function planCodes(tracks, subjects) { const out = []; for (const t of tracks) { const [b, l] = t.split("/"); for (const [, c] of DATA_ALL[b]?.levels[l]?.subjects || []) if (c && (!subjects.length || subjects.includes(c))) out.push(c); } return out; }
+function applyPlan(pl) {
+  const keep = new Set(pl.tracks || []), subs = pl.subjects || [];
+  for (const b of Object.keys(DATA)) {
+    for (const l of Object.keys(DATA[b].levels)) {
+      if (!keep.has(b + "/" + l)) { delete DATA[b].levels[l]; continue; }
+      if (subs.length) DATA[b].levels[l].subjects = DATA[b].levels[l].subjects.filter(([, c]) => subs.includes(c));
+      if (!DATA[b].levels[l].subjects.length) delete DATA[b].levels[l];
+    }
+    if (!Object.keys(DATA[b].levels).length) delete DATA[b];
+  }
+  if (!Object.keys(DATA).length) { Object.assign(DATA, JSON.parse(JSON.stringify(DATA_ALL))); return; }   // a broken plan never locks a student out
+  if (!DATA[sel.board]) { sel.board = Object.keys(DATA)[0]; sel.level = Object.keys(DATA[sel.board].levels)[0]; sel.subject = 0; }
+  fill(); subjectChanged();
+  const oneBoard = Object.keys(DATA).length === 1, oneLevel = oneBoard && Object.keys(Object.values(DATA)[0].levels).length === 1;
+  $("board").closest("label").hidden = oneBoard; $("level").closest("label").hidden = oneLevel;
+  document.body.classList.add("planned");
+  // Tools that only make sense for some subjects are shown only when the plan has one of them.
+  const names = Object.values(DATA).flatMap((B) => Object.values(B.levels).flatMap((L) => L.subjects.map(([n]) => n.toLowerCase()))).join(" | ");
+  const has = (re) => re.test(names), NEED = {
+    code: /computer|ict|information tech/, prac: /physics|chemistry|biology|science/,
+    essay: /english|literature|history|geography|economics|business|sociology|psychology|global|law/,
+    sheets: /math|physics|chemistry|biology|science|economics|accounting/, cmd: /./,
+  };
+  for (const [k, re] of Object.entries(NEED)) { const b = document.querySelector(`#tabs [data-k="${k}"]`); if (b) b.hidden = !has(re); }
+}
+function planEditor(box, plan, onSave, saveLabel) {
+  const tr = new Set(plan?.tracks || []), sb = new Set(plan?.subjects || []);
+  const draw = () => {
+    const tracks = [...tr];
+    box.innerHTML = `<div class="planpick">${Object.entries(DATA_ALL).flatMap(([b, B]) => Object.keys(B.levels).map((l) => `<label class="tick"><input type="checkbox" data-tr="${b}/${l}" ${tr.has(b + "/" + l) ? "checked" : ""}> ${esc(trackName(b + "/" + l))}</label>`)).join("")}</div>
+      ${tracks.length ? `<p class="muted small" style="margin:8px 0 4px">Subjects (leave all unticked for every subject in these):</p><div class="planpick">${tracks.flatMap((t) => { const [b, l] = t.split("/"); return DATA_ALL[b].levels[l].subjects.filter(([, c]) => c).map(([n, c]) => `<label class="tick"><input type="checkbox" data-sb="${c}" ${sb.has(c) ? "checked" : ""}> ${esc(n)} <span class="muted">${c}</span></label>`); }).join("")}</div>` : '<p class="muted small">No plan: sees every board and level.</p>'}
+      <div class="row" style="margin-top:8px"><button type="button" class="small" data-plansave>${saveLabel}</button></div>`;
+    box.querySelectorAll("[data-tr]").forEach((i) => i.addEventListener("change", () => { i.checked ? tr.add(i.dataset.tr) : tr.delete(i.dataset.tr); draw(); }));
+    box.querySelectorAll("[data-sb]").forEach((i) => i.addEventListener("change", () => (i.checked ? sb.add(i.dataset.sb) : sb.delete(i.dataset.sb))));
+    box.querySelector("[data-plansave]").addEventListener("click", () => { const tracks = [...tr]; const codes = planCodes(tracks, []), subjects = [...sb].filter((c) => codes.includes(c)); onSave(tracks.length ? { tracks, subjects, codes: planCodes(tracks, subjects) } : null); });
+  };
+  draw();
+}
 
 (async () => {
   let info = null; try { info = await (await fetch("/api/account/info")).json(); } catch {}
   if (!info?.user) { showAuth(info); return; }
   if (info.user.id !== PROFILE) { localStorage.setItem("sm:profile", JSON.stringify(info.user.id)); location.reload(); return; }
-  me = info.user; profiles = [me]; renderMe(); $("accInvite").hidden = !info.admin; $("accTest").hidden = !info.admin; document.body.classList.toggle("owner", !!info.admin);
+  me = info.user; profiles = [me]; renderMe(); if (!info.admin && me.plan) applyPlan(me.plan); $("accInvite").hidden = !info.admin; $("accTest").hidden = !info.admin; document.body.classList.toggle("owner", !!info.admin);
   if (!info.hasCode) setTimeout(() => toast("Tip: get a recovery code in Settings, in case you forget your password."), 4000);
   await loadSaved(); migrateSeen(); renderCountdown(); loadChat(); checkStatus(); updatePoints(); booted = true;
   show(local.get("tab", "home"));

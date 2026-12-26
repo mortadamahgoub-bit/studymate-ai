@@ -153,7 +153,7 @@ const send = (res, code, obj) => {
   res.writeHead(code, { "Content-Type": "application/json" });
   res.end(JSON.stringify(obj));
 };
-const readBody = (req) => new Promise((ok, bad) => {
+const readBody = (req) => req._body ||= new Promise((ok, bad) => {
   let s = "";
   req.on("data", (c) => { s += c; if (s.length > 25e6) { bad(new Error("Request too large")); req.destroy(); } });
   req.on("end", () => { try { ok(s ? JSON.parse(s) : {}); } catch (e) { bad(e); } });
@@ -284,6 +284,7 @@ const server = http.createServer(async (req, res) => {
       const id = String(url.searchParams.get("id") || ""), p = ACC.admin().find((x) => x.id === id); if (!p) return send(res, 404, { error: "No such student." });
       return send(res, 200, { ...p, used: usage().n[id] || 0, limit: limitFor(id), own: Number.isFinite(LIM().per?.[id]) ? LIM().per[id] : null, ...studentSummary(id) });
     }
+    if (url.pathname === "/api/users/planlink" && req.method === "POST") { const b = await readBody(req), t = ACC.planToken(b.plan); return t ? send(res, 200, { token: t }) : send(res, 400, { error: "Pick at least one board and level." }); }
     if (url.pathname === "/api/users/action" && req.method === "POST") {
       const b = await readBody(req), id = String(b.id || ""), self = !!me && id === me.id;
       if (!ACC.admin().some((x) => x.id === id)) return send(res, 404, { error: "No such student." });
@@ -293,6 +294,7 @@ const server = http.createServer(async (req, res) => {
       else if (b.action === "signout") r = self ? { error: "Use Log out for your own account." } : ACC.signOutAll(id);
       else if (b.action === "delete") r = self ? { error: "You can't delete your own account here." } : b.confirm !== "DELETE" ? { error: 'Type DELETE to confirm.' } : ACC.removeById(id);
       else if (b.action === "password") r = ACC.reset({ id, password: b.password });
+      else if (b.action === "plan") r = ACC.setPlan(id, b.plan);
       else if (b.action === "limit") { const l = LIM(); l.per = l.per || {}; const v = b.value === "" || b.value == null ? null : Math.max(0, Math.min(2000, Math.round(Number(b.value)))); if (v == null || !Number.isFinite(v)) delete l.per[id]; else l.per[id] = v; store.set("limits.json", l); r = { ok: true }; }
       else r = { error: "Unknown action." };
       return send(res, r.ok ? 200 : 400, r);
@@ -307,6 +309,12 @@ const server = http.createServer(async (req, res) => {
       const l = LIM(), u = usage();
       return send(res, 200, { online: ONLINE, def: defaultLimit(), saved: Number.isFinite(l.def), env: Number(process.env.DAILY_LIMIT) || null,
         students: ACC.list().filter((p) => p.user).map((p) => ({ ...p, used: u.n[p.id] || 0, own: Number.isFinite(l.per?.[p.id]) ? l.per[p.id] : null, limit: limitFor(p.id) })) });
+    }
+    // A student with a study plan only gets papers for the subjects in it (the owner is never limited).
+    if (/^\/api\/(pp|mix)(\/|$)/.test(url.pathname) && me?.plan?.codes?.length && !isAdmin(req, me)) {
+      const b = req.method === "POST" ? await readBody(req) : {};
+      const code = url.searchParams.get("code") || b.code, rel = url.searchParams.get("rel") || b.rel || "", relCode = /^Online\/([^/]+)\//.exec(rel)?.[1];
+      for (const c of [code, relCode]) if (c && !me.plan.codes.includes(String(c))) return send(res, 403, { error: "That subject isn't in your study plan. Ask the owner of the app if you need it." });
     }
     if (url.pathname === "/api/pp/list" && req.method === "GET") {
       try { return send(res, 200, { papers: await listOfficial(String(url.searchParams.get("code") || ""), library), status: loadStatus(String(url.searchParams.get("code") || "")) }); }

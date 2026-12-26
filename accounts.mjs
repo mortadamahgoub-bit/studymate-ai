@@ -15,7 +15,24 @@ export function createAccounts(store, getInvite, secure) {
   const fails = new Map();
 
   const hash = (pw, salt) => crypto.scryptSync(String(pw), salt, 32).toString("hex");
-  const pub = (p) => ({ id: p.id, name: p.name, user: p.user || null });
+  const pub = (p) => ({ id: p.id, name: p.name, user: p.user || null, plan: p.plan || null });
+  // A study plan limits a student to some boards/levels (and optionally subjects). Checked strictly, since it comes from the owner's page or a signed invite link.
+  const CODE_RE = /^[A-Za-z0-9]{3,6}$/;
+  function cleanPlan(v) {
+    if (!v || typeof v !== "object") return null;
+    const tracks = (Array.isArray(v.tracks) ? v.tracks : []).map(String).filter((t) => /^[a-z]{2,12}\/[a-z]{2,12}$/.test(t)).slice(0, 8);
+    const subjects = (Array.isArray(v.subjects) ? v.subjects : []).map(String).filter((c) => CODE_RE.test(c)).slice(0, 60);
+    const codes = (Array.isArray(v.codes) ? v.codes : []).map(String).filter((c) => CODE_RE.test(c)).slice(0, 300);
+    return tracks.length ? { tracks, subjects, codes } : null;
+  }
+  let secret = store.get("secret.json")?.k; if (!secret) { secret = crypto.randomBytes(32).toString("hex"); store.set("secret.json", { k: secret }); }
+  const sign = (s) => crypto.createHmac("sha256", secret).update(s).digest("base64url");
+  const planToken = (plan) => { const body = Buffer.from(JSON.stringify(cleanPlan(plan))).toString("base64url"); return body + "." + sign(body); };
+  function readToken(t) {
+    const [body, sig] = String(t || "").split("."); if (!body || !sig) return null;
+    const want = sign(body); if (sig.length !== want.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(want))) return null;
+    try { return cleanPlan(JSON.parse(Buffer.from(body, "base64url").toString())); } catch { return null; }
+  }
   const th = (t) => crypto.createHash("sha256").update(t).digest("hex"); // only a hash of each sign-in token is saved
   const tokenOf = (req) => (String(req.headers.cookie || "").match(new RegExp(`(?:^|;\\s*)${COOKIE}=([a-f0-9]{64})`)) || [])[1];
   function who(req) {
@@ -76,6 +93,7 @@ export function createAccounts(store, getInvite, secure) {
       } else { p = { id: "s" + crypto.randomBytes(5).toString("hex") }; l.push(p); }
       const salt = crypto.randomBytes(16).toString("hex");
       Object.assign(p, { name, user, salt, hash: hash(b.password, salt), joined: Date.now() });
+      const plan = readToken(b.planToken); if (plan) p.plan = plan;
       const code = newCode(p);
       writeList(l); startSession(res, p.id);
       return { ok: true, user: pub(p), code };
@@ -129,6 +147,8 @@ export function createAccounts(store, getInvite, secure) {
     // Owner only (checked in server.mjs): details for the Users page. Never includes password hashes or recovery codes.
     admin() { return readList().filter((p) => p.hash).map((p) => ({ ...pub(p), joined: p.joined || null, seen: p.seen || null, paused: !!p.paused, hasCode: !!p.rhash, sessions: Object.values(sessions).filter((x) => x.id === p.id && x.exp > Date.now()).length })); },
     setPaused(id, on) { const l = readList(), p = l.find((x) => x.id === id && x.hash); if (!p) return { error: "No such account." }; p.paused = !!on; writeList(l); if (on) endSessions(id); return { ok: true }; },
+    setPlan(id, plan) { const l = readList(), p = l.find((x) => x.id === id && x.hash); if (!p) return { error: "No such account." }; const c = cleanPlan(plan); if (c) p.plan = c; else delete p.plan; writeList(l); return { ok: true, plan: c }; },
+    planToken: (plan) => (cleanPlan(plan) ? planToken(plan) : ""),
     signOutAll(id) { endSessions(id); return { ok: true }; },
     removeById(id) { const l = readList(), p = l.find((x) => x.id === id && x.hash); if (!p) return { error: "No such account." };
       if (p.id === "main") { delete p.user; delete p.salt; delete p.hash; delete p.rhash; delete p.rsalt; } else l.splice(l.indexOf(p), 1); writeList(l); endSessions(id); return { ok: true }; },

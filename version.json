@@ -1,6 +1,6 @@
 {
-  "version": "3.8.0",
-  "notes": "No repeated questions: past-paper questions you've had are saved to your account and skipped everywhere (practice, mocks), AI-written questions are checked against the ones you've had (even with only the numbers changed) and replaced. When new questions run out, you choose: repeat, AI-written, or change your choices.",
+  "version": "3.9.0",
+  "notes": "Study plans: the owner picks which boards, levels and subjects each student sees (on the Users page, or with an invite link that carries a plan). Students on a plan only see those subjects and the tools that fit them, and the server refuses other papers.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -13,7 +13,7 @@
     },
     {
       "path": "accounts.mjs",
-      "sha256": "a210110e307b1e13aedf74b6b227c211abda3fc6e0c1bb7802a9b6b7ac799dfc"
+      "sha256": "ae3ad96eee52d99ddc6dc6c60916528bf41fec42f28cc45b89fa30d8f85acb01"
     },
     {
       "path": "downloader.mjs",
@@ -41,7 +41,7 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "cdb903ba39ab014e97926d3579710da925272b522251f775f4f5f9d6ae6265c6"
+      "sha256": "9867cafaa5c79ba301027c988b575f08a3cebeaa4102fe83c62eaed5dd7ef9b9"
     },
     {
       "path": "public/icons/apple-touch-icon.png",
@@ -61,7 +61,7 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "de55376a28d1141fe2177d73816a15e48fd2756a8340412ef45cdb04d794479f"
+      "sha256": "0496d02e3a35038543f85ded40a2aa651a2ee46e514b6efc347dab9b7729760c"
     },
     {
       "path": "public/manifest.webmanifest",
@@ -237,7 +237,7 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "39f4dc3a067a31db2f1578b7293aab0f9714e6503e33dc3c31f528ed94664361"
+      "sha256": "c45aaf672bb9d98b2481201aa4dcd59e43f8fd173e86b7060741e639773ae10e"
     },
     {
       "path": "store.mjs",
