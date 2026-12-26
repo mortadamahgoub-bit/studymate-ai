@@ -1,6 +1,6 @@
 {
-  "version": "3.14.0",
-  "notes": "Practice room: AI walk-through. Pick a question number and the AI walks you through it step by step (Hint, Next step, I don't get this step, Show full answer, or ask anything), using that question's confirmed mark scheme and a picture of the question when it has a diagram.",
+  "version": "3.15.0",
+  "notes": "Study plans per subject: choose the units or papers each student does (with Core/Extended or Foundation/Higher shortcuts), a target grade and the exam series, when making an account or later. Students see only those units' papers, and the server enforces it.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -13,7 +13,7 @@
     },
     {
       "path": "accounts.mjs",
-      "sha256": "f535107a569c711f42b854e11d6b27ab5a4fc53cd57900f1bd526f18dff6e41c"
+      "sha256": "47f6d605e47c4b7e8520e828bf6c311e196ce4c1523b587fc1a7ea9c1a43678b"
     },
     {
       "path": "downloader.mjs",
@@ -41,7 +41,7 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "8e075b01620210156029fb313465ff1fd027318430fc62a8a56403df7dc0a681"
+      "sha256": "d005a391f41307b2850e03a2dbbbbb4fd822f286d3432a3d0ad1e8d02080c47c"
     },
     {
       "path": "public/icons/apple-touch-icon.png",
@@ -237,7 +237,7 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "8a712b5625da74dbb0324b87e569019043ff62647131ae5cc06521fe51a1ed19"
+      "sha256": "fecfed291fdb427a1050bad8e8f1549eb1ce3e47c64d288d38d6a19b2478ea73"
     },
     {
       "path": "store.mjs",

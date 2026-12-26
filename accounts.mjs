@@ -30,7 +30,14 @@ export function createAccounts(store, getInvite, secure) {
     const tracks = (Array.isArray(v.tracks) ? v.tracks : []).map(String).filter((t) => /^[a-z]{2,12}\/[a-z]{2,12}$/.test(t)).slice(0, 8);
     const subjects = (Array.isArray(v.subjects) ? v.subjects : []).map(String).filter((c) => CODE_RE.test(c)).slice(0, 60);
     const codes = (Array.isArray(v.codes) ? v.codes : []).map(String).filter((c) => CODE_RE.test(c)).slice(0, 300);
-    return tracks.length ? { tracks, subjects, codes } : null;
+    if (!tracks.length) return null;
+    const out = { tracks, subjects, codes };
+    // Optional per-subject settings: which units/papers (by their short name, e.g. "Unit 1" or "Paper 4"), a target grade, and the exam series.
+    const units = {}; for (const [c, l] of Object.entries(v.units && typeof v.units === "object" ? v.units : {}).slice(0, 60)) if (codes.includes(c) && Array.isArray(l)) { const u = l.map(String).filter((x) => /^[A-Za-z0-9 ]{1,20}$/.test(x)).slice(0, 20); if (u.length) units[c] = u; }
+    const targets = {}; for (const [c, g] of Object.entries(v.targets && typeof v.targets === "object" ? v.targets : {}).slice(0, 60)) if (codes.includes(c) && /^(A\*|A|B|C|D|E|[1-9])$/.test(String(g))) targets[c] = String(g);
+    if (Object.keys(units).length) out.units = units; if (Object.keys(targets).length) out.targets = targets;
+    if (/^20\d\d-(01|03|05|06|10|11)$/.test(String(v.series || ""))) out.series = String(v.series);
+    return out;
   }
   let secret = store.get("secret.json")?.k; if (!secret) { secret = crypto.randomBytes(32).toString("hex"); store.set("secret.json", { k: secret }); }
   const sign = (s) => crypto.createHmac("sha256", secret).update(s).digest("base64url");

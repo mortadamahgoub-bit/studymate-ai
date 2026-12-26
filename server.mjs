@@ -59,6 +59,14 @@ const store = await openStore(DATA_DIR);
 const ONLINE = store.online;   // running on an online host (Render + Neon) instead of the student's PC
 const getInviteCode = () => process.env.INVITE_CODE || store.get("settings.json")?.invite || "";
 const ACC = createAccounts(store, getInviteCode, ONLINE);
+// The official paper list (public/papers.js) on the server too, so plans with chosen units can be enforced.
+const PAPERS = (() => { try { const w = {}; new Function("window", fs.readFileSync(path.join(here, "public", "papers.js"), "utf8"))(w); return w.PAPERS || {}; } catch { return {}; } })();
+const unitId = (p) => (String(p.p).match(/\(([A-Z]{2,4}\d{2})\)/) || [])[1] || String(p.p).split(":")[0].replace(/\s*\(.*\)/, "").trim();   // e.g. WPH11, Paper 1F, Paper 4
+function unitPattern(code, units) {
+  if (!Array.isArray(units) || !units.length) return "";
+  const list = Object.entries(PAPERS).filter(([k]) => k.endsWith("-" + code)).flatMap(([, l]) => l).filter((p) => p.m && units.includes(unitId(p)));
+  return list.length ? "(?:" + list.map((p) => `(?:${p.m})`).join("|") + ")" : "";
+}
 initPaperChecks(store);   // hide papers the boards keep locked
 // The owner: whoever sits at the PC, or online the account named in ADMIN_USER. They can reset passwords and set the invite code.
 const isAdmin = (req, me) => X.isLocal(req) || (!!process.env.ADMIN_USER && me?.user === process.env.ADMIN_USER.trim().toLowerCase());   // the owner
@@ -349,6 +357,16 @@ const server = http.createServer(async (req, res) => {
       const l = LIM(), u = usage();
       return send(res, 200, { online: ONLINE, def: defaultLimit(), saved: Number.isFinite(l.def), env: Number(process.env.DAILY_LIMIT) || null,
         students: ACC.list().filter((p) => p.user).map((p) => ({ ...p, used: u.n[p.id] || 0, own: Number.isFinite(l.per?.[p.id]) ? l.per[p.id] : null, limit: limitFor(p.id) })) });
+    }
+    // Units chosen in the plan: papers outside them are refused, and paper patterns are narrowed to them.
+    if (/^\/api\/(pp|mix)(\/|$)/.test(url.pathname) && me?.plan?.units && !isAdmin(req, me)) {
+      const b = req.method === "POST" ? await readBody(req) : {}, code = String(url.searchParams.get("code") || b.code || ""), allow = unitPattern(code, me.plan.units[code]);
+      if (allow) {
+        const re = new RegExp(allow, "i"), nm = url.searchParams.get("name") || b.name || path.basename(String(url.searchParams.get("rel") || b.rel || ""));
+        if (nm && /(que|qp)/i.test(nm) && !re.test(nm)) return send(res, 403, { error: "That paper isn't one of the units in your study plan." });
+        if (url.searchParams.get("m")) url.searchParams.set("m", `^(?=${allow})(?:${url.searchParams.get("m")})`);
+        if (b && typeof b.m === "string") b.m = `^(?=${allow})(?:${b.m})`;
+      }
     }
     // A student with a study plan only gets papers for the subjects in it (the owner is never limited).
     if (/^\/api\/(pp|mix)(\/|$)/.test(url.pathname) && me?.plan?.codes?.length && !isAdmin(req, me)) {

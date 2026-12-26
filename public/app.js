@@ -3001,10 +3001,12 @@ onShow.users = () => { if (!document.body.classList.contains("owner")) return sh
 
 // ================= Study plans: a student sees only the boards, levels and subjects the owner chose =================
 const trackName = (t) => { const [b, l] = t.split("/"); return DATA_ALL[b] ? `${DATA_ALL[b].name.split(" ")[0] === "Pearson" ? "Edexcel" : "Cambridge"} ${DATA_ALL[b].levels[l]?.name || l}` : t; };
-const planLabel = (pl) => pl?.tracks?.length ? pl.tracks.map(trackName).join(" and ") + (pl.subjects?.length ? ` (${pl.subjects.length} subject${pl.subjects.length > 1 ? "s" : ""})` : "") : "everything";
+const planLabel = (pl) => pl?.tracks?.length ? pl.tracks.map(trackName).join(" and ") + (pl.subjects?.length ? ` (${pl.subjects.length} subject${pl.subjects.length > 1 ? "s" : ""})` : "") + (pl.units ? `, chosen units in ${Object.keys(pl.units).length}` : "") + (pl.series ? `, ${(SERIES.find((x) => x[0] === pl.series) || [, pl.series])[1]}` : "") : "everything";
 function planCodes(tracks, subjects) { const out = []; for (const t of tracks) { const [b, l] = t.split("/"); for (const [, c] of DATA_ALL[b]?.levels[l]?.subjects || []) if (c && (!subjects.length || subjects.includes(c))) out.push(c); } return out; }
 function applyPlan(pl) {
   const keep = new Set(pl.tracks || []), subs = pl.subjects || [];
+  // Chosen units: only those papers show anywhere (practice, mocks, Practice room). Progress is never deleted.
+  for (const [c, l] of Object.entries(pl.units || {})) for (const k of Object.keys(window.PAPERS || {})) if (k.endsWith("-" + c)) { const f = window.PAPERS[k].filter((p) => l.includes(unitId(p))); if (f.length) window.PAPERS[k] = f; }
   for (const b of Object.keys(DATA)) {
     for (const l of Object.keys(DATA[b].levels)) {
       if (!keep.has(b + "/" + l)) { delete DATA[b].levels[l]; continue; }
@@ -3028,16 +3030,44 @@ function applyPlan(pl) {
   };
   for (const [k, re] of Object.entries(NEED)) { const b = document.querySelector(`#tabs [data-k="${k}"]`); if (b) b.hidden = !has(re); }
 }
+const unitId = (p) => (String(p.p).match(/\(([A-Z]{2,4}\d{2})\)/) || [])[1] || String(p.p).split(":")[0].replace(/\s*\(.*\)/, "").trim();   // e.g. WPH11, Paper 1F, Paper 4
+const SERIES = (() => { const y = new Date().getFullYear(), out = []; for (let k = y; k <= y + 2; k++) out.push([k + "-01", "January " + k], [k + "-03", "February/March " + k], [k + "-06", "May/June " + k], [k + "-10", "October " + k], [k + "-11", "October/November " + k]); const now = new Date(), cur = now.getFullYear() * 100 + now.getMonth() + 1; return out.filter(([v]) => +v.replace("-", "") >= cur); })();
 function planEditor(box, plan, onSave, saveLabel) {
   const tr = new Set(plan?.tracks || []), sb = new Set(plan?.subjects || []);
+  const units = Object.fromEntries(Object.entries(plan?.units || {}).map(([c, l]) => [c, new Set(l)])), targets = { ...(plan?.targets || {}) }; let series = plan?.series || "";
+  const papersOf = (t, c) => { const [b, l] = t.split("/"); return (window.PAPERS || {})[`${b}-${l}-${c}`] || []; };
+  const subjOpts = () => [...tr].flatMap((t) => { const [b, l] = t.split("/"); return (DATA_ALL[b]?.levels[l]?.subjects || []).filter(([, c]) => c).map(([n, c]) => ({ t, n, c })); });
   const draw = () => {
-    const tracks = [...tr];
+    const tracks = [...tr], ticked = subjOpts().filter((x) => sb.has(x.c));
+    const settings = ticked.map(({ t, n, c }) => {
+      const ps = papersOf(t, c), ids = ps.map(unitId), on = units[c] || new Set(ids), grades = /^edexcel\/igcse/.test(t) ? ["9", "8", "7", "6", "5", "4"] : ["A*", "A", "B", "C", "D", "E"];
+      const tiers = [["Core", /\(Core\)/], ["Extended", /\(Extended\)/], ["Foundation", /\(Foundation\)/], ["Higher", /\(Higher\)/]].filter(([, re]) => ps.some((p) => re.test(p.p)));
+      return `<details class="subset" data-c="${c}"><summary><b>${esc(n)}</b> <span class="muted small">${units[c] ? `${units[c].size} of ${ids.length} units` : "all units"}${targets[c] ? " · target " + esc(targets[c]) : ""}</span></summary>
+        ${ps.length ? `<div class="planpick">${ps.map((p) => `<label class="tick"><input type="checkbox" data-un="${c}" value="${esc(unitId(p))}" ${on.has(unitId(p)) ? "checked" : ""}> ${esc(p.p)}</label>`).join("")}</div>` : '<p class="muted small">No unit list for this subject yet.</p>'}
+        ${tiers.length ? `<div class="row" style="gap:6px;margin:4px 0">${tiers.map(([nm]) => `<button type="button" class="ghost small" data-tier="${nm}" data-c="${c}">Only ${nm}</button>`).join("")}<button type="button" class="ghost small" data-tier="" data-c="${c}">All</button></div>` : ""}
+        <label style="max-width:200px">Target grade<select data-tg="${c}"><option value="">Not set</option>${grades.map((g) => `<option ${targets[c] === g ? "selected" : ""}>${g}</option>`).join("")}</select></label></details>`; }).join("");
     box.innerHTML = `<div class="planpick">${Object.entries(DATA_ALL).flatMap(([b, B]) => Object.keys(B.levels).map((l) => `<label class="tick"><input type="checkbox" data-tr="${b}/${l}" ${tr.has(b + "/" + l) ? "checked" : ""}> ${esc(trackName(b + "/" + l))}</label>`)).join("")}</div>
-      ${tracks.length ? `<p class="muted small" style="margin:8px 0 4px">Subjects (leave all unticked for every subject in these):</p><div class="planpick">${tracks.flatMap((t) => { const [b, l] = t.split("/"); return DATA_ALL[b].levels[l].subjects.filter(([, c]) => c).map(([n, c]) => `<label class="tick"><input type="checkbox" data-sb="${c}" ${sb.has(c) ? "checked" : ""}> ${esc(n)} <span class="muted">${c}</span></label>`); }).join("")}</div>` : '<p class="muted small">No plan: sees every board and level.</p>'}
+      ${tracks.length ? `<p class="muted small" style="margin:8px 0 4px">Subjects (leave all unticked for every subject in these):</p><div class="planpick">${subjOpts().map(({ n, c }) => `<label class="tick"><input type="checkbox" data-sb="${c}" ${sb.has(c) ? "checked" : ""}> ${esc(n)} <span class="muted">${c}</span></label>`).join("")}</div>
+        ${ticked.length ? `<p class="muted small" style="margin:8px 0 4px">Units and settings (optional, all units by default):</p>${settings}` : '<p class="muted small">Tick a subject to choose its units, tier or target grade.</p>'}
+        <label style="max-width:260px;margin-top:6px">Exam series<select data-series><option value="">Not set</option>${SERIES.map(([v, t]) => `<option value="${v}" ${series === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>` : '<p class="muted small">No plan: sees every board and level.</p>'}
       <div class="row" style="margin-top:8px"><button type="button" class="small" data-plansave>${saveLabel}</button></div>`;
+    const keepOpen = new Set([...box.querySelectorAll("details.subset[open]")].map((d) => d.dataset.c));
     box.querySelectorAll("[data-tr]").forEach((i) => i.addEventListener("change", () => { i.checked ? tr.add(i.dataset.tr) : tr.delete(i.dataset.tr); draw(); }));
-    box.querySelectorAll("[data-sb]").forEach((i) => i.addEventListener("change", () => (i.checked ? sb.add(i.dataset.sb) : sb.delete(i.dataset.sb))));
-    box.querySelector("[data-plansave]").addEventListener("click", () => { const tracks = [...tr]; const codes = planCodes(tracks, []), subjects = [...sb].filter((c) => codes.includes(c)); onSave(tracks.length ? { tracks, subjects, codes: planCodes(tracks, subjects) } : null); });
+    box.querySelectorAll("[data-sb]").forEach((i) => i.addEventListener("change", () => { i.checked ? sb.add(i.dataset.sb) : sb.delete(i.dataset.sb); draw(); }));
+    box.querySelectorAll("[data-un]").forEach((i) => i.addEventListener("change", () => { const c = i.dataset.un, all = [...box.querySelectorAll(`[data-un="${c}"]`)], on = all.filter((x) => x.checked).map((x) => x.value);
+      if (!on.length) { i.checked = true; return; } units[c] = new Set(on); if (on.length === all.length) delete units[c]; i.closest("details").querySelector("summary .muted").textContent = units[c] ? `${on.length} of ${all.length} units` : "all units"; }));
+    box.querySelectorAll("[data-tier]").forEach((bt) => bt.addEventListener("click", () => { const c = bt.dataset.c, re = new RegExp("\\(" + bt.dataset.tier + "\\)"), all = [...box.querySelectorAll(`[data-un="${c}"]`)];
+      all.forEach((x) => { const p = papersOf(subjOpts().find((o) => o.c === c).t, c).find((q) => unitId(q) === x.value); x.checked = !bt.dataset.tier || re.test(p?.p || ""); });
+      const on = all.filter((x) => x.checked).map((x) => x.value); if (on.length && on.length < all.length) units[c] = new Set(on); else delete units[c]; draw(); box.querySelector(`details.subset[data-c="${c}"]`)?.setAttribute("open", ""); }));
+    box.querySelectorAll("[data-tg]").forEach((sl) => sl.addEventListener("change", () => { if (sl.value) targets[sl.dataset.tg] = sl.value; else delete targets[sl.dataset.tg]; }));
+    box.querySelector("[data-series]")?.addEventListener("change", (e) => (series = e.target.value));
+    void keepOpen;
+    box.querySelector("[data-plansave]").addEventListener("click", () => { const tracks = [...tr]; const codes = planCodes(tracks, []), subjects = [...sb].filter((c) => codes.includes(c));
+      if (!tracks.length) return onSave(null);
+      const out = { tracks, subjects, codes: planCodes(tracks, subjects) };
+      const u = Object.fromEntries(Object.entries(units).filter(([c]) => subjects.includes(c)).map(([c, set]) => [c, [...set]])); if (Object.keys(u).length) out.units = u;
+      const tg = Object.fromEntries(Object.entries(targets).filter(([c]) => subjects.includes(c))); if (Object.keys(tg).length) out.targets = tg;
+      if (series) out.series = series; onSave(out); });
   };
   draw();
 }
