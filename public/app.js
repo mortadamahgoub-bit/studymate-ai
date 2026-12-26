@@ -225,7 +225,7 @@ const topicOf = (t) => (String(t).match(/^\s*Topic:\s*(.+)$/im) || [])[1]?.trim(
 // ================= Tabs =================
 const TABS = [["users", "Users"], ["home", "Dashboard"], ["subjects", "My subjects"], ["pp", "Practice"], ["script", "Script checker"], ["room", "Practice room"], ["ask", "Ask"], ["notes", "Notes maker"], ["quiz", "Quiz me"], ["mock", "Mock exam"], ["topic", "By topic"], ["mark", "Mark my work"], ["mist", "Mistakes"], ["cards", "Flashcards"],
   ["sheets", "Formula sheets"], ["cmd", "Command words"], ["prac", "Practical skills"], ["essay", "Essay coach"], ["code", "Coding"],
-  ["pattern", "Topic patterns"], ["night", "Exam night"], ["plan", "Plan & countdown"], ["progress", "Progress"], ["lib", "Library"]];
+  ["pattern", "Topic patterns"], ["night", "Exam night"], ["plan", "Plan & countdown"], ["progress", "Progress"], ["review", "Review"], ["lib", "Library"]];
 const ICONS = { users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.7.8 2.8 2.5 3 5.2"/>',
   subjects: '<path d="M4 5a2 2 0 0 1 2-2h5v17H6a2 2 0 0 0-2 2zM20 5a2 2 0 0 0-2-2h-5v17h5a2 2 0 0 1 2 2z"/>',
   home: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
@@ -249,9 +249,10 @@ const ICONS = { users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3
   night: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
   plan: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   progress: '<path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+  review: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M8 15l2.5 2.5L16 13"/>',
   lib: '<path d="M4 4h6a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4z"/><path d="M20 4h-6a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h7z"/>',
 };
-const GROUPS = [["", ["home", "ask"]], ["Study", ["pp", "mock", "cards", "script", "mark", "quiz", "mist"]], ["Subjects", ["subjects", "progress", "plan", "room", "lib"]],
+const GROUPS = [["", ["home", "ask"]], ["Study", ["pp", "mock", "cards", "script", "mark", "quiz", "mist"]], ["Subjects", ["subjects", "progress", "review", "plan", "room", "lib"]],
   ["More tools", ["notes", "sheets", "cmd", "prac", "essay", "code", "topic", "pattern", "night"]], ["Owner", ["users"]]];
 const tabName = (k) => (k === "ask" ? "AI tutor" : TABS.find((t) => t[0] === k)[1]);
 $("tabs").innerHTML = GROUPS.map(([g, ks]) => `<div class="navgroup">${g ? `<span>${g}</span>` : ""}${ks.map((k) => `<button role="tab" type="button" data-k="${k}" aria-selected="false"><svg class="ico" viewBox="0 0 24 24">${ICONS[k]}</svg>${tabName(k)}</button>`).join("")}</div>`).join("");
@@ -1871,7 +1872,8 @@ $("qOpen").addEventListener("click", () => {
 $("qShareBox").addEventListener("click", (e) => { const b = e.target.closest(".copy"); if (!b) return; const ta = b.closest(".box").querySelector("textarea"); ta.select(); navigator.clipboard?.writeText(ta.value).then(() => toast("Copied."), () => document.execCommand("copy")); });
 
 // ================= Parent or teacher report =================
-$("pgReport").addEventListener("click", () => {
+$("pgReport").addEventListener("click", () => { rv.mode = "week"; rv.off = 0; show("review"); });
+$("pgReportOld")?.addEventListener("click", () => {
   const since = Date.now() - 7 * DAY, P = saved.progress.filter((r) => r.d >= since), s = stats();
   const graded = P.filter((r) => r.src !== "cards" && !/^MOCK:/.test(r.t)), pct = (rs) => { const m = rs.reduce((a, r) => a + r.m, 0); return m ? Math.round((rs.reduce((a, r) => a + r.s, 0) / m) * 100) : null; };
   const subjects = [...new Set(saved.progress.map((r) => r.k))], focus = saved.study.filter((x) => x.d >= since).reduce((a, x) => a + x.min, 0);
@@ -1890,6 +1892,72 @@ $("pgReport").addEventListener("click", () => {
   const w = window.open("", "_blank"); if (!w) { toast("Allow pop-ups for this page to open the report."); return; }
   w.document.write(html); w.document.close(); setTimeout(() => w.print(), 400);
 });
+
+// ================= Review: daily and weekly, from saved results (no AI) =================
+// Days are the student's own local days; weeks run Monday to Sunday.
+const rv = { mode: "day", off: 0 };
+const dayStart = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const addDays = (t, n) => { const d = new Date(t); d.setDate(d.getDate() + n); return d.getTime(); };
+function rvRange(mode, off) {
+  if (mode === "day") { const a = addDays(dayStart(Date.now()), off); return [a, addDays(a, 1)]; }
+  const t = dayStart(Date.now()), mon = addDays(t, -((new Date(t).getDay() + 6) % 7)), a = addDays(mon, off * 7); return [a, addDays(a, 7)];
+}
+function rvStats(a, b) {
+  const inR = (t) => t >= a && t < b, P = saved.progress.filter((r) => inR(r.d));
+  const qs = P.filter((r) => r.src !== "cards" && !/^MOCK:/.test(r.t)), mocks = P.filter((r) => /^MOCK:/.test(r.t)), cards = P.filter((r) => r.src === "cards");
+  const got = qs.reduce((x, r) => x + r.s, 0), max = qs.reduce((x, r) => x + r.m, 0);
+  const topics = new Map(); for (const r of qs) { const key = r.k + "|" + r.t, o = topics.get(key) || { k: r.k, t: r.t, s: 0, m: 0, n: 0 }; o.s += r.s; o.m += r.m; o.n++; topics.set(key, o); }
+  const tl = [...topics.values()].map((o) => ({ ...o, pct: Math.round((o.s / Math.max(1, o.m)) * 100) }));
+  return { qs, mocks, cards, got, max, lost: max - got, acc: max ? Math.round((got / max) * 100) : null, topics: tl,
+    made: saved.mistakes.filter((m) => inR(m.d)).length, fixed: saved.mistakes.filter((m) => m.fixedAt && inR(m.fixedAt)).length,
+    focus: saved.study.filter((x) => inR(x.d)).reduce((x, y) => x + y.min, 0) };
+}
+const rvDelta = (now, before, unit = "") => (now == null || before == null || now === before ? "" : `<span class="${now > before ? "rvup" : "rvdown"}">${now > before ? "▲" : "▼"} ${Math.abs(now - before)}${unit} vs last week</span>`);
+function rvAdvice(st, week) {
+  const open = saved.mistakes.filter((m) => !m.fixed), weak = st.topics.filter((t) => t.m >= 2).sort((x, y) => x.pct - y.pct)[0], out = [];
+  if (weak && weak.pct < 70) out.push(`Practise **${weak.t}** (${keyLabel(weak.k)}): you scored ${weak.pct}% on it${week ? " this week" : " today"}.`);
+  if (open.length) out.push(`Redo your **${open.length} open mistake${open.length > 1 ? "s" : ""}** on the Mistakes page until each one is fixed.`);
+  if (week) { const n = st.qs.length; out.push(n < 20 ? "Answer at least **20 questions** next week, a few each day." : `Beat this week: answer **${n + 10} or more questions** next week.`); if (!st.mocks.length) out.push("Sit **one timed mock** to see your grade under exam conditions."); }
+  if (!out.length) out.push(week ? "Keep going: pick a topic you haven't practised yet and do 10 questions on it." : "Do 10 questions on a topic you haven't practised yet.");
+  return week ? out.slice(0, 3) : out.slice(0, 1);
+}
+function renderReview() {
+  const [a, b] = rvRange(rv.mode, rv.off), st = rvStats(a, b), week = rv.mode === "week";
+  $("rvMode").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.v === rv.mode));
+  const fmt = (t, o) => new Date(t).toLocaleDateString(undefined, o);
+  $("rvLabel").textContent = week ? `${fmt(a, { day: "numeric", month: "short" })} – ${fmt(addDays(b, -1), { day: "numeric", month: "short", year: "numeric" })}` : rv.off === 0 ? "Today" : rv.off === -1 ? "Yesterday" : fmt(a, { weekday: "long", day: "numeric", month: "long" });
+  $("rvNext").disabled = rv.off >= 0;
+  const empty = !st.qs.length && !st.mocks.length && !st.cards.length && !st.made && !st.fixed && !st.focus;
+  if (empty) { $("rvBox").innerHTML = `<div class="tile empty"><p><b>Nothing saved for ${week ? "this week" : rv.off === 0 ? "today" : "this day"} yet.</b></p><p class="muted">Answer some questions in Practice, Quiz me or a mock, and your review fills in here.</p><p>${mdInline(rvAdvice(st, week)[0])}</p></div>`; return; }
+  const prev = week ? rvStats(addDays(a, -7), a) : null;
+  const kp = (v, label, d = "") => `<div><b class="serif">${v}</b><small>${label}</small>${d ? `<div class="small">${d}</div>` : ""}</div>`;
+  let html = `<div class="rvk">${kp(st.qs.length, "questions done", week ? rvDelta(st.qs.length, prev.qs.length) : "")}${kp(st.acc == null ? "–" : st.acc + "%", "accuracy", week ? rvDelta(st.acc, prev.acc, "%") : "")}${kp(st.got, "marks gained", week ? rvDelta(st.got, prev.got) : "")}${kp(st.lost, "marks lost")}${kp(st.made, "mistakes made")}${kp(st.fixed, "mistakes fixed", week ? rvDelta(st.fixed, prev.fixed) : "")}${st.focus || (week && prev.focus) ? kp(fmtMin(st.focus), "focus time", week ? rvDelta(st.focus, prev.focus, " min") : "") : ""}${st.cards.length ? kp(st.cards.length, "flashcards reviewed") : ""}</div>`;
+  if (week) {
+    const days = Array.from({ length: 7 }, (_, i) => { const d0 = addDays(a, i); return { l: fmt(d0, { weekday: "short" }), n: st.qs.filter((r) => r.d >= d0 && r.d < addDays(d0, 1)).length }; }), mx = Math.max(1, ...days.map((d) => d.n));
+    html += `<div class="tile"><b>Questions each day</b><div class="rvbars">${days.map((d) => `<div><span>${d.n || ""}</span><i style="height:${Math.round((d.n / mx) * 70)}%"></i><span>${d.l}</span></div>`).join("")}</div></div>`;
+  }
+  const ranked = st.topics.filter((t) => t.m >= 2).sort((x, y) => y.pct - x.pct);
+  if (st.topics.length) html += week
+    ? `<div class="grid2"><div class="tile"><b>Best topics</b>${ranked.slice(0, Math.min(3, Math.ceil(ranked.length / 2))).map((t) => `<div class="trow"><span>${esc(t.t)} <span class="muted small">${esc(keyLabel(t.k))}</span></span><b>${t.pct}%</b></div>`).join("") || '<p class="muted">Not enough marks yet.</p>'}</div><div class="tile"><b>Weakest topics</b>${ranked.slice(Math.min(3, Math.ceil(ranked.length / 2))).slice(-3).reverse().filter((t) => t.pct < 100).map((t) => `<div class="trow"><span>${esc(t.t)} <span class="muted small">${esc(keyLabel(t.k))}</span></span><b>${t.pct}%</b></div>`).join("") || '<p class="muted">Nothing weak this week.</p>'}</div></div>`
+    : `<div class="tile"><b>Topics studied</b>${st.topics.sort((x, y) => x.pct - y.pct).map((t) => `<div class="trow"><span>${esc(t.t)} <span class="muted small">${esc(keyLabel(t.k))} · ${t.n} question${t.n > 1 ? "s" : ""}</span></span><div class="bar"><i style="width:${t.pct}%;background:${heatColor(t.pct)}"></i></div><b>${t.s}/${t.m}</b></div>`).join("")}</div>`;
+  if (st.mocks.length) html += `<div class="tile"><b>Mocks and checked papers</b><table class="sctable"><tr><th>Paper</th><th>Date</th><th>Score</th><th>Estimated grade</th></tr>${st.mocks.map((m) => `<tr><td>${esc(keyLabel(m.k))}: ${esc(m.t.slice(6))}</td><td>${fmt(m.d, { weekday: "short", day: "numeric", month: "short" })}</td><td>${m.s}/${m.m} (${Math.round((m.s / Math.max(1, m.m)) * 100)}%)</td><td>${esc(m.g || "–")}</td></tr>`).join("")}</table></div>`;
+  const adv = rvAdvice(st, week);
+  html += `<div class="tile"><b>${week ? "Goals for next week" : rv.off === 0 ? "One thing to do tomorrow" : "One thing to do next"}</b>${week ? `<ol>${adv.map((x) => `<li>${mdInline(x)}</li>`).join("")}</ol>` : `<p>${mdInline(adv[0])}</p>`}</div>`;
+  if (st.qs.length < 5) html += `<p class="muted small">There isn't much data for this ${week ? "week" : "day"} yet, so treat these numbers as a rough guide.</p>`;
+  $("rvBox").innerHTML = html;
+}
+$("rvMode").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; rv.mode = b.dataset.v; rv.off = 0; renderReview(); });
+$("rvPrev").addEventListener("click", () => { rv.off--; renderReview(); });
+$("rvNext").addEventListener("click", () => { if (rv.off < 0) { rv.off++; renderReview(); } });
+$("rvToday").addEventListener("click", () => { rv.off = 0; renderReview(); });
+$("rvPrint").addEventListener("click", () => {
+  const w = window.open("", "_blank"); if (!w) { toast("Allow pop-ups for this page to print the review."); return; }
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Study mate AI review: ${esc(profileName())}</title><style>body{font:14px/1.5 system-ui,sans-serif;color:#141a33;max-width:800px;margin:24px auto;padding:0 16px}.rvk{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}.rvk>div,.tile{border:1px solid #dfe4f5;border-radius:10px;padding:10px;margin-bottom:10px}.rvk b{display:block;font-size:22px}.rvup{color:#1a7f37}.rvdown{color:#c62828}.trow{display:flex;justify-content:space-between;gap:8px;padding:3px 0}.bar{display:none}.muted{color:#5a6180}.small{font-size:12px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #dfe4f5;padding:5px 7px;text-align:left}.rvbars{display:flex;align-items:flex-end;gap:6px;height:90px}.rvbars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}.rvbars i{display:block;width:100%;background:#1f3fd1;min-height:2px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media print{button{display:none}}</style></head><body>
+    <h1 style="margin:0">Study mate AI: ${rv.mode === "week" ? "weekly" : "daily"} review</h1><p class="muted"><b>${esc(profileName())}</b> · ${esc($("rvLabel").textContent)}</p>${$("rvBox").innerHTML}
+    <p class="muted" style="margin-top:20px">Scores come from AI marking of practice work (double-checked by a second examiner) and are a guide, not official results.</p><button onclick="print()">Print or save as PDF</button></body></html>`);
+  w.document.close(); setTimeout(() => w.print(), 400);
+});
+onShow.review = renderReview;
 
 // ================= Accounts and sign-in =================
 let profiles = [{ id: PROFILE, name: "Me" }], me = null;

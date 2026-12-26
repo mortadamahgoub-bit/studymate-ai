@@ -1,6 +1,6 @@
 {
-  "version": "3.12.0",
-  "notes": "Every mark is now double-checked by a second examiner (mocks, papers done on paper, Practice, Quiz me, Mark my work, Script checker). It marks without seeing the first mark; disagreements are settled against the mark scheme and one final mark is shown. Test the marking includes it.",
+  "version": "3.13.0",
+  "notes": "New Review page: a daily and weekly review of your studying (questions, accuracy, marks gained and lost, topics, mistakes, mocks, goals), with earlier days and weeks and print or save as PDF. No AI requests.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -41,7 +41,7 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "4c63fa38f05a738e69340a3a4ae9914019e1a26196a2a8ad9f7ffdb8865d5c31"
+      "sha256": "011cd4bc61bb3065fbe52d4ce95ddaf54f14fe52f561d7e46a21a5a16d716b01"
     },
     {
       "path": "public/icons/apple-touch-icon.png",
@@ -61,7 +61,7 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "c73f73fb65ca5549e23f6ffecc605e04960e922b49fffaf42992cdabbb6f1a39"
+      "sha256": "a9d8cb1c908d88ba8044af9bd255e1767c3e65bef5dffbc33efd400809ff5947"
     },
     {
       "path": "public/manifest.webmanifest",

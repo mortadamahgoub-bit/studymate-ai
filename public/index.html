@@ -388,6 +388,7 @@ button.danger{color:var(--bad);border-color:rgba(229,72,77,.5)}
 .privnote{font-size:12.5px;color:var(--mute);text-align:center;margin:0}
 .planpick{display:flex;flex-wrap:wrap;gap:4px 14px}.planpick .tick{font-size:13.5px}
 .nuend{display:flex;flex-direction:column;gap:6px;margin:10px 0 4px}.nuend label{display:flex;align-items:center;gap:8px;flex-direction:row;margin:0;font-size:14px}.nuend input[type=radio]{width:16px;height:16px;flex:none;margin:0}.nuend #nuDays{width:80px}.nuend #nuDate{width:170px}
+.rvk{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}.rvk>div{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface)}.rvk b{display:block;font-size:26px}.rvk small{color:var(--mute)}.rvup{color:#3fb950}.rvdown{color:var(--bad,#e5484d)}.rvbars{display:flex;align-items:flex-end;gap:6px;height:90px;margin:8px 0}.rvbars div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}.rvbars i{display:block;width:100%;background:var(--gold);border-radius:4px 4px 0 0;min-height:2px}.rvbars span{font-size:12px;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -895,6 +896,17 @@ button.danger{color:var(--bad);border-color:rgba(229,72,77,.5)}
   </div>
  </section>
 
+ <section class="pane" id="p-review">
+  <div class="paper">
+   <h2>Review</h2>
+   <p class="lead">How your studying went, day by day and week by week. Worked out from your saved results, with no AI requests.</p>
+   <div class="row noprint" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
+    <div class="seg" id="rvMode"><button type="button" data-v="day" class="on">Daily</button><button type="button" data-v="week">Weekly</button></div>
+    <div class="row" style="gap:6px"><button type="button" class="ghost small" id="rvPrev" aria-label="Earlier">‹ Earlier</button><b id="rvLabel" style="min-width:190px;text-align:center"></b><button type="button" class="ghost small" id="rvNext" aria-label="Later">Later ›</button><button type="button" class="ghost small" id="rvToday">Today</button><button type="button" class="small" id="rvPrint">Print or save as PDF</button></div>
+   </div>
+   <div id="rvBox" style="margin-top:14px"></div>
+  </div>
+ </section>
  <section class="pane" id="p-progress">
   <div class="paper">
    <h2>Your progress</h2>
