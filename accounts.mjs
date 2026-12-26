@@ -22,7 +22,9 @@ export function createAccounts(store, getInvite, secure) {
     const t = tokenOf(req), s = t && sessions[th(t)];
     if (!s || s.exp < Date.now()) return null;
     const p = readList().find((x) => x.id === s.id && x.hash);
-    return p ? pub(p) : null;
+    if (!p || p.paused) return null;
+    if (!p.seen || Date.now() - p.seen > 10 * 60000) { const l = readList(), q = l.find((x) => x.id === p.id); q.seen = Date.now(); writeList(l); }   // "last active", saved at most every 10 minutes
+    return pub(p);
   }
   function startSession(res, id) {
     const t = crypto.randomBytes(32).toString("hex");
@@ -73,7 +75,7 @@ export function createAccounts(store, getInvite, secure) {
         p = l.find((x) => x.id === b.claim && !x.hash); if (!p) return { error: "That student already has an account. Sign in instead." };
       } else { p = { id: "s" + crypto.randomBytes(5).toString("hex") }; l.push(p); }
       const salt = crypto.randomBytes(16).toString("hex");
-      Object.assign(p, { name, user, salt, hash: hash(b.password, salt) });
+      Object.assign(p, { name, user, salt, hash: hash(b.password, salt), joined: Date.now() });
       const code = newCode(p);
       writeList(l); startSession(res, p.id);
       return { ok: true, user: pub(p), code };
@@ -84,6 +86,7 @@ export function createAccounts(store, getInvite, secure) {
       const p = readList().find((x) => x.user === user && x.hash);
       const ok = p && crypto.timingSafeEqual(Buffer.from(hash(b.password || "", p.salt), "hex"), Buffer.from(p.hash, "hex"));
       if (!ok) { failed(req, user); return { error: "Wrong username or password.", field: "password" }; }
+      if (p.paused) return { error: "Your access is paused. Ask the owner of the app.", field: "password" };
       fails.delete("user:" + user); startSession(res, p.id);
       return { ok: true, user: pub(p) };
     },
@@ -123,6 +126,12 @@ export function createAccounts(store, getInvite, secure) {
       const code = newCode(p); writeList(l); return { ok: true, code };
     },
     hasCode(req) { const me = who(req); const p = me && readList().find((x) => x.id === me.id); return !!p?.rhash; },
+    // Owner only (checked in server.mjs): details for the Users page. Never includes password hashes or recovery codes.
+    admin() { return readList().filter((p) => p.hash).map((p) => ({ ...pub(p), joined: p.joined || null, seen: p.seen || null, paused: !!p.paused, hasCode: !!p.rhash, sessions: Object.values(sessions).filter((x) => x.id === p.id && x.exp > Date.now()).length })); },
+    setPaused(id, on) { const l = readList(), p = l.find((x) => x.id === id && x.hash); if (!p) return { error: "No such account." }; p.paused = !!on; writeList(l); if (on) endSessions(id); return { ok: true }; },
+    signOutAll(id) { endSessions(id); return { ok: true }; },
+    removeById(id) { const l = readList(), p = l.find((x) => x.id === id && x.hash); if (!p) return { error: "No such account." };
+      if (p.id === "main") { delete p.user; delete p.salt; delete p.hash; delete p.rhash; delete p.rsalt; } else l.splice(l.indexOf(p), 1); writeList(l); endSessions(id); return { ok: true }; },
     // On the PC only: list everyone, and reset a forgotten password.
     list() { return readList().map(pub); },
     reset(b) {

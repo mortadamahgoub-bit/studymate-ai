@@ -198,10 +198,10 @@ const scoreOf = (t) => { const m = String(t).match(/Score:\s*(\d+(?:\.\d+)?)\s*\
 const topicOf = (t) => (String(t).match(/^\s*Topic:\s*(.+)$/im) || [])[1]?.trim();
 
 // ================= Tabs =================
-const TABS = [["home", "Dashboard"], ["subjects", "My subjects"], ["pp", "Practice"], ["script", "Script checker"], ["room", "Practice room"], ["ask", "Ask"], ["notes", "Notes maker"], ["quiz", "Quiz me"], ["mock", "Mock exam"], ["topic", "By topic"], ["mark", "Mark my work"], ["mist", "Mistakes"], ["cards", "Flashcards"],
+const TABS = [["users", "Users"], ["home", "Dashboard"], ["subjects", "My subjects"], ["pp", "Practice"], ["script", "Script checker"], ["room", "Practice room"], ["ask", "Ask"], ["notes", "Notes maker"], ["quiz", "Quiz me"], ["mock", "Mock exam"], ["topic", "By topic"], ["mark", "Mark my work"], ["mist", "Mistakes"], ["cards", "Flashcards"],
   ["sheets", "Formula sheets"], ["cmd", "Command words"], ["prac", "Practical skills"], ["essay", "Essay coach"], ["code", "Coding"],
   ["pattern", "Topic patterns"], ["night", "Exam night"], ["plan", "Plan & countdown"], ["progress", "Progress"], ["lib", "Library"]];
-const ICONS = {
+const ICONS = { users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.7.8 2.8 2.5 3 5.2"/>',
   subjects: '<path d="M4 5a2 2 0 0 1 2-2h5v17H6a2 2 0 0 0-2 2zM20 5a2 2 0 0 0-2-2h-5v17h5a2 2 0 0 1 2 2z"/>',
   home: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   pp: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/>',
@@ -227,7 +227,7 @@ const ICONS = {
   lib: '<path d="M4 4h6a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4z"/><path d="M20 4h-6a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h7z"/>',
 };
 const GROUPS = [["", ["home", "ask"]], ["Study", ["pp", "mock", "cards", "script", "mark", "quiz", "mist"]], ["Subjects", ["subjects", "progress", "plan", "room", "lib"]],
-  ["More tools", ["notes", "sheets", "cmd", "prac", "essay", "code", "topic", "pattern", "night"]]];
+  ["More tools", ["notes", "sheets", "cmd", "prac", "essay", "code", "topic", "pattern", "night"]], ["Owner", ["users"]]];
 const tabName = (k) => (k === "ask" ? "AI tutor" : TABS.find((t) => t[0] === k)[1]);
 $("tabs").innerHTML = GROUPS.map(([g, ks]) => `<div class="navgroup">${g ? `<span>${g}</span>` : ""}${ks.map((k) => `<button role="tab" type="button" data-k="${k}" aria-selected="false"><svg class="ico" viewBox="0 0 24 24">${ICONS[k]}</svg>${tabName(k)}</button>`).join("")}</div>`).join("");
 $("tabSel").innerHTML = TABS.map(([k, n]) => `<option value="${k}">${n}</option>`).join("");
@@ -1244,7 +1244,7 @@ function fillModels() {
   $("sModel").value = svc.models.some((m) => m.id === settings.model) ? settings.model : svc.default;
   $("sHave").textContent = [svc.openrouter && "OpenRouter key saved.", svc.anthropic && "Anthropic key saved."].filter(Boolean).join(" ") || "No key saved yet.";
 }
-$("setBtn").addEventListener("click", async () => { await checkStatus(); fillModels(); $("sDouble").checked = !!settings.doubleCheck; $("sSpeak").checked = !!settings.autoSpeak; renderLanUpd(); renderReset(); renderInvite(); $("accForm").innerHTML = ""; $("sCustom").value = settings.custom || ""; $("sStyle").value = settings.style; $("sKey").value = ""; $("sErr").textContent = ""; dlg.showModal(); });
+$("setBtn").addEventListener("click", async () => { await checkStatus(); fillModels(); $("sDouble").checked = !!settings.doubleCheck; $("sSpeak").checked = !!settings.autoSpeak; renderLanUpd(); renderReset(); renderInvite(); renderLimits(); $("accForm").innerHTML = ""; $("sCustom").value = settings.custom || ""; $("sStyle").value = settings.style; $("sKey").value = ""; $("sErr").textContent = ""; dlg.showModal(); });
 $("sClose").addEventListener("click", () => dlg.close());
 $("sSave").addEventListener("click", async () => {
   settings.model = $("sModel").value; settings.custom = $("sCustom").value.trim(); settings.style = $("sStyle").value; settings.doubleCheck = $("sDouble").checked; settings.autoSpeak = $("sSpeak").checked; local.set("settings", settings);
@@ -1841,7 +1841,7 @@ function setAuthMode(m) {
   $("aPass").autocomplete = up || rec ? "new-password" : "current-password"; $("aPass").placeholder = up || rec ? "At least 8 characters" : "Your password";
   $("authGo").textContent = up ? "Create account" : rec ? "Reset password" : "Sign in";
   $("authQ").textContent = up ? "Already have an account?" : rec ? "Remembered it?" : "New here?"; $("authSwitch").textContent = up || rec ? "Sign in" : "Create an account";
-  $("authForgot").hidden = m !== "login"; clearErrs(); drawMeter();
+  $("authForgot").hidden = m !== "login"; $("aPriv").hidden = !up; clearErrs(); drawMeter();
   (up ? $("aName") : $("aUser")).focus();
 }
 function showAuth(info) {
@@ -2584,11 +2584,77 @@ function gcCalc() {
 }
 $("gcBox").addEventListener("input", (e) => { if (e.target.matches("input")) gcCalc(); });
 
+// ================= Owner: link from Settings to the Users page =================
+function renderLimits() { $("limBox").hidden = !document.body.classList.contains("owner"); }
+$("limOpen").addEventListener("click", () => { dlg.close(); show("users"); });
+
+// ================= Owner: Users page =================
+// Everything here is also checked on the server: only the owner gets any of it. Shows usage and progress, never chats or answers.
+let usersData = null;
+const ago = (t) => { if (!t) return "never"; const m = Math.round((Date.now() - t) / 60000); return m < 2 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " days ago"; };
+const dstr = (t) => (t ? new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "–");
+async function renderUsers() {
+  const r = await fetch("/api/users"); if (!r.ok) { $("usList").innerHTML = '<p class="err">Only the owner of the app can see this page.</p>'; return; }
+  usersData = await r.json();
+  $("usDef").value = usersData.def; $("usInv").value = usersData.invite; $("usInv").disabled = $("usInvSave").disabled = usersData.inviteFixed;
+  $("usInvNote").textContent = usersData.inviteFixed ? "Set as INVITE_CODE in Render's settings, so change it there." : "Leave it empty to stop new sign-ups.";
+  $("usDefNote").textContent = !usersData.online ? "Limits apply on the website. The app on this computer has no limit." : usersData.env && !usersData.saved ? `Using ${usersData.env} from DAILY_LIMIT in Render until you save a number here. After that, this number is used.` : "Counts reset at midnight UTC.";
+  const today = usersData.users.reduce((a, u) => a + u.used, 0);
+  $("usStats").innerHTML = `<div><b>${usersData.users.length}</b>students</div><div><b>${usersData.users.filter((u) => u.seen && Date.now() - u.seen < 7 * DAY).length}</b>active this week</div><div><b>${today}</b>AI requests today</div><div><b>${usersData.users.filter((u) => u.paused).length}</b>paused</div>`;
+  drawUsers();
+}
+function drawUsers() {
+  const q = $("usQ").value.trim().toLowerCase(), list = usersData.users.filter((u) => !q || (u.name + " " + u.user).toLowerCase().includes(q)).sort((a, b) => (b.seen || 0) - (a.seen || 0));
+  $("usList").innerHTML = list.length ? `<table class="sctable ustable"><tr><th>Student</th><th>Joined</th><th>Last active</th><th>AI today</th><th></th></tr>${list.map((u) => `<tr class="${u.paused ? "paused" : ""}">
+    <td><b>${esc(u.name)}</b>${u.owner ? ' <span class="pill gold">You</span>' : ""}${u.paused ? ' <span class="pill">Paused</span>' : ""}<div class="muted">@${esc(u.user)}</div></td><td>${dstr(u.joined)}</td><td>${ago(u.seen)}</td>
+    <td>${u.used} of ${u.limit}${u.own != null ? ' <span class="muted">(own)</span>' : ""}</td><td><button type="button" class="ghost small" data-us="${esc(u.id)}">Open</button></td></tr>`).join("")}</table>` : '<p class="muted">No students match.</p>';
+}
+async function openUser(id) {
+  const box = $("usOne"); box.hidden = false; box.innerHTML = '<p class="muted"><span class="spin"></span>Loading…</p>'; box.scrollIntoView({ behavior: "smooth", block: "start" });
+  const r = await fetch("/api/users/one?id=" + encodeURIComponent(id)); const u = await r.json(); if (!r.ok) { box.innerHTML = `<p class="err">${esc(u.error)}</p>`; return; }
+  const days = Array.from({ length: 30 }, (_, i) => new Date(Date.now() - (29 - i) * DAY).toISOString().slice(0, 10));
+  const maxA = Math.max(1, ...days.map((d) => u.activity[d] || 0)), maxU = Math.max(1, ...days.map((d) => u.usage[d] || 0));
+  const bars = (src, max, label) => `<div class="usbars" aria-label="${label}">${days.map((d) => `<i style="height:${Math.round(((src[d] || 0) / max) * 100)}%" title="${new Date(d + "T12:00").toLocaleDateString(undefined, { day: "numeric", month: "short" })}: ${src[d] || 0}"></i>`).join("")}</div>`;
+  const kl = (k) => (typeof keyLabel === "function" ? keyLabel(k) : k);
+  box.innerHTML = `<div class="cardhead"><div><h3 class="serif" style="margin:0">${esc(u.name)} <span class="muted">@${esc(u.user)}</span></h3><p class="muted" style="margin:4px 0 0">Joined ${dstr(u.joined)} · last active ${ago(u.seen)} · signed in on ${u.sessions} device${u.sessions === 1 ? "" : "s"} · recovery code ${u.hasCode ? "saved" : "not set"}${u.paused ? " · <b>paused</b>" : ""}</p></div><button type="button" class="iconbtn" id="usClose" aria-label="Close">✕</button></div>
+    <div class="kpis"><div><b class="big">${u.answers}</b><span>questions answered</span></div><div><b class="big">${u.accuracy ?? "–"}${u.accuracy != null ? "%" : ""}</b><span>accuracy</span></div><div><b class="big">${u.week}</b><span>answered this week</span></div><div><b class="big">${u.mistakesOpen}</b><span>mistakes to fix (${u.mistakesFixed} fixed)</span></div></div>
+    <div class="grid2"><div><h4>Study activity, last 30 days</h4>${bars(u.activity, maxA, "Study activity")}</div><div><h4>AI requests, last 30 days</h4>${bars(u.usage, maxU, "AI requests")}<p class="muted">Today: ${u.used} of ${u.limit}</p></div></div>
+    <div class="grid2"><div><h4>Subjects</h4>${u.subjects.length ? u.subjects.map((x) => `<div class="trow"><span>${esc(kl(x.k))}</span><div class="bar"><i style="width:${x.pct || 0}%"></i></div><b>${x.pct ?? "–"}%</b></div><div class="muted small">${x.n} answers · last ${ago(x.last)}</div>`).join("") : '<p class="muted">Nothing yet.</p>'}</div>
+      <div><h4>Weakest topics</h4>${u.weak.length ? u.weak.map((t) => `<div class="trow"><span>${esc(t.t)} <span class="muted small">${esc(kl(t.k))}</span></span><b>${t.pct}%</b></div>`).join("") : '<p class="muted">Not enough answers yet.</p>'}</div></div>
+    <h4>Mocks and checked papers</h4>${u.mocks.length ? `<table class="sctable"><tr><th>Paper</th><th>Date</th><th>Score</th><th>Estimated grade</th></tr>${u.mocks.map((m) => `<tr><td>${esc(kl(m.k))}: ${esc(m.t)}</td><td>${dstr(m.d)}</td><td>${m.s}/${m.m} (${Math.round((m.s / Math.max(1, m.m)) * 100)}%)</td><td>${esc(m.g || "–")}</td></tr>`).join("")}</table>` : '<p class="muted">None yet.</p>'}
+    <h4>Manage</h4>
+    <div class="row"><label style="width:200px">Daily AI limit<input type="number" min="0" max="2000" id="usLim" value="${u.own ?? ""}" placeholder="Default (${usersData.def})"></label><button type="button" class="small" data-act="limit">Save limit</button></div>
+    <div class="row" style="margin-top:10px"><label style="width:200px">New password<input type="password" id="usPw" autocomplete="new-password" placeholder="At least 8 characters"></label><button type="button" class="ghost small" data-act="password">Reset password</button></div>
+    ${u.id === usersData.me ? '<p class="muted">This is your own account, so it can\'t be paused, signed out or deleted from here.</p>' : `<div class="row" style="margin-top:10px">
+      <button type="button" class="ghost small" data-act="${u.paused ? "resume" : "pause"}">${u.paused ? "Resume access" : "Pause access"}</button>
+      <button type="button" class="ghost small" data-act="signout">Sign out everywhere</button>
+      <button type="button" class="ghost small danger" data-act="delete">Delete account…</button></div>`}
+    <div class="err" id="usErr"></div><p class="muted small">Chats, written answers and photos stay private and aren't shown here.</p>`;
+  $("usClose").addEventListener("click", () => (box.hidden = true));
+  box.querySelectorAll("[data-act]").forEach((b) => b.addEventListener("click", async () => {
+    const act = b.dataset.act, body = { id: u.id, action: act };
+    if (act === "limit") body.value = $("usLim").value;
+    if (act === "password") { body.password = $("usPw").value; if (body.password.length < 8) { $("usErr").textContent = "Use at least 8 characters."; return; } }
+    if (act === "delete") { body.confirm = prompt(`This deletes ${u.name}'s account (@${u.user}). They won't be able to sign in. Type DELETE to confirm.`) || ""; if (!body.confirm) return; }
+    if (act === "pause" && !confirm(`Pause ${u.name}? They're signed out and can't sign in until you resume them.`)) return;
+    const r = await post("/api/users/action", body);
+    if (!r.ok) { $("usErr").textContent = r.error || "Couldn't do that."; return; }
+    toast({ limit: "Limit saved.", password: "Password reset. Tell the student their new password.", pause: "Access paused.", resume: "Access resumed.", signout: "Signed out on every device.", delete: "Account deleted." }[act]);
+    await renderUsers(); if (act === "delete") $("usOne").hidden = true; else openUser(u.id);
+  }));
+}
+$("usList").addEventListener("click", (e) => { const b = e.target.closest("[data-us]"); if (b) openUser(b.dataset.us); });
+$("usQ").addEventListener("input", () => usersData && drawUsers());
+$("usDefSave").addEventListener("click", async () => { const r = await post("/api/limits", { def: $("usDef").value }); if (r.students) { toast("Default limit saved."); renderUsers(); } else toast(r.error || "Couldn't save."); });
+$("usInvSave").addEventListener("click", async () => { const r = await post("/api/invite", { invite: $("usInv").value.trim() }); if (r.ok) { toast("Invite code saved."); renderUsers(); } else toast(r.error || "Couldn't save."); });
+$("usInvCopy").addEventListener("click", () => { const c = $("usInv").value.trim(); if (!c) return toast("Set an invite code first."); const link = location.origin + "/?invite=" + encodeURIComponent(c); navigator.clipboard?.writeText(link).then(() => toast("Invite link copied. Send it only to students you trust."), () => toast("Invite link: " + link)); });
+onShow.users = () => { if (!document.body.classList.contains("owner")) return show("home"); renderUsers(); };
+
 (async () => {
   let info = null; try { info = await (await fetch("/api/account/info")).json(); } catch {}
   if (!info?.user) { showAuth(info); return; }
   if (info.user.id !== PROFILE) { localStorage.setItem("sm:profile", JSON.stringify(info.user.id)); location.reload(); return; }
-  me = info.user; profiles = [me]; renderMe(); $("accInvite").hidden = !info.admin; $("accTest").hidden = !info.admin;
+  me = info.user; profiles = [me]; renderMe(); $("accInvite").hidden = !info.admin; $("accTest").hidden = !info.admin; document.body.classList.toggle("owner", !!info.admin);
   if (!info.hasCode) setTimeout(() => toast("Tip: get a recovery code in Settings, in case you forget your password."), 4000);
   await loadSaved(); renderCountdown(); loadChat(); checkStatus(); updatePoints(); booted = true;
   show(local.get("tab", "home"));

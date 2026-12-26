@@ -379,6 +379,13 @@ main:has(#p-pp.on){max-width:1120px}
 .gcrow{display:grid;grid-template-columns:1fr 90px 70px;gap:10px;align-items:center;margin:6px 0}.gcrow input{min-height:36px}
 .gcb{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.gcb label{width:78px;font-size:12.5px}.gcb input{min-height:34px}
 @media(max-width:700px){.ttrow{grid-template-columns:1fr auto}.ttrow>span:first-child{grid-column:1/-1;font-weight:600}}
+.limrow{display:grid;grid-template-columns:1fr 110px 110px;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.limrow input{min-height:34px}
+body:not(.owner) #tabs [data-k=users]{display:none}
+.ustable td{vertical-align:top}.ustable tr.paused td{opacity:.6}
+.usone{margin:14px 0}.usone h4{margin:16px 0 8px;font-size:13px;color:var(--gold);text-transform:uppercase;letter-spacing:.06em}
+.usbars{display:flex;align-items:flex-end;gap:2px;height:70px;border-bottom:1px solid var(--line)}.usbars i{flex:1;background:var(--gold);border-radius:2px 2px 0 0;min-height:1px;opacity:.85}
+button.danger{color:var(--bad);border-color:rgba(229,72,77,.5)}
+.privnote{font-size:12.5px;color:var(--mute);text-align:center;margin:0}
 </style>
 </head>
 <body>
@@ -397,6 +404,7 @@ main:has(#p-pp.on){max-width:1120px}
   <label id="aClaimL" hidden>Keep the progress already saved on this computer?<select id="aClaim"></select></label>
   <div class="err" id="authErr" role="alert"></div>
   <button type="submit" id="authGo" class="authbtn gold">Sign in</button>
+  <p class="privnote" id="aPriv" hidden>The owner of this app can see your progress, marks and how much you use the AI. Your chats are saved only on your own device, so the owner can't see them. The app doesn't show the owner your written answers or photos. To answer you, the app sends what you write and upload to an outside AI service.</p>
   <p class="authswitch"><span id="authQ">New here?</span> <button type="button" class="linkbtn" id="authSwitch">Create an account</button></p>
   <p class="authswitch" id="authForgot"><button type="button" class="linkbtn" id="authForgotBtn">Forgot your password?</button></p>
  </form>
@@ -744,6 +752,21 @@ main:has(#p-pp.on){max-width:1120px}
   </div>
  </section>
 
+ <section class="pane" id="p-users">
+  <div class="paper">
+   <p class="eyebrow">Owner only</p>
+   <h2 class="serif">Users</h2>
+   <p class="lead">Everyone who has an account, how much they use the AI, and how their studying is going. Chats, written answers and photos stay private.</p>
+   <div class="stat" id="usStats"></div>
+   <div class="grid2">
+    <div class="tile"><h3 class="serif" style="margin-top:0">Daily AI limit</h3><div class="row"><label style="flex:1">Default for every student<input id="usDef" type="number" min="0" max="2000"></label><button type="button" class="small" id="usDefSave">Save</button></div><p class="muted small" id="usDefNote"></p></div>
+    <div class="tile"><h3 class="serif" style="margin-top:0">Invites</h3><div class="row"><label style="flex:1">Invite code<input id="usInv" autocomplete="off" maxlength="40"></label><button type="button" class="small" id="usInvSave">Save</button><button type="button" class="ghost small" id="usInvCopy">Copy invite link</button></div><p class="muted small" id="usInvNote"></p></div>
+   </div>
+   <div class="tile usone" id="usOne" hidden></div>
+   <label style="margin-top:14px">Search<input id="usQ" placeholder="Name or username"></label>
+   <div id="usList"></div>
+  </div>
+ </section>
  <section class="pane" id="p-plan">
   <div class="paper">
    <h2>Exam countdown and revision plan</h2>
@@ -948,8 +971,14 @@ main:has(#p-pp.on){max-width:1120px}
  <h3>Your account</h3>
  <p class="muted" id="accInfo"></p>
  <div class="row"><button type="button" class="ghost small" id="accRen">Change my name</button><button type="button" class="ghost small" id="accPw">Change password</button><button type="button" class="ghost small" id="accInstall" hidden>Install the app</button><button type="button" class="ghost small" id="accCode">Recovery code</button><button type="button" class="ghost small" id="accInvite" hidden>Copy invite link</button><button type="button" class="ghost small" id="accTest" hidden>Test the marking</button><button type="button" class="ghost small" id="accOut">Log out</button><button type="button" class="ghost small" id="accDel">Delete my account</button></div>
+ <p class="muted small">The owner of this app can see your progress, marks and how much you use the AI. Your chats are saved only on your own device, so the owner can't see them. The app doesn't show the owner your written answers or photos. To answer you, the app sends what you write and upload to an outside AI service.</p>
  <div id="accForm"></div>
  <div id="accTestOut" style="margin-top:10px"></div>
+ <div id="limBox" hidden>
+  <h3>Students and daily AI limits</h3>
+  <p class="muted">See every student, change their daily AI limit, reset passwords and pause access on the Users page.</p>
+  <button type="button" class="small" id="limOpen">Open the Users page</button>
+ </div>
  <div id="accReset" hidden>
   <h3>Reset a student's password</h3>
   <p class="muted">For a student who forgot theirs. Only possible on this computer.</p>

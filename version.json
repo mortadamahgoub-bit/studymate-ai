@@ -1,6 +1,6 @@
 {
-  "version": "3.6.0",
-  "notes": "Test the marking (owner), best free model for each job, calculation checks, tutor remembers your weak topics and mistakes, install on your phone, exam timetable with calendar file, grade calculator, tidier question pictures.",
+  "version": "3.7.0",
+  "notes": "Users page for the owner: every student with join date, last active and AI use, their progress and mocks, daily AI limits (default and per student, kept through restarts), password reset, pause, sign out everywhere, delete, invite code and link. Students see a note on what the owner can and can't see.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -13,7 +13,7 @@
     },
     {
       "path": "accounts.mjs",
-      "sha256": "5433b8473f56a937a2359d6dca8d065f01e14da165603aabf5cdbc412b2338e3"
+      "sha256": "a210110e307b1e13aedf74b6b227c211abda3fc6e0c1bb7802a9b6b7ac799dfc"
     },
     {
       "path": "downloader.mjs",
@@ -41,7 +41,7 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "d26272f7484c99ec948d50bcab3c8d514bd58e2dcd55b6c2b11f5b439902393e"
+      "sha256": "4470aebec98240a0ac7494f549135bb0a0bde9aa646ec9391bb7714a73b14006"
     },
     {
       "path": "public/icons/apple-touch-icon.png",
@@ -61,7 +61,7 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "bd6581cfdd92ee2c46e187ecad67f0457359918ed74cb3ca09e44865a640281b"
+      "sha256": "de55376a28d1141fe2177d73816a15e48fd2756a8340412ef45cdb04d794479f"
     },
     {
       "path": "public/manifest.webmanifest",
@@ -237,7 +237,7 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "2aca9c47ba1f69912e89c3969e4da5422690bf6ef93eb9b0e2bb3b89b1a9a870"
+      "sha256": "176a54f6f2e321c0f0b8e4ebf5c5dc77bd4cd1aeec11f4715a122b0ad9551a36"
     },
     {
       "path": "store.mjs",

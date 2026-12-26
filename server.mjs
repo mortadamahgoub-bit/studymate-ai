@@ -62,12 +62,38 @@ const ACC = createAccounts(store, getInviteCode, ONLINE);
 // The owner: whoever sits at the PC, or online the account named in ADMIN_USER. They can reset passwords and set the invite code.
 const isAdmin = (req, me) => X.isLocal(req) || (!!process.env.ADMIN_USER && me?.user === process.env.ADMIN_USER.trim().toLowerCase());
 // Online, everyone shares one OpenRouter key, so each student gets a daily number of AI requests.
-const DAILY = Number(process.env.DAILY_LIMIT) || 60, used = new Map();
+// The owner sets a default and per-student limits in Settings (saved in limits.json). That setting wins over DAILY_LIMIT
+// in the host's settings, which is only used until the owner saves one. Counts are saved too, so a restart or sleep doesn't reset them.
+const todayUTC = () => new Date().toISOString().slice(0, 10);
+const LIM = () => store.get("limits.json") || {};
+const defaultLimit = () => { const l = LIM(); return Number.isFinite(l.def) ? l.def : Number(process.env.DAILY_LIMIT) || 30; };
+const limitFor = (id) => { const v = LIM().per?.[id]; return Number.isFinite(v) ? v : defaultLimit(); };
+function usage() { let u = store.get("usage.json"); if (!u || u.day !== todayUTC()) u = { day: todayUTC(), n: {} }; return u; }
 function overLimit(me) {
   if (!ONLINE || !me) return false;
-  const k = me.id + ":" + new Date().toISOString().slice(0, 10), n = (used.get(k) || 0) + 1;
-  if (used.size > 5000) used.clear();
-  used.set(k, n); return n > DAILY;
+  const u = usage(), n = (u.n[me.id] || 0) + 1;
+  if (n > limitFor(me.id)) return true;            // a refused request isn't counted
+  u.n[me.id] = n; store.set("usage.json", u);
+  const h = store.get("usagehist.json") || {}, day = todayUTC(), mine = (h[me.id] ||= {}); mine[day] = (mine[day] || 0) + 1;
+  for (const d of Object.keys(mine)) if (d < new Date(Date.now() - 31 * 86400000).toISOString().slice(0, 10)) delete mine[d];
+  store.set("usagehist.json", h); return false;
+}
+// What the owner sees about one student: account facts and study numbers, never chats, answers or photos.
+function studentSummary(id) {
+  const prog = store.get(dataKey("progress", id)) || [], mis = store.get(dataKey("mistakes", id)) || [], DAYMS = 86400000;
+  const graded = prog.filter((r) => r.k && r.src !== "cards" && !/^MOCK:/.test(r.t)), mocks = prog.filter((r) => /^MOCK:/.test(r.t)).sort((a, b) => b.d - a.d);
+  const subj = {}; for (const r of graded) { const x = (subj[r.k] ||= { s: 0, m: 0, n: 0, last: 0 }); x.s += r.s; x.m += r.m; x.n++; x.last = Math.max(x.last, r.d || 0); }
+  const topics = {}; for (const r of graded) { const x = (topics[r.k + "|" + r.t] ||= { k: r.k, t: r.t, s: 0, m: 0, n: 0 }); x.s += r.s; x.m += r.m; x.n++; }
+  const days = {}; for (const r of prog) { const d = new Date(r.d || 0).toISOString().slice(0, 10); days[d] = (days[d] || 0) + 1; }
+  const since = (n) => graded.filter((r) => r.d > Date.now() - n * DAYMS);
+  return {
+    answers: graded.length, accuracy: graded.reduce((a, r) => a + r.m, 0) ? Math.round((graded.reduce((a, r) => a + r.s, 0) / graded.reduce((a, r) => a + r.m, 0)) * 100) : null,
+    week: since(7).length, subjects: Object.entries(subj).map(([k, v]) => ({ k, n: v.n, pct: v.m ? Math.round((v.s / v.m) * 100) : null, last: v.last })).sort((a, b) => b.n - a.n),
+    weak: Object.values(topics).filter((t) => t.m && t.n >= 2).map((t) => ({ k: t.k, t: t.t, n: t.n, pct: Math.round((t.s / t.m) * 100) })).sort((a, b) => a.pct - b.pct).slice(0, 8),
+    mocks: mocks.slice(0, 10).map((m) => ({ k: m.k, t: m.t.replace(/^MOCK:\s*/, ""), s: m.s, m: m.m, g: m.g || "", d: m.d })),
+    mistakesOpen: mis.filter((m) => !m.fixed).length, mistakesFixed: mis.filter((m) => m.fixed).length,
+    activity: days, usage: (store.get("usagehist.json") || {})[id] || {},
+  };
 }
 const dataKey = (k, p) => (p === "main" ? "" : `profiles/${String(p).replace(/[^a-z0-9_-]/gi, "")}/`) + String(k).replace(/[^a-z0-9_-]/gi, "_") + ".json";
 
@@ -247,8 +273,41 @@ const server = http.createServer(async (req, res) => {
       if (!me) return url.pathname === "/api/status" ? send(res, 200, { needLogin: true }) : send(res, 401, { error: "Sign in first.", needLogin: true });
     }
     if (!X.isLocal(req) && /^\/api\/(key|lan|update)/.test(url.pathname)) return send(res, 403, { error: "This setting can only be changed on the computer running the app." });
-    if (/^\/api\/(profiles|invite)/.test(url.pathname) && !isAdmin(req, me)) return send(res, 403, { error: "Only the owner of the app can do this." });
+    if (/^\/api\/(profiles|invite|limits|users)/.test(url.pathname) && !isAdmin(req, me)) return send(res, 403, { error: "Only the owner of the app can do this." });
     if (url.pathname === "/api/profiles" && req.method === "GET") return send(res, 200, ACC.list());
+    if (url.pathname === "/api/users" && req.method === "GET") {
+      const u = usage(), l = LIM();
+      return send(res, 200, { online: ONLINE, me: me?.id || null, def: defaultLimit(), saved: Number.isFinite(l.def), env: Number(process.env.DAILY_LIMIT) || null, invite: getInviteCode(), inviteFixed: !!process.env.INVITE_CODE,
+        users: ACC.admin().map((p) => ({ ...p, used: u.n[p.id] || 0, own: Number.isFinite(l.per?.[p.id]) ? l.per[p.id] : null, limit: limitFor(p.id), owner: !!me && p.id === me.id })) });
+    }
+    if (url.pathname === "/api/users/one" && req.method === "GET") {
+      const id = String(url.searchParams.get("id") || ""), p = ACC.admin().find((x) => x.id === id); if (!p) return send(res, 404, { error: "No such student." });
+      return send(res, 200, { ...p, used: usage().n[id] || 0, limit: limitFor(id), own: Number.isFinite(LIM().per?.[id]) ? LIM().per[id] : null, ...studentSummary(id) });
+    }
+    if (url.pathname === "/api/users/action" && req.method === "POST") {
+      const b = await readBody(req), id = String(b.id || ""), self = !!me && id === me.id;
+      if (!ACC.admin().some((x) => x.id === id)) return send(res, 404, { error: "No such student." });
+      let r;
+      if (b.action === "pause") r = self ? { error: "You can't pause your own account." } : ACC.setPaused(id, true);
+      else if (b.action === "resume") r = ACC.setPaused(id, false);
+      else if (b.action === "signout") r = self ? { error: "Use Log out for your own account." } : ACC.signOutAll(id);
+      else if (b.action === "delete") r = self ? { error: "You can't delete your own account here." } : b.confirm !== "DELETE" ? { error: 'Type DELETE to confirm.' } : ACC.removeById(id);
+      else if (b.action === "password") r = ACC.reset({ id, password: b.password });
+      else if (b.action === "limit") { const l = LIM(); l.per = l.per || {}; const v = b.value === "" || b.value == null ? null : Math.max(0, Math.min(2000, Math.round(Number(b.value)))); if (v == null || !Number.isFinite(v)) delete l.per[id]; else l.per[id] = v; store.set("limits.json", l); r = { ok: true }; }
+      else r = { error: "Unknown action." };
+      return send(res, r.ok ? 200 : 400, r);
+    }
+    if (url.pathname === "/api/limits") {
+      if (req.method === "POST") {
+        const b = await readBody(req), l = LIM(), num = (v) => (v === "" || v == null ? null : Math.max(0, Math.min(2000, Math.round(Number(v)))));
+        if ("def" in b) { const d = num(b.def); if (d == null) delete l.def; else if (Number.isFinite(d)) l.def = d; }
+        l.per = l.per || {}; for (const [id, v] of Object.entries(b.per || {}).slice(0, 500)) { const n = num(v); if (n == null || !Number.isFinite(n)) delete l.per[id]; else l.per[id] = n; }
+        store.set("limits.json", l);
+      }
+      const l = LIM(), u = usage();
+      return send(res, 200, { online: ONLINE, def: defaultLimit(), saved: Number.isFinite(l.def), env: Number(process.env.DAILY_LIMIT) || null,
+        students: ACC.list().filter((p) => p.user).map((p) => ({ ...p, used: u.n[p.id] || 0, own: Number.isFinite(l.per?.[p.id]) ? l.per[p.id] : null, limit: limitFor(p.id) })) });
+    }
     if (url.pathname === "/api/pp/list" && req.method === "GET") {
       try { return send(res, 200, { papers: await listOfficial(String(url.searchParams.get("code") || ""), library), status: loadStatus(String(url.searchParams.get("code") || "")) }); }
       catch (e) { return send(res, 502, { error: "Couldn't reach the board's website: " + e.message }); }
@@ -319,7 +378,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname === "/api/invite" && req.method === "GET") return send(res, 200, { invite: process.env.INVITE_CODE || store.get("settings.json")?.invite || "", fixed: !!process.env.INVITE_CODE });
     if (ONLINE && /^\/api\/(download|library\/upload|library\/rescan)/.test(url.pathname) && req.method === "POST") return send(res, 400, { error: "The online version can't store past-paper PDFs. Use the app on a PC for the Library." });
-    if ((url.pathname === "/api/chat" || url.pathname === "/api/json") && overLimit(me)) return send(res, 429, { error: `You've used today's ${DAILY} AI requests. They reset at midnight (UTC). This keeps the shared free AI working for everyone.` });
+    if ((url.pathname === "/api/chat" || url.pathname === "/api/json") && overLimit(me)) return send(res, 429, { error: `You've used today's ${limitFor(me.id)} AI requests. They reset at midnight (UTC). This keeps the shared free AI working for everyone.` });
     if (url.pathname === "/api/invite" && req.method === "POST") {
       const b = await readBody(req), v = String(b.invite || "").trim();
       if (process.env.INVITE_CODE) return send(res, 400, { error: "The invite code is set on the online host (INVITE_CODE). Change it there." });
