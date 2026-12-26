@@ -15,7 +15,7 @@ export function createAccounts(store, getInvite, secure) {
   const fails = new Map();
 
   const hash = (pw, salt) => crypto.scryptSync(String(pw), salt, 32).toString("hex");
-  const pub = (p) => ({ id: p.id, name: p.name, user: p.user || null, plan: p.plan || null });
+  const pub = (p) => ({ id: p.id, name: p.name, user: p.user || null, plan: p.plan || null, role: p.role === "admin" ? "admin" : "student" });
   // A study plan limits a student to some boards/levels (and optionally subjects). Checked strictly, since it comes from the owner's page or a signed invite link.
   const CODE_RE = /^[A-Za-z0-9]{3,6}$/;
   function cleanPlan(v) {
@@ -152,6 +152,38 @@ export function createAccounts(store, getInvite, secure) {
     signOutAll(id) { endSessions(id); return { ok: true }; },
     removeById(id) { const l = readList(), p = l.find((x) => x.id === id && x.hash); if (!p) return { error: "No such account." };
       if (p.id === "main") { delete p.user; delete p.salt; delete p.hash; delete p.rhash; delete p.rsalt; } else l.splice(l.indexOf(p), 1); writeList(l); endSessions(id); return { ok: true }; },
+    // ---- Users page lock: the owner opens the page with a separate page password (admins don't need it).
+    // Only a salted hash is kept. An unlock lasts 30 minutes from the last use, and only on the device (sign-in) that unlocked it.
+    lockSet: () => !!store.get("ownerlock.json")?.hash,
+    isUnlocked(req) { const t = tokenOf(req), s = t && sessions[th(t)]; if (!s || !(s.unlock > Date.now())) return false; s.unlock = Date.now() + 30 * 60000; return true; },
+    unlock(req, pw) {
+      const me = who(req); if (!me) return { error: "Sign in first." };
+      if (tooMany(req, "lock:" + me.id)) return { error: "Too many wrong tries. Wait 15 minutes and try again." };
+      const L = store.get("ownerlock.json"); if (!L?.hash) return { error: "No page password yet.", needSet: true };
+      const ok = crypto.timingSafeEqual(Buffer.from(hash(pw || "", L.salt), "hex"), Buffer.from(L.hash, "hex"));
+      if (!ok) { failed(req, "lock:" + me.id); return { error: "Wrong page password.", field: "password" }; }
+      const s = sessions[th(tokenOf(req))]; s.unlock = Date.now() + 30 * 60000; saveSessions(); return { ok: true };
+    },
+    lock(req) { const t = tokenOf(req), s = t && sessions[th(t)]; if (s) { delete s.unlock; saveSessions(); } return { ok: true }; },
+    // Set the page password: the first time with the owner's own account password; later with the old page password,
+    // or with the owner's recovery code if they've forgotten it (the code is then used up and a new one is given).
+    setLock(req, b) {
+      const me = who(req); if (!me) return { error: "Sign in first." };
+      if (tooMany(req, "lock:" + me.id)) return { error: "Too many wrong tries. Wait 15 minutes and try again." };
+      const e = checkPw(b.password); if (e) return { error: e, field: "password" };
+      const l = readList(), p = l.find((x) => x.id === me.id), L = store.get("ownerlock.json");
+      let code;
+      if (!L?.hash) { if (hash(b.account || "", p.salt) !== p.hash) { failed(req, "lock:" + me.id); return { error: "Your account password is wrong.", field: "account" }; } }
+      else if (b.old) { if (hash(b.old, L.salt) !== L.hash) { failed(req, "lock:" + me.id); return { error: "The current page password is wrong.", field: "old" }; } }
+      else if (b.code) { const g = normCode(b.code); if (!p.rhash || g.length !== 16 || hash(g, p.rsalt) !== p.rhash) { failed(req, "lock:" + me.id); return { error: "That recovery code is wrong.", field: "code" }; } code = newCode(p); writeList(l); }
+      else return { error: "Type the current page password, or your recovery code." };
+      if (b.password === b.account || hash(b.password, p.salt) === p.hash) return { error: "Use a different password from your account password.", field: "password" };
+      const salt = crypto.randomBytes(16).toString("hex"); store.set("ownerlock.json", { salt, hash: hash(b.password, salt), d: Date.now() });
+      for (const s of Object.values(sessions)) delete s.unlock;           // every device has to unlock again with the new one
+      const s = sessions[th(tokenOf(req))]; s.unlock = Date.now() + 30 * 60000; saveSessions();
+      return { ok: true, code };
+    },
+    setRole(id, role) { const l = readList(), p = l.find((x) => x.id === id && x.hash); if (!p) return { error: "No such account." }; if (role === "admin") p.role = "admin"; else delete p.role; writeList(l); return { ok: true }; },
     // On the PC only: list everyone, and reset a forgotten password.
     list() { return readList().map(pub); },
     reset(b) {

@@ -406,7 +406,7 @@ button.danger{color:var(--bad);border-color:rgba(229,72,77,.5)}
   <div class="err" id="authErr" role="alert"></div>
   <button type="submit" id="authGo" class="authbtn gold">Sign in</button>
   <p class="privnote" id="aPlanNote" hidden></p>
-  <p class="privnote" id="aPriv" hidden>The owner of this app can see your progress, marks and how much you use the AI. Your chats are saved only on your own device, so the owner can't see them. The app doesn't show the owner your written answers or photos. To answer you, the app sends what you write and upload to an outside AI service.</p>
+  <p class="privnote" id="aPriv" hidden>The owner and admins of this app can see your progress, marks and how much you use the AI. Your chats are saved only on your own device, so they can't see them. The app doesn't show them your written answers or photos. To answer you, the app sends what you write and upload to an outside AI service.</p>
   <p class="authswitch"><span id="authQ">New here?</span> <button type="button" class="linkbtn" id="authSwitch">Create an account</button></p>
   <p class="authswitch" id="authForgot"><button type="button" class="linkbtn" id="authForgotBtn">Forgot your password?</button></p>
  </form>
@@ -759,6 +759,9 @@ button.danger{color:var(--bad);border-color:rgba(229,72,77,.5)}
    <p class="eyebrow">Owner only</p>
    <h2 class="serif">Users</h2>
    <p class="lead">Everyone who has an account, how much they use the AI, and how their studying is going. Chats, written answers and photos stay private.</p>
+   <div class="tile" id="usLock" hidden></div>
+   <div id="usMain">
+   <div class="row" style="justify-content:flex-end;margin-bottom:8px" id="usOwnerBar" hidden><button type="button" class="ghost small" id="usPwChange">Change page password</button><button type="button" class="ghost small" id="usLockNow">Lock the page</button></div>
    <div class="stat" id="usStats"></div>
    <div class="grid2">
     <div class="tile"><h3 class="serif" style="margin-top:0">Daily AI limit</h3><div class="row"><label style="flex:1">Default for every student<input id="usDef" type="number" min="0" max="2000"></label><button type="button" class="small" id="usDefSave">Save</button></div><p class="muted small" id="usDefNote"></p></div>
@@ -767,6 +770,8 @@ button.danger{color:var(--bad);border-color:rgba(229,72,77,.5)}
    <div class="tile usone" id="usOne" hidden></div>
    <label style="margin-top:14px">Search<input id="usQ" placeholder="Name or username"></label>
    <div id="usList"></div>
+   <div class="tile" id="usLogBox" hidden style="margin-top:14px"><h3 class="serif" style="margin-top:0">Recent changes</h3><div id="usLog"></div></div>
+   </div>
   </div>
  </section>
  <section class="pane" id="p-plan">
@@ -973,7 +978,7 @@ button.danger{color:var(--bad);border-color:rgba(229,72,77,.5)}
  <h3>Your account</h3>
  <p class="muted" id="accInfo"></p>
  <div class="row"><button type="button" class="ghost small" id="accRen">Change my name</button><button type="button" class="ghost small" id="accPw">Change password</button><button type="button" class="ghost small" id="accInstall" hidden>Install the app</button><button type="button" class="ghost small" id="accCode">Recovery code</button><button type="button" class="ghost small" id="accInvite" hidden>Copy invite link</button><button type="button" class="ghost small" id="accTest" hidden>Test the marking</button><button type="button" class="ghost small" id="accOut">Log out</button><button type="button" class="ghost small" id="accDel">Delete my account</button></div>
- <p class="muted small">The owner of this app can see your progress, marks and how much you use the AI. Your chats are saved only on your own device, so the owner can't see them. The app doesn't show the owner your written answers or photos. To answer you, the app sends what you write and upload to an outside AI service.</p>
+ <p class="muted small">The owner and admins of this app can see your progress, marks and how much you use the AI. Your chats are saved only on your own device, so they can't see them. The app doesn't show them your written answers or photos. To answer you, the app sends what you write and upload to an outside AI service.</p>
  <div id="accForm"></div>
  <div id="accTestOut" style="margin-top:10px"></div>
  <div id="limBox" hidden>

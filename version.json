@@ -1,6 +1,6 @@
 {
-  "version": "3.9.0",
-  "notes": "Study plans: the owner picks which boards, levels and subjects each student sees (on the Users page, or with an invite link that carries a plan). Students on a plan only see those subjects and the tools that fit them, and the server refuses other papers.",
+  "version": "3.10.0",
+  "notes": "Users page protection: the owner opens it with a separate page password (30 minutes per device, reset with the recovery code). Roles: the owner can make someone an admin, who opens the page with their normal sign-in and manages students only. Log of every change.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -13,7 +13,7 @@
     },
     {
       "path": "accounts.mjs",
-      "sha256": "ae3ad96eee52d99ddc6dc6c60916528bf41fec42f28cc45b89fa30d8f85acb01"
+      "sha256": "954f4f930af71725a4ad5d2e18043fdfc036ec20ea106f4bc3410939bfbe1679"
     },
     {
       "path": "downloader.mjs",
@@ -41,7 +41,7 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "9867cafaa5c79ba301027c988b575f08a3cebeaa4102fe83c62eaed5dd7ef9b9"
+      "sha256": "e75ad0d0657569c9c64b28909d086fb71394dcd47eef09586b62ea6727a8cfb9"
     },
     {
       "path": "public/icons/apple-touch-icon.png",
@@ -61,7 +61,7 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "0496d02e3a35038543f85ded40a2aa651a2ee46e514b6efc347dab9b7729760c"
+      "sha256": "3c306ff9d24f3f28f195c63671250f1c3fb970de7b2377b5555ec98763e0dc22"
     },
     {
       "path": "public/manifest.webmanifest",
@@ -237,7 +237,7 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "c45aaf672bb9d98b2481201aa4dcd59e43f8fd173e86b7060741e639773ae10e"
+      "sha256": "fc6466fa79fc007d7cda0d0922e4f2c58b1e508c70c7d298102646eb5cc902bc"
     },
     {
       "path": "store.mjs",

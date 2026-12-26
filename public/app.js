@@ -2643,11 +2643,18 @@ let usersData = null;
 const ago = (t) => { if (!t) return "never"; const m = Math.round((Date.now() - t) / 60000); return m < 2 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " days ago"; };
 const dstr = (t) => (t ? new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "–");
 async function renderUsers() {
-  const r = await fetch("/api/users"); if (!r.ok) { $("usList").innerHTML = '<p class="err">Only the owner of the app can see this page.</p>'; return; }
-  usersData = await r.json();
+  const r = await fetch("/api/users"), j = await r.json().catch(() => ({}));
+  if (j.locked) return showUsersLock();
+  $("usLock").hidden = true; $("usMain").hidden = false;
+  if (!r.ok) { $("usList").innerHTML = `<p class="err">${esc(j.error || "Only the owner and admins can see this page.")}</p>`; return; }
+  usersData = j; const own = j.role === "owner";
+  $("usOwnerBar").hidden = !own; $("usLogBox").hidden = !own;
+  $("usDef").disabled = $("usDefSave").disabled = !own; if (!own) { $("usInv").disabled = $("usInvSave").disabled = true; }
+  $("usLog").innerHTML = (j.log || []).length ? j.log.map((x) => `<div class="trow"><span><b>@${esc(x.by)}</b> ${esc(x.action)} ${esc(x.target)}</span><span class="muted">${ago(x.d)}</span></div>`).join("") : '<p class="muted">Nothing yet.</p>';
   $("usDef").value = usersData.def; $("usInv").value = usersData.invite; $("usInv").disabled = $("usInvSave").disabled = usersData.inviteFixed;
   $("usInvNote").textContent = usersData.inviteFixed ? "Set as INVITE_CODE in Render's settings, so change it there." : "Leave it empty to stop new sign-ups.";
-  $("usDefNote").textContent = !usersData.online ? "Limits apply on the website. The app on this computer has no limit." : usersData.env && !usersData.saved ? `Using ${usersData.env} from DAILY_LIMIT in Render until you save a number here. After that, this number is used.` : "Counts reset at midnight UTC.";
+  if (usersData.role === "admin") { $("usDefNote").textContent = "Only the owner can change the default."; $("usInvNote").textContent = "Only the owner can change the invite code."; }
+  else $("usDefNote").textContent = !usersData.online ? "Limits apply on the website. The app on this computer has no limit." : usersData.env && !usersData.saved ? `Using ${usersData.env} from DAILY_LIMIT in Render until you save a number here. After that, this number is used.` : "Counts reset at midnight UTC.";
   const today = usersData.users.reduce((a, u) => a + u.used, 0);
   $("usStats").innerHTML = `<div><b>${usersData.users.length}</b>students</div><div><b>${usersData.users.filter((u) => u.seen && Date.now() - u.seen < 7 * DAY).length}</b>active this week</div><div><b>${today}</b>AI requests today</div><div><b>${usersData.users.filter((u) => u.paused).length}</b>paused</div>`;
   drawUsers();
@@ -2655,7 +2662,7 @@ async function renderUsers() {
 function drawUsers() {
   const q = $("usQ").value.trim().toLowerCase(), list = usersData.users.filter((u) => !q || (u.name + " " + u.user).toLowerCase().includes(q)).sort((a, b) => (b.seen || 0) - (a.seen || 0));
   $("usList").innerHTML = list.length ? `<table class="sctable ustable"><tr><th>Student</th><th>Joined</th><th>Last active</th><th>AI today</th><th></th></tr>${list.map((u) => `<tr class="${u.paused ? "paused" : ""}">
-    <td><b>${esc(u.name)}</b>${u.owner ? ' <span class="pill gold">You</span>' : ""}${u.paused ? ' <span class="pill">Paused</span>' : ""}<div class="muted">@${esc(u.user)}${u.plan ? " · " + esc(planLabel(u.plan)) : ""}</div></td><td>${dstr(u.joined)}</td><td>${ago(u.seen)}</td>
+    <td><b>${esc(u.name)}</b>${u.owner ? ' <span class="pill gold">Owner</span>' : u.role === "admin" ? ' <span class="pill gold">Admin</span>' : ""}${u.paused ? ' <span class="pill">Paused</span>' : ""}<div class="muted">@${esc(u.user)}${u.plan ? " · " + esc(planLabel(u.plan)) : ""}</div></td><td>${dstr(u.joined)}</td><td>${ago(u.seen)}</td>
     <td>${u.used} of ${u.limit}${u.own != null ? ' <span class="muted">(own)</span>' : ""}</td><td><button type="button" class="ghost small" data-us="${esc(u.id)}">Open</button></td></tr>`).join("")}</table>` : '<p class="muted">No students match.</p>';
 }
 async function openUser(id) {
@@ -2675,7 +2682,8 @@ async function openUser(id) {
     <div><b>Study plan:</b> ${esc(planLabel(u.plan))}</div><div id="usPlan" style="margin:6px 0 12px"></div>
     <div class="row"><label style="width:200px">Daily AI limit<input type="number" min="0" max="2000" id="usLim" value="${u.own ?? ""}" placeholder="Default (${usersData.def})"></label><button type="button" class="small" data-act="limit">Save limit</button></div>
     <div class="row" style="margin-top:10px"><label style="width:200px">New password<input type="password" id="usPw" autocomplete="new-password" placeholder="At least 8 characters"></label><button type="button" class="ghost small" data-act="password">Reset password</button></div>
-    ${u.id === usersData.me ? '<p class="muted">This is your own account, so it can\'t be paused, signed out or deleted from here.</p>' : `<div class="row" style="margin-top:10px">
+    ${usersData.role === "owner" && u.id !== usersData.me && !u.owner ? `<div class="row" style="margin-top:10px"><span><b>Role:</b> ${u.role === "admin" ? "Admin (can open this page and manage students, without the page password)" : "Student"}</span><button type="button" class="ghost small" data-act="role" data-role="${u.role === "admin" ? "student" : "admin"}">${u.role === "admin" ? "Remove admin" : "Make admin"}</button></div>` : ""}
+    ${u.id === usersData.me || u.owner || (usersData.role === "admin" && u.role === "admin") ? `<p class="muted">${u.id === usersData.me ? "This is your own account, so it can't be paused, signed out or deleted from here." : "Only the owner can manage this account."}</p>` : `<div class="row" style="margin-top:10px">
       <button type="button" class="ghost small" data-act="${u.paused ? "resume" : "pause"}">${u.paused ? "Resume access" : "Pause access"}</button>
       <button type="button" class="ghost small" data-act="signout">Sign out everywhere</button>
       <button type="button" class="ghost small danger" data-act="delete">Delete account…</button></div>`}
@@ -2684,14 +2692,15 @@ async function openUser(id) {
   if (u.id === usersData.me) $("usPlan").innerHTML = '<p class="muted small">You always see everything.</p>';
   else planEditor($("usPlan"), u.plan, async (plan) => { const r = await post("/api/users/action", { id: u.id, action: "plan", plan }); if (r.ok) { toast(plan ? "Plan saved. It applies next time they open the app." : "Plan removed: they see everything."); openUser(u.id); renderUsers(); } else $("usErr").textContent = r.error || "Couldn't save."; }, "Save plan");
   box.querySelectorAll("[data-act]").forEach((b) => b.addEventListener("click", async () => {
-    const act = b.dataset.act, body = { id: u.id, action: act };
+    const act = b.dataset.act, body = { id: u.id, action: act, role: b.dataset.role };
+    if (act === "role" && b.dataset.role === "admin" && !confirm(`Make ${u.name} an admin? They'll be able to open this page without the page password and manage students (not you or other admins).`)) return;
     if (act === "limit") body.value = $("usLim").value;
     if (act === "password") { body.password = $("usPw").value; if (body.password.length < 8) { $("usErr").textContent = "Use at least 8 characters."; return; } }
     if (act === "delete") { body.confirm = prompt(`This deletes ${u.name}'s account (@${u.user}). They won't be able to sign in. Type DELETE to confirm.`) || ""; if (!body.confirm) return; }
     if (act === "pause" && !confirm(`Pause ${u.name}? They're signed out and can't sign in until you resume them.`)) return;
     const r = await post("/api/users/action", body);
     if (!r.ok) { $("usErr").textContent = r.error || "Couldn't do that."; return; }
-    toast({ limit: "Limit saved.", password: "Password reset. Tell the student their new password.", pause: "Access paused.", resume: "Access resumed.", signout: "Signed out on every device.", delete: "Account deleted." }[act]);
+    toast({ role: b.dataset.role === "admin" ? "They're an admin now." : "Admin removed. It applies straight away.", limit: "Limit saved.", password: "Password reset. Tell the student their new password.", pause: "Access paused.", resume: "Access resumed.", signout: "Signed out on every device.", delete: "Account deleted." }[act]);
     await renderUsers(); if (act === "delete") $("usOne").hidden = true; else openUser(u.id);
   }));
 }
@@ -2710,6 +2719,32 @@ $("usInvPlan").addEventListener("click", () => {
   }, "Copy invite link with this plan");
 });
 $("usInvCopy").addEventListener("click", () => { const c = $("usInv").value.trim(); if (!c) return toast("Set an invite code first."); const link = location.origin + "/?invite=" + encodeURIComponent(c); navigator.clipboard?.writeText(link).then(() => toast("Invite link copied. Send it only to students you trust."), () => toast("Invite link: " + link)); });
+// The owner's lock screen: create the page password the first time, unlock it, or reset it with the recovery code.
+async function showUsersLock(mode) {
+  const st = await (await fetch("/api/users/lock")).json().catch(() => ({}));
+  mode ||= st.set ? "unlock" : "set";
+  $("usMain").hidden = true; const box = $("usLock"); box.hidden = false;
+  const f = (id, label, ac) => `<label>${label}<input type="password" id="${id}" autocomplete="${ac}"></label>`;
+  box.innerHTML = `<h3 class="serif" style="margin-top:0">${mode === "unlock" ? "Enter the page password" : mode === "set" ? "Create a page password" : mode === "change" ? "Change the page password" : "Reset the page password"}</h3>
+    <p class="muted">${mode === "unlock" ? "This page has its own password, separate from your sign-in. It stays open for 30 minutes on this device." : mode === "set" ? "The Users page gets its own password, so nobody can open it with just your sign-in. Make it different from your account password." : mode === "change" ? "Every device will need the new password." : "Use the recovery code you saved for your account. You'll get a new recovery code afterwards."}</p>
+    ${mode === "unlock" ? f("lkPw", "Page password", "off") : ""}
+    ${mode === "set" ? f("lkAcc", "Your account password", "current-password") : ""}${mode === "change" ? f("lkOld", "Current page password", "off") : ""}
+    ${mode === "forgot" ? `<label>Recovery code<input id="lkCode" autocomplete="off" placeholder="XXXX-XXXX-XXXX-XXXX"></label>` : ""}
+    ${mode !== "unlock" ? f("lkNew", "New page password (at least 8 characters)", "new-password") : ""}
+    <div class="err" id="lkErr"></div>
+    <div class="row" style="margin-top:10px"><button type="button" class="gold small" id="lkGo">${mode === "unlock" ? "Open the page" : "Save"}</button>${mode === "unlock" ? '<button type="button" class="linkbtn" id="lkForgot">Forgot it?</button>' : mode !== "set" ? '<button type="button" class="ghost small" id="lkBack">Back</button>' : ""}</div>`;
+  box.querySelector("input")?.focus();
+  $("lkForgot")?.addEventListener("click", () => showUsersLock("forgot")); $("lkBack")?.addEventListener("click", () => (mode === "change" ? renderUsers() : showUsersLock("unlock")));
+  box.onkeydown = (e) => { if (e.key === "Enter") $("lkGo")?.click(); };
+  $("lkGo").addEventListener("click", async () => {
+    const body = mode === "unlock" ? { op: "unlock", password: $("lkPw").value } : { op: "set", password: $("lkNew").value, account: $("lkAcc")?.value, old: $("lkOld")?.value, code: $("lkCode")?.value };
+    const r = await post("/api/users/lock", body); if (!r.ok) { $("lkErr").textContent = r.error || "Couldn't do that."; return; }
+    if (r.code) { box.innerHTML = `<h3 class="serif" style="margin-top:0">Page password reset</h3><p>Your recovery code was used up. Here's your new one. Save it somewhere safe: it won't be shown again.</p><div class="codebox">${esc(r.code)}</div><div class="row" style="margin-top:10px"><button type="button" class="gold small" id="lkDone">Continue</button></div>`; $("lkDone").addEventListener("click", renderUsers); return; }
+    toast(mode === "unlock" ? "Unlocked for 30 minutes." : "Page password saved."); renderUsers();
+  });
+}
+$("usLockNow").addEventListener("click", async () => { await post("/api/users/lock", { op: "lock" }); $("usOne").hidden = true; showUsersLock("unlock"); });
+$("usPwChange").addEventListener("click", () => showUsersLock("change"));
 onShow.users = () => { if (!document.body.classList.contains("owner")) return show("home"); renderUsers(); };
 
 // ================= Study plans: a student sees only the boards, levels and subjects the owner chose =================
@@ -2759,7 +2794,7 @@ function planEditor(box, plan, onSave, saveLabel) {
   let info = null; try { info = await (await fetch("/api/account/info")).json(); } catch {}
   if (!info?.user) { showAuth(info); return; }
   if (info.user.id !== PROFILE) { localStorage.setItem("sm:profile", JSON.stringify(info.user.id)); location.reload(); return; }
-  me = info.user; profiles = [me]; renderMe(); if (!info.admin && me.plan) applyPlan(me.plan); $("accInvite").hidden = !info.admin; $("accTest").hidden = !info.admin; document.body.classList.toggle("owner", !!info.admin);
+  me = info.user; profiles = [me]; renderMe(); if (!info.admin && me.plan) applyPlan(me.plan); $("accInvite").hidden = !info.admin; $("accTest").hidden = !info.admin; document.body.classList.toggle("owner", !!info.staff);
   if (!info.hasCode) setTimeout(() => toast("Tip: get a recovery code in Settings, in case you forget your password."), 4000);
   await loadSaved(); migrateSeen(); renderCountdown(); loadChat(); checkStatus(); updatePoints(); booted = true;
   show(local.get("tab", "home"));

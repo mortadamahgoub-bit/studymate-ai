@@ -60,7 +60,15 @@ const ONLINE = store.online;   // running on an online host (Render + Neon) inst
 const getInviteCode = () => process.env.INVITE_CODE || store.get("settings.json")?.invite || "";
 const ACC = createAccounts(store, getInviteCode, ONLINE);
 // The owner: whoever sits at the PC, or online the account named in ADMIN_USER. They can reset passwords and set the invite code.
-const isAdmin = (req, me) => X.isLocal(req) || (!!process.env.ADMIN_USER && me?.user === process.env.ADMIN_USER.trim().toLowerCase());
+const isAdmin = (req, me) => X.isLocal(req) || (!!process.env.ADMIN_USER && me?.user === process.env.ADMIN_USER.trim().toLowerCase());   // the owner
+const isOwnerAcct = (p) => !!process.env.ADMIN_USER && p?.user === process.env.ADMIN_USER.trim().toLowerCase();
+// Who may use the Users page: the owner after entering the page password, or an admin (no page password).
+function staff(req, me) {
+  if (!me) return null;
+  if (isAdmin(req, me)) return ACC.isUnlocked(req) ? "owner" : "locked";
+  return me.role === "admin" ? "admin" : null;
+}
+function audit(me, action, target) { const l = store.get("auditlog.json") || []; l.unshift({ d: Date.now(), by: me?.user || "?", action, target: target || "" }); store.set("auditlog.json", l.slice(0, 300)); }
 // Online, everyone shares one OpenRouter key, so each student gets a daily number of AI requests.
 // The owner sets a default and per-student limits in Settings (saved in limits.json). That setting wins over DAILY_LIMIT
 // in the host's settings, which is only used until the owner saves one. Counts are saved too, so a restart or sleep doesn't reset them.
@@ -256,14 +264,14 @@ const server = http.createServer(async (req, res) => {
     // Accounts: signing up, in and out is open; everything else needs a signed-in student.
     if (url.pathname.startsWith("/api/account/")) {
       const a = url.pathname.slice(13);
-      if (req.method === "GET" && a === "info") { const w = ACC.who(req); return send(res, 200, { ...ACC.info(req), hasCode: ACC.hasCode(req), admin: !!w && isAdmin(req, w) }); }
+      if (req.method === "GET" && a === "info") { const w = ACC.who(req); return send(res, 200, { ...ACC.info(req), hasCode: ACC.hasCode(req), admin: !!w && isAdmin(req, w), staff: !!w && (isAdmin(req, w) || w.role === "admin") }); }
       if (req.method === "GET" && a === "invite") { const w = ACC.who(req); if (!w || !isAdmin(req, w)) return send(res, 403, { error: "Only the owner can see the invite link." }); return send(res, 200, { code: String(getInviteCode() || "") }); }
       if (req.method === "POST") {
         const b = await readBody(req);
         const r = a === "signup" ? ACC.signup(req, res, b) : a === "login" ? ACC.login(req, res, b) : a === "logout" ? ACC.logout(req, res)
           : a === "recover" ? ACC.recover(req, res, b) : a === "newcode" ? ACC.newCode(req, b)
           : a === "rename" ? ACC.rename(req, b) : a === "password" ? ACC.password(req, b) : a === "delete" ? ACC.remove(req, b)
-          : a === "reset" && isAdmin(req, ACC.who(req)) && ACC.who(req) ? ACC.reset(b) : { error: "Not found" };
+          : a === "reset" && staff(req, ACC.who(req)) === "owner" ? ACC.reset(b) : { error: a === "reset" ? "Open the Users page with the page password first." : "Not found" };
         return send(res, r.ok ? 200 : 400, r);
       }
     }
@@ -273,12 +281,27 @@ const server = http.createServer(async (req, res) => {
       if (!me) return url.pathname === "/api/status" ? send(res, 200, { needLogin: true }) : send(res, 401, { error: "Sign in first.", needLogin: true });
     }
     if (!X.isLocal(req) && /^\/api\/(key|lan|update)/.test(url.pathname)) return send(res, 403, { error: "This setting can only be changed on the computer running the app." });
-    if (/^\/api\/(profiles|invite|limits|users)/.test(url.pathname) && !isAdmin(req, me)) return send(res, 403, { error: "Only the owner of the app can do this." });
+    // The Users page and everything on it. The lock endpoints are open to the owner so they can unlock.
+    if (url.pathname === "/api/users/lock") {
+      if (!isAdmin(req, me)) return send(res, 403, { error: "Only the owner can do this." });
+      if (req.method === "GET") return send(res, 200, { set: ACC.lockSet(), unlocked: ACC.isUnlocked(req) });
+      const b = await readBody(req);
+      const r = b.op === "unlock" ? ACC.unlock(req, b.password) : b.op === "lock" ? ACC.lock(req) : b.op === "set" ? ACC.setLock(req, b) : { error: "Unknown." };
+      if (r.ok && b.op === "set") audit(me, "changed the page password");
+      return send(res, r.ok ? 200 : 400, r);
+    }
+    const role = /^\/api\/(profiles|invite|limits|users)/.test(url.pathname) ? staff(req, me) : null;
+    if (/^\/api\/(profiles|invite|limits|users)/.test(url.pathname)) {
+      if (role === "locked") return send(res, 403, { error: "Enter the page password first.", locked: true });
+      if (!role) return send(res, 403, { error: "Only the owner and admins can do this." });
+      // Admins manage students only: no default limit, invite code changes, roles, or other admins and the owner.
+      if (role === "admin" && req.method !== "GET" && (/^\/api\/(profiles|invite|limits)/.test(url.pathname))) return send(res, 403, { error: "Only the owner can change this." });
+    }
     if (url.pathname === "/api/profiles" && req.method === "GET") return send(res, 200, ACC.list());
     if (url.pathname === "/api/users" && req.method === "GET") {
       const u = usage(), l = LIM();
-      return send(res, 200, { online: ONLINE, me: me?.id || null, def: defaultLimit(), saved: Number.isFinite(l.def), env: Number(process.env.DAILY_LIMIT) || null, invite: getInviteCode(), inviteFixed: !!process.env.INVITE_CODE,
-        users: ACC.admin().map((p) => ({ ...p, used: u.n[p.id] || 0, own: Number.isFinite(l.per?.[p.id]) ? l.per[p.id] : null, limit: limitFor(p.id), owner: !!me && p.id === me.id })) });
+      return send(res, 200, { online: ONLINE, me: me?.id || null, role, log: role === "owner" ? (store.get("auditlog.json") || []).slice(0, 50) : [], def: defaultLimit(), saved: Number.isFinite(l.def), env: Number(process.env.DAILY_LIMIT) || null, invite: getInviteCode(), inviteFixed: !!process.env.INVITE_CODE,
+        users: ACC.admin().map((p) => ({ ...p, used: u.n[p.id] || 0, own: Number.isFinite(l.per?.[p.id]) ? l.per[p.id] : null, limit: limitFor(p.id), owner: isOwnerAcct(p) || (!!me && p.id === me.id && role === "owner") })) });
     }
     if (url.pathname === "/api/users/one" && req.method === "GET") {
       const id = String(url.searchParams.get("id") || ""), p = ACC.admin().find((x) => x.id === id); if (!p) return send(res, 404, { error: "No such student." });
@@ -286,9 +309,12 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname === "/api/users/planlink" && req.method === "POST") { const b = await readBody(req), t = ACC.planToken(b.plan); return t ? send(res, 200, { token: t }) : send(res, 400, { error: "Pick at least one board and level." }); }
     if (url.pathname === "/api/users/action" && req.method === "POST") {
-      const b = await readBody(req), id = String(b.id || ""), self = !!me && id === me.id;
-      if (!ACC.admin().some((x) => x.id === id)) return send(res, 404, { error: "No such student." });
+      const b = await readBody(req), id = String(b.id || ""), self = !!me && id === me.id, target = ACC.admin().find((x) => x.id === id);
+      if (!target) return send(res, 404, { error: "No such student." });
+      if (role === "admin" && (self || target.role === "admin" || isOwnerAcct(target) || b.action === "role")) return send(res, 403, { error: "Admins can only manage students. Ask the owner." });
       let r;
+      if (b.action === "role") r = self || isOwnerAcct(target) ? { error: "You can't change your own role." } : ACC.setRole(id, b.role === "admin" ? "admin" : "student");
+      else
       if (b.action === "pause") r = self ? { error: "You can't pause your own account." } : ACC.setPaused(id, true);
       else if (b.action === "resume") r = ACC.setPaused(id, false);
       else if (b.action === "signout") r = self ? { error: "Use Log out for your own account." } : ACC.signOutAll(id);
@@ -297,6 +323,7 @@ const server = http.createServer(async (req, res) => {
       else if (b.action === "plan") r = ACC.setPlan(id, b.plan);
       else if (b.action === "limit") { const l = LIM(); l.per = l.per || {}; const v = b.value === "" || b.value == null ? null : Math.max(0, Math.min(2000, Math.round(Number(b.value)))); if (v == null || !Number.isFinite(v)) delete l.per[id]; else l.per[id] = v; store.set("limits.json", l); r = { ok: true }; }
       else r = { error: "Unknown action." };
+      if (r.ok) audit(me, { role: b.role === "admin" ? "made admin" : "made student", pause: "paused", resume: "resumed", signout: "signed out everywhere", delete: "deleted the account of", password: "reset the password of", limit: `set the daily limit (${b.value === "" || b.value == null ? "default" : b.value}) for`, plan: "changed the study plan of" }[b.action] || b.action, "@" + target.user);
       return send(res, r.ok ? 200 : 400, r);
     }
     if (url.pathname === "/api/limits") {
@@ -304,7 +331,7 @@ const server = http.createServer(async (req, res) => {
         const b = await readBody(req), l = LIM(), num = (v) => (v === "" || v == null ? null : Math.max(0, Math.min(2000, Math.round(Number(v)))));
         if ("def" in b) { const d = num(b.def); if (d == null) delete l.def; else if (Number.isFinite(d)) l.def = d; }
         l.per = l.per || {}; for (const [id, v] of Object.entries(b.per || {}).slice(0, 500)) { const n = num(v); if (n == null || !Number.isFinite(n)) delete l.per[id]; else l.per[id] = n; }
-        store.set("limits.json", l);
+        store.set("limits.json", l); audit(me, "changed daily limits");
       }
       const l = LIM(), u = usage();
       return send(res, 200, { online: ONLINE, def: defaultLimit(), saved: Number.isFinite(l.def), env: Number(process.env.DAILY_LIMIT) || null,
