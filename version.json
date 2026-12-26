@@ -1,6 +1,6 @@
 {
-  "version": "3.13.2",
-  "notes": "Practice room: readable paper names (series, unit name and code), a version filter (R papers, version A, Cambridge variants), and a note on what paper codes mean and which regions sit which version, from the boards' own documents.",
+  "version": "3.14.0",
+  "notes": "Practice room: AI walk-through. Pick a question number and the AI walks you through it step by step (Hint, Next step, I don't get this step, Show full answer, or ask anything), using that question's confirmed mark scheme and a picture of the question when it has a diagram.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -41,7 +41,7 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "c8b5b6bf669b28057ec1783796fad168397b1f977b62874fab847ad7f7a3282f"
+      "sha256": "8e075b01620210156029fb313465ff1fd027318430fc62a8a56403df7dc0a681"
     },
     {
       "path": "public/icons/apple-touch-icon.png",
@@ -61,7 +61,7 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "7f9fabf5df1deb8b5de0e19d2725b96fe53ddc749835bf504d043e85f64f1690"
+      "sha256": "69f589439ae04dd0d59a6408caa38b4e02118a2f9d75f282e6648a4a20458e5d"
     },
     {
       "path": "public/manifest.webmanifest",
@@ -237,7 +237,7 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "7da4bea06d1941b69c1131973a200926d5d41545b70b663597769d4df232193b"
+      "sha256": "8a712b5625da74dbb0324b87e569019043ff62647131ae5cc06521fe51a1ed19"
     },
     {
       "path": "store.mjs",

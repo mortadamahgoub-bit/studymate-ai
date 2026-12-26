@@ -389,6 +389,7 @@ button.danger{color:var(--bad);border-color:rgba(229,72,77,.5)}
 .planpick{display:flex;flex-wrap:wrap;gap:4px 14px}.planpick .tick{font-size:13.5px}
 .nuend{display:flex;flex-direction:column;gap:6px;margin:10px 0 4px}.nuend label{display:flex;align-items:center;gap:8px;flex-direction:row;margin:0;font-size:14px}.nuend input[type=radio]{width:16px;height:16px;flex:none;margin:0}.nuend #nuDays{width:80px}.nuend #nuDate{width:170px}
 .rvk{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}.rvk>div{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface)}.rvk b{display:block;font-size:26px}.rvk small{color:var(--mute)}.rvup{color:#3fb950}.rvdown{color:var(--bad,#e5484d)}.rvbars{display:flex;align-items:flex-end;gap:6px;height:90px;margin:8px 0}.rvbars div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}.rvbars i{display:block;width:100%;background:var(--gold);border-radius:4px 4px 0 0;min-height:2px}.rvbars span{font-size:12px;color:var(--mute)}
+.roomwrap.ai{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:12px;align-items:start}.roomwrap.ai .aiwalk{margin-top:12px;position:sticky;top:10px;max-height:86vh;overflow:auto}.ailog{display:flex;flex-direction:column;gap:8px;margin:8px 0}.ailog .me{align-self:flex-end;background:var(--goldbg);border-radius:12px;padding:6px 10px;max-width:85%}.ailog .bot{border-left:3px solid var(--gold);padding-left:10px}@media(max-width:1000px){.roomwrap.ai{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -566,11 +567,19 @@ button.danger{color:var(--bad);border-color:rgba(229,72,77,.5)}
   <div class="paper wide">
    <h2 class="serif">Practice room</h2>
    <p class="lead">A question paper and its mark scheme side by side. Works best on a laptop.</p>
-   <div class="row"><label style="flex:2">Paper<select id="rmPaper"></select></label><div class="seg" id="rmLayout"><button type="button" data-v="side" class="on">Side by side</button><button type="button" data-v="stack">Top and bottom</button></div><button type="button" class="ghost small" id="rmMs">Hide mark scheme</button></div>
+   <div class="row"><label style="flex:2">Paper<select id="rmPaper"></select></label><div class="seg" id="rmLayout"><button type="button" data-v="side" class="on">Side by side</button><button type="button" data-v="stack">Top and bottom</button></div><button type="button" class="ghost small" id="rmMs">Hide mark scheme</button><button type="button" class="small" id="rmAiBtn">AI walk-through</button></div>
    <div class="row" style="margin-top:6px"><label style="max-width:260px">Version<select id="rmVer"><option value="">All versions</option></select></label></div>
    <details class="tile" id="rmNote" style="margin-top:8px"><summary><b>What do the paper codes and versions mean?</b></summary><div id="rmNoteBox"></div></details>
    <div class="err" id="rmErr"></div>
-   <div class="room side" id="rmBox"></div>
+   <div class="roomwrap" id="rmWrap"><div class="room side" id="rmBox"></div>
+   <div class="tile aiwalk" id="rmAi" hidden>
+    <div class="cardhead"><b>AI walk-through</b><button type="button" class="iconbtn" id="rmAiClose" aria-label="Close">✕</button></div>
+    <div class="row"><label style="flex:1">Question number<input id="rmAiNum" placeholder="e.g. 12 or 12(b)" autocomplete="off"></label><button type="button" class="small" id="rmAiGo">Start</button></div>
+    <div id="rmAiQ"></div><div id="rmAiLog" class="ailog"></div>
+    <div class="row" id="rmAiBtns" hidden style="flex-wrap:wrap;gap:6px"><button type="button" class="ghost small" data-ai="hint">Hint</button><button type="button" class="ghost small" data-ai="next">Next step</button><button type="button" class="ghost small" data-ai="lost">I don't get this step</button><button type="button" class="ghost small" data-ai="full">Show full answer</button></div>
+    <div class="row" id="rmAiAskRow" hidden><input id="rmAiAsk" placeholder="Ask anything about this question" style="flex:1"><button type="button" class="small" id="rmAiSend">Ask</button></div>
+    <p class="muted small" style="margin-bottom:0">Each reply uses 1 AI request. Only this question is sent, not the whole paper.</p>
+   </div></div>
   </div>
  </section>
 

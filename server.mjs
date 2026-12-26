@@ -10,7 +10,7 @@ import { Library, matches } from "./library.mjs";
 import * as X from "./extras.mjs";
 import { createAccounts } from "./accounts.mjs";
 import { openStore } from "./store.mjs";
-import { pickPapers, ppContext, listOfficial, loadOfficial, loadStatus, buildMix, marksReady, practice, officialAnswer, paperList, loadPair, officialUrl, initPaperChecks } from "./pastpapers.mjs";
+import { pickPapers, ppContext, listOfficial, loadOfficial, loadStatus, buildMix, marksReady, practice, officialAnswer, paperList, loadPair, officialUrl, initPaperChecks, splitQuestions } from "./pastpapers.mjs";
 import { Downloader, CATALOG } from "./downloader.mjs";
 import * as OR from "./openrouter.mjs";
 
@@ -385,6 +385,13 @@ const server = http.createServer(async (req, res) => {
       const b = await readBody(req);
       try { return send(res, 200, await practice(library, String(b.code || ""), safePattern(b.m), { kind: ["mcq", "written"].includes(b.kind) ? b.kind : "any", n: Math.max(1, Math.min(20, +b.n || 5)), seen: (Array.isArray(b.seen) ? b.seen : []).slice(-3000).map(String), ids: (Array.isArray(b.ids) ? b.ids : []).slice(0, 20).map(String) })); }
       catch (e) { return send(res, 502, { error: "Couldn't get past papers: " + e.message }); }
+    }
+    if (url.pathname === "/api/pp/question" && req.method === "POST") {   // one question of a paper, for the Practice room walk-through
+      const b = await readBody(req), num = String(b.num || "").replace(/\D/g, "");
+      try { const pr = await loadPair(library, String(b.code || ""), String(b.name || "")); const qs = splitQuestions(library.files[pr.qp]?.pages || []);
+        const q = qs.find((x) => String(x.num) === num); if (!q) return send(res, 404, { error: `Couldn't find question ${num} in this paper. Questions found: ${qs.map((x) => x.num).join(", ") || "none"}.` });
+        return send(res, 200, { ...q, rel: pr.qp, hasMs: !!pr.ms }); }
+      catch (e) { return send(res, 502, { error: "Couldn't load that paper: " + e.message }); }
     }
     if (url.pathname === "/api/pp/answer" && req.method === "POST") {
       const b = await readBody(req), rel = String(b.rel || "");

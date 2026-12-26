@@ -2433,6 +2433,53 @@ function drawRoomNote() {
   $("rmNoteBox").innerHTML = units + `<h4>Reading a code</h4><p>${cam ? "<b>0625/42</b>: syllabus 0625, paper 4, variant 2. File names add the series: s = May/June, w = Oct/Nov, m = February/March." : igcse ? "<b>4PH1 1P</b>: specification 4PH1 (Physics), paper 1P. A paper ending in R, such as 1PR, is the regional version of the same paper." : "<b>WPH11/01</b>: unit WPH11 (W = International A Level, PH = Physics, the last digit = the unit number, so WPH11 is Unit 1), paper 01. <b>01A</b> is the second version of that paper."}</p>` + ver;
 }
 $("rmVer").addEventListener("change", () => { fillRoomPapers(); drawRoom(); });
+// ---- AI walk-through: one question at a time, step by step, using that question's confirmed mark scheme ----
+const walk = { q: null, msgs: [], ms: "", busy: false };
+const WALK = `You are walking a student through ONE exam question, step by step, like a patient tutor sitting next to them.
+- Start by explaining in plain words what the question is asking and what topic it tests. Don't solve it yet.
+- Give one step at a time. Only give the next step, a hint or the full answer when the student asks for it.
+- When asked for the full answer, give a complete full-mark answer and show where each mark comes from, using the mark scheme's marking points.
+- Keep every step consistent with the official mark scheme when one is provided. If no confirmed mark scheme is provided, say once that your answer is your own and not the official one.
+- If the question depends on a diagram, graph or table you can't see in the text or pictures, say so and ask the student to describe it. Never guess what a diagram shows.
+- Keep replies short. Use LaTeX between \\( \\) for maths.`;
+function walkOpen(on) { $("rmAi").hidden = !on; $("rmWrap").classList.toggle("ai", on); $("rmBox").classList.toggle("noms", on || $("rmMs").dataset.off === "1"); if (on) $("rmAiNum").focus(); }
+$("rmAiBtn").addEventListener("click", () => walkOpen($("rmAi").hidden));
+$("rmAiClose").addEventListener("click", () => walkOpen(false));
+function walkDraw() { $("rmAiLog").innerHTML = walk.msgs.slice(1).map((m) => m.role === "user" ? `<div class="me">${esc(m.label || m.content)}</div>` : `<div class="bot md">${md(m.content)}</div>`).join(""); }
+async function walkSend(text, label) {
+  if (walk.busy || !walk.q) return; walk.busy = true;
+  walk.msgs.push({ role: "user", content: text, label }); walkDraw();
+  const out = document.createElement("div"); out.className = "bot md"; out.innerHTML = '<span class="spin"></span>'; $("rmAiLog").appendChild(out);
+  try {
+    const msgs = walk.msgs.map((m, i) => ({ role: m.role, content: i === 0 && walk.imgs?.length ? [...imgBlocks(walk.imgs), { type: "text", text: m.content }] : m.content }));
+    const t = await streamChat({ effort: "medium", system: system(WALK), messages: msgs, onText: (t) => { out.innerHTML = md(t); } });
+    walk.msgs.push({ role: "assistant", content: t }); walkDraw();
+  } catch (e) { walk.msgs.pop(); walkDraw(); $("rmAiLog").insertAdjacentHTML("beforeend", `<p class="err">${esc(e.message)}</p>`); }
+  walk.busy = false; $("rmAiLog").lastElementChild?.scrollIntoView({ block: "nearest" });
+}
+$("rmAiGo").addEventListener("click", async () => {
+  const name = $("rmPaper").value, raw = $("rmAiNum").value.trim(), num = raw.match(/\d+/)?.[0]; if (!name || !num) { $("rmAiQ").innerHTML = '<p class="err">Pick a paper and type a question number.</p>'; return; }
+  busy($("rmAiGo"), true, "Loading…"); $("rmAiQ").innerHTML = ""; $("rmAiLog").innerHTML = ""; walk.q = null;
+  try {
+    const r = await fetch("/api/pp/question", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: ctx().code, name, num }) }); const q = await r.json(); if (!r.ok) throw new Error(q.error);
+    const a = await ppOfficial(q).catch(() => ({ ms: "" })); walk.ms = a.ms || "";
+    // Pictures of the question when it relies on a diagram, graph or table (sent to a model that can read images).
+    walk.imgs = []; if (/diagram|graph|figure|fig\.|table|shown|circuit|sketch|grid|axes/i.test(q.text)) { try { walk.imgs = (await questionShots(q)).slice(0, 3).map((s) => ({ media_type: "image/png", data: s.src.split(",")[1] })); } catch {} }
+    walk.q = q;
+    const part = raw.replace(/^\s*\d+\s*/, "");
+    walk.msgs = [{ role: "user", content: `Question ${q.num}${part ? ", part " + part : ""} from ${name} (${q.marks || "?"} marks).\n\nQuestion text (read from the paper, symbols may be imperfect):\n${q.text}\n\n${walk.ms ? "Official mark scheme for this question (confirmed for this paper's series):\n" + walk.ms : "No confirmed official mark scheme is available for this question."}${walk.imgs.length ? "\n\nPictures of the question as printed are attached." : ""}\n\nThe student wants to be walked through ${part ? "part " + part : "this question"}. Begin.` }];
+    $("rmAiQ").innerHTML = `<p class="small muted">Question ${esc(q.num)}${part ? " " + esc(part) : ""} · ${q.marks || "?"} marks · ${walk.ms ? "official mark scheme found" : "<b>no confirmed mark scheme: answers are the AI's own</b>"}${walk.imgs.length ? " · picture of the question sent" : ""}</p>`;
+    $("rmAiBtns").hidden = $("rmAiAskRow").hidden = false;
+    busy($("rmAiGo"), false); await walkSend(walk.msgs.pop().content, `Walk me through question ${q.num}${part ? " " + part : ""}`);
+  } catch (e) { $("rmAiQ").innerHTML = `<p class="err">${esc(e.message)}</p>`; busy($("rmAiGo"), false); }
+});
+$("rmAiNum").addEventListener("keydown", (e) => { if (e.key === "Enter") $("rmAiGo").click(); });
+$("rmAiBtns").addEventListener("click", (e) => { const b = e.target.closest("[data-ai]"); if (!b) return;
+  const t = { hint: ["Give me a hint for the next step, without giving the answer.", "Hint"], next: ["Show me the next step.", "Next step"], lost: ["I don't understand the last step. Explain it more simply, with a small example if it helps.", "I don't get this step"], full: ["Show the full answer now, with where each mark comes from.", "Show full answer"] }[b.dataset.ai];
+  walkSend(t[0], t[1]); });
+$("rmAiSend").addEventListener("click", () => { const v = $("rmAiAsk").value.trim(); if (!v) return; $("rmAiAsk").value = ""; walkSend(v); });
+$("rmAiAsk").addEventListener("keydown", (e) => { if (e.key === "Enter") $("rmAiSend").click(); });
+$("rmPaper").addEventListener("change", () => { walk.q = null; $("rmAiQ").innerHTML = ""; $("rmAiLog").innerHTML = ""; $("rmAiBtns").hidden = $("rmAiAskRow").hidden = true; });
 async function fillScript() {
   const sel = [$("scPaper"), $("rmPaper")];
   sel.forEach((s) => { if (!s.options.length || s.dataset.k !== ctx().key) s.innerHTML = '<option value="">Loading papers…</option>'; });
