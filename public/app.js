@@ -135,6 +135,8 @@ const EXAMINER = `You are now a strict senior examiner for this board. Mark exac
 - For extended or levels-based answers, place the answer in a level by the scheme's descriptors, then decide the mark within it. Be strict about the top level.
 - Never give more than the marks available.
 For every mark lost, name the exact marking point that was missing and why.
+- Give credit for every marking point earned, even in an unfinished answer.
+- End with ONE clear fix: quote the student's own words in quotation marks and say exactly what would have earned the next mark.
 If an official mark scheme is provided, use it word for word and say so. If none is provided, say clearly "No official mark scheme was available, so this was marked against the board's usual marking standards."`;
 
 // ================= API helpers =================
@@ -182,16 +184,21 @@ const scoreOf = (t) => { const m = String(t).match(/Score:\s*(\d+(?:\.\d+)?)\s*\
 const topicOf = (t) => (String(t).match(/^\s*Topic:\s*(.+)$/im) || [])[1]?.trim();
 
 // ================= Tabs =================
-const TABS = [["ask", "Ask"], ["notes", "Notes maker"], ["quiz", "Quiz me"], ["mock", "Mock exam"], ["topic", "By topic"], ["mark", "Mark my work"], ["mist", "Mistakes"], ["cards", "Flashcards"],
+const TABS = [["home", "Dashboard"], ["subjects", "My subjects"], ["pp", "Practice"], ["script", "Script checker"], ["room", "Practice room"], ["ask", "Ask"], ["notes", "Notes maker"], ["quiz", "Quiz me"], ["mock", "Mock exam"], ["topic", "By topic"], ["mark", "Mark my work"], ["mist", "Mistakes"], ["cards", "Flashcards"],
   ["sheets", "Formula sheets"], ["cmd", "Command words"], ["prac", "Practical skills"], ["essay", "Essay coach"], ["code", "Coding"],
   ["pattern", "Topic patterns"], ["night", "Exam night"], ["plan", "Plan & countdown"], ["progress", "Progress"], ["lib", "Library"]];
 const ICONS = {
+  subjects: '<path d="M4 5a2 2 0 0 1 2-2h5v17H6a2 2 0 0 0-2 2zM20 5a2 2 0 0 0-2-2h-5v17h5a2 2 0 0 1 2 2z"/>',
+  home: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  pp: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/>',
+  script: '<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8"/>',
+  room: '<rect x="3" y="4" width="8" height="16" rx="1.5"/><rect x="13" y="4" width="8" height="16" rx="1.5"/>',
   ask: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
   notes: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
   quiz: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12 3 3 5-6"/>',
   mock: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>',
   topic: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
-  mark: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/>',
+  mark: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 15l2 2 4-4"/>',
   mist: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/>',
   cards: '<rect x="3" y="7" width="14" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/>',
   sheets: '<path d="M18 5H6l6 7-6 7h12"/>',
@@ -205,14 +212,15 @@ const ICONS = {
   progress: '<path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
   lib: '<path d="M4 4h6a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4z"/><path d="M20 4h-6a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h7z"/>',
 };
-const GROUPS = [["Study", ["ask", "notes", "sheets", "cmd", "prac", "essay", "code"]], ["Practise", ["quiz", "mock", "topic", "mark", "mist", "cards"]], ["Plan", ["pattern", "night", "plan", "progress", "lib"]]];
-const tabName = (k) => (k === "ask" ? "Chat" : TABS.find((t) => t[0] === k)[1]);
-$("tabs").innerHTML = GROUPS.map(([g, ks]) => `<div class="navgroup"><span>${g}</span>${ks.map((k) => `<button role="tab" type="button" data-k="${k}" aria-selected="false"><svg class="ico" viewBox="0 0 24 24">${ICONS[k]}</svg>${tabName(k)}</button>`).join("")}</div>`).join("");
+const GROUPS = [["", ["home", "ask"]], ["Study", ["pp", "mock", "cards", "script", "mark", "quiz", "mist"]], ["Subjects", ["subjects", "progress", "plan", "room", "lib"]],
+  ["More tools", ["notes", "sheets", "cmd", "prac", "essay", "code", "topic", "pattern", "night"]]];
+const tabName = (k) => (k === "ask" ? "AI tutor" : TABS.find((t) => t[0] === k)[1]);
+$("tabs").innerHTML = GROUPS.map(([g, ks]) => `<div class="navgroup">${g ? `<span>${g}</span>` : ""}${ks.map((k) => `<button role="tab" type="button" data-k="${k}" aria-selected="false"><svg class="ico" viewBox="0 0 24 24">${ICONS[k]}</svg>${tabName(k)}</button>`).join("")}</div>`).join("");
 $("tabSel").innerHTML = TABS.map(([k, n]) => `<option value="${k}">${n}</option>`).join("");
 $("tabSel").addEventListener("change", () => show($("tabSel").value));
 const onShow = {};
 function show(k) {
-  if (!TABS.some((t) => t[0] === k)) k = "ask";
+  if (!TABS.some((t) => t[0] === k)) k = "home";
   document.querySelectorAll("#tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.k === k));
   document.querySelectorAll(".pane").forEach((p) => p.classList.toggle("on", p.id === "p-" + k));
   $("tabSel").value = k; local.set("tab", k); onShow[k]?.();
@@ -844,9 +852,17 @@ $("mOut").addEventListener("click", async (e) => {
 });
 $("mPhoto").addEventListener("click", () => $("mFile").click());
 $("mFile").addEventListener("change", async (e) => { mImgs.push(...await readImages(e.target.files)); e.target.value = ""; thumbs($("mThumbs"), mImgs); });
+let mChecked = 0;
 $("mGo").addEventListener("click", async () => {
   const q = $("mQ").value.trim(), a = $("mA").value.trim(), marks = +$("mMarks").value || 6;
   $("mErr").textContent = ""; if (!a && !mImgs.length) { $("mErr").textContent = "Add your answer or a photo of it."; return; }
+  if (mImgs.length && mChecked !== mImgs.length) {   // read the handwriting first, so the student can fix anything misread
+    busy($("mGo"), true, "Reading your handwriting…");
+    try { const t = await readHandwriting(mImgs); $("mA").value = (a ? a + "\n" : "") + t; mChecked = mImgs.length;
+      const out = $("mOut"); out.style.display = "block"; out.innerHTML = "<p><b>Check what we read from your photo</b> in the answer box. Fix anything we got wrong, then press <b>Mark it</b> again.</p>"; }
+    catch (e) { $("mErr").textContent = e.message; }
+    busy($("mGo"), false); return;
+  }
   const out = $("mOut"); out.style.display = "block"; out.innerHTML = '<span class="spin"></span>Marking like an examiner…'; mSrc = [];
   busy($("mGo"), true, "Marking…");
   const text = `${q ? `Question (${marks} marks):\n${q}` : `The question is in the photo(s). It is worth ${marks} marks.`}\n\n${a ? `My answer:\n${a}` : "My answer is in the photo(s)."}
@@ -854,7 +870,7 @@ $("mGo").addEventListener("click", async () => {
 Start with "Score: X/${marks}" on its own line. Then:
 1. Line-by-line marking: quote or describe each line of my working and the mark it earns, using the board's mark types (M1 method, A1 accuracy, B1 independent, or the marking points for science and essays), including follow-through and where I lost marks.
 2. A model full-mark answer.
-3. One thing to do differently next time.
+3. One clear fix: quote my own words in quotation marks and say exactly what would have earned the next mark. For long answers marked by levels, say which level I reached.
 End with a line "Topic: <syllabus topic>".`;
   try {
     const t = await streamChat({ effort: "high", library: q ? libReq(q, ["Mark scheme", "Examiner report", "Question paper"], { tips: true }) : null, onSources: (s) => { mSrc = s; }, system: system(EXAMINER),
@@ -1114,7 +1130,7 @@ function renderProgress() {
     busy($("pgPredict"), false);
   });
 }
-onShow.progress = () => { renderProgress(); renderBadges(); };
+onShow.progress = () => { progressTop(); renderProgress(); renderBadges(); local.set("sawProgress", true); };
 
 // ================= Library + downloader =================
 let libFiles = [], libTimer, dlTimer, catalog = [];
@@ -1177,18 +1193,24 @@ $("dlGo").addEventListener("click", async () => {
   setTimeout(pollDownload, 500);
 });
 $("dlStop").addEventListener("click", () => fetch("/api/download", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ stop: true }) }));
-onShow.lib = async () => { await loadLibFiles(); renderLib(); renderDownloader(); };
+onShow.lib = async () => { await loadLibFiles(); renderLib(); if (svc.online) renderOnlineLib(); else renderDownloader(); };
 
 // ================= Settings =================
 const dlg = $("dlg");
 let svc = { models: [], default: "" };
 // The online version has no Library: hide the Library and the things that only work with it.
+let preloaded = new Set();
+function preloadOnline() {
+  if (!svc.online || !ctx().code || preloaded.has(ctx().code)) return;
+  preloaded.add(ctx().code);
+  fetch("/api/pp/load", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: ctx().code }) }).catch(() => {});
+}
 function applyOnline() {
   if (!svc.online) return;
-  for (const k of ["lib", "topic", "pattern"]) { const b = document.querySelector(`#tabs [data-k="${k}"]`); if (b) b.hidden = true; }
-  $("useLib").checked = false; $("useLib").closest("label").hidden = true;
-  $("qLib").checked = false; $("qLib").closest("label").hidden = true;
-  if (["lib", "topic", "pattern"].includes(local.get("tab", "ask"))) show("ask");
+  // Online, the past papers come from the board's website: the newest ones for the subject load in the background,
+  // so the AI tutor, quizzes, By topic and Topic patterns can use them. Only the downloader and folder settings stay PC-only.
+  document.body.classList.add("online");
+  preloadOnline();
 }
 function useModel() { return settings.custom?.trim() || (svc.models.some((m) => m.id === settings.model) ? settings.model : svc.default); }
 function fillModels() {
@@ -1592,9 +1614,9 @@ onShow.night = () => { const t = local.get("night:" + ctx().key, ""); $("enOut")
 
 // ================= Focus timer =================
 const fc = { mode: "focus", left: 25 * 60, running: false, t: null, done: 0 };
-const fcLen = () => (fc.mode === "focus" ? 25 : 5) * 60;
+const fcLen = () => ({ focus: 25, break: 5, long: 15 })[fc.mode] * 60;
 function fcDraw() {
-  $("fcClock").textContent = `${Math.floor(fc.left / 60)}:${String(fc.left % 60).padStart(2, "0")}`; $("fcMode").textContent = fc.mode === "focus" ? "Focus" : "Break";
+  $("fcClock").textContent = `${Math.floor(fc.left / 60)}:${String(fc.left % 60).padStart(2, "0")}`; $("fcMode").textContent = { focus: "Deep focus", break: "Short break", long: "Long break" }[fc.mode]; $("fcModes").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.m === fc.mode));
   $("fcStart").textContent = fc.running ? "Pause" : "Start";
   const today = saved.study.filter((s) => todayStr(new Date(s.d)) === todayStr()).reduce((a, s) => a + s.min, 0);
   $("fcToday").textContent = `Focused today: ${fmtMin(today)}`; $("focusBtn").textContent = fc.running ? `⏱ ${$("fcClock").textContent}` : "⏱ Focus";
@@ -1605,7 +1627,7 @@ function fcTick() {
   fc.left = Math.max(0, fc.end - Math.round(Date.now() / 1000));
   if (fc.left <= 0) {
     clearInterval(fc.t); fc.running = false; beep();
-    if (fc.mode === "focus") { logFocus(25); toast("Focus session done! Take a 5-minute break. ☕"); fc.mode = "break"; } else { toast("Break over. Ready for another focus session?"); fc.mode = "focus"; }
+    if (fc.mode === "focus") { logFocus(25); fc.done++; const long = fc.done % 4 === 0; toast(long ? "Four sessions done! Take a 15-minute break." : "Focus session done! Take a 5-minute break. ☕"); fc.mode = long ? "long" : "break"; } else { toast("Break over. Ready for another focus session?"); fc.mode = "focus"; }
     fc.left = fcLen();
   }
   fcDraw();
@@ -1617,6 +1639,32 @@ $("fcStart").addEventListener("click", () => {
   else { fc.running = true; fc.end = Math.round(Date.now() / 1000) + fc.left; fc.t = setInterval(fcTick, 1000); }
   fcDraw();
 });
+$("fcModes").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || fc.running) return; fc.mode = b.dataset.m; fc.left = fcLen(); fcDraw(); });
+// Background sounds, made in the browser (no audio files): filtered noise for rain, a deep hum, slow waves or white noise.
+let snd = null;
+function stopSound() { if (snd) { try { snd.ctx.close(); } catch {} snd = null; } }
+function playSound(kind) {
+  stopSound(); if (!kind) return;
+  const ctx2 = new AudioContext(), len = ctx2.sampleRate * 4, buf = ctx2.createBuffer(2, len, ctx2.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const d = buf.getChannelData(ch); let last = 0; for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; if (kind === "brown" || kind === "waves") { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; } else d[i] = w; } }
+  const src = ctx2.createBufferSource(); src.buffer = buf; src.loop = true;
+  const filt = ctx2.createBiquadFilter(); filt.type = kind === "rain" ? "bandpass" : "lowpass"; filt.frequency.value = { rain: 1800, brown: 500, waves: 700, white: 9000 }[kind]; filt.Q.value = kind === "rain" ? 0.6 : 0.7;
+  const gain = ctx2.createGain(); gain.gain.value = (+$("fcVol").value / 100) * (kind === "white" ? 0.15 : 0.5);
+  src.connect(filt).connect(gain).connect(ctx2.destination);
+  if (kind === "waves") { const lfo = ctx2.createOscillator(), lg = ctx2.createGain(); lfo.frequency.value = 0.08; lg.gain.value = gain.gain.value * 0.8; lfo.connect(lg).connect(gain.gain); lfo.start(); }
+  src.start(); snd = { ctx: ctx2, gain, kind };
+}
+$("fcSound").addEventListener("change", () => { local.set("fcSound", $("fcSound").value); playSound($("fcSound").value); });
+$("fcVol").addEventListener("input", () => { if (snd) playSound(snd.kind); });
+function drawTodo() {
+  const list = local.get("todo", []);
+  $("fcTodo").innerHTML = list.map((t, i) => `<label class="tick todo"><input type="checkbox" data-i="${i}" ${t.done ? "checked" : ""}><span class="${t.done ? "done" : ""}">${esc(t.t)}</span><button type="button" class="iconbtn" data-x="${i}" aria-label="Remove task">×</button></label>`).join("");
+}
+$("fcTodo").addEventListener("change", (e) => { const i = e.target.dataset.i; if (i == null) return; const l = local.get("todo", []); l[i].done = e.target.checked; local.set("todo", l); drawTodo(); });
+$("fcTodo").addEventListener("click", (e) => { const i = e.target.closest("[data-x]")?.dataset.x; if (i == null) return; e.preventDefault(); const l = local.get("todo", []); l.splice(+i, 1); local.set("todo", l); drawTodo(); });
+$("fcTodoAdd").addEventListener("click", () => { const v = $("fcTodoIn").value.trim(); if (!v) return; const l = local.get("todo", []); l.push({ t: v.slice(0, 120), done: false }); local.set("todo", l.slice(-20)); $("fcTodoIn").value = ""; drawTodo(); });
+$("fcTodoIn").addEventListener("keydown", (e) => { if (e.key === "Enter") $("fcTodoAdd").click(); });
+drawTodo();
 $("fcReset").addEventListener("click", () => {
   if (fc.mode === "focus") logFocus(Math.floor((fcLen() - fc.left) / 60) >= 5 ? Math.floor((fcLen() - fc.left) / 60) : 0);
   clearInterval(fc.t); fc.running = false; fc.mode = "focus"; fc.left = fcLen(); fcDraw();
@@ -1745,36 +1793,73 @@ $("pgReport").addEventListener("click", () => {
 let profiles = [{ id: PROFILE, name: "Me" }], me = null;
 const post = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) }).then(async (r) => ({ ok: r.ok, ...(await r.json().catch(() => ({}))) }));
 let authMode = "login", authInfo = null;
+const fieldEl = { name: "aName", user: "aUser", code: "aCode", password: "aPass", invite: "aInv" };
+function clearErrs() { document.querySelectorAll("#authForm .ferr").forEach((e) => (e.textContent = "")); document.querySelectorAll("#authForm input").forEach((i) => i.classList.remove("bad")); $("authErr").textContent = ""; }
+function showErr(r) {
+  const f = r.field && document.querySelector(`#authForm .ferr[data-f="${r.field}"]`);
+  if (f && !f.closest("label").hidden) { f.textContent = r.error; $(fieldEl[r.field]).classList.add("bad"); $(fieldEl[r.field]).focus(); } else $("authErr").textContent = r.error || "Something went wrong.";
+}
+function pwStrength(pw) {
+  if (!pw) return null; let sc = 0;
+  if (pw.length >= 8) sc++; if (pw.length >= 12) sc++; if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) sc++; if (/\d/.test(pw)) sc++; if (/[^A-Za-z0-9]/.test(pw)) sc++;
+  if (/^(.)\1+$/.test(pw) || /^(password|12345678|qwerty)/i.test(pw)) sc = 0;
+  return pw.length < 8 ? { w: 15, t: `${8 - pw.length} more character${8 - pw.length > 1 ? "s" : ""}`, c: "var(--bad,#e5484d)" } : sc <= 2 ? { w: 40, t: "Weak", c: "#e5a00d" } : sc === 3 ? { w: 70, t: "Good", c: "var(--gold)" } : { w: 100, t: "Strong", c: "#3fb950" };
+}
+function drawMeter() { const m = $("aMeter"), st = pwStrength($("aPass").value); m.hidden = authMode === "login" || !st; if (st) { m.querySelector("i").style.cssText = `--w:${st.w}%;--mc:${st.c}`; m.querySelector("em").textContent = st.t; } }
 function setAuthMode(m) {
-  authMode = m; const up = m === "signup";
-  $("authTitle").textContent = up ? "Create your account" : "Welcome back";
-  $("authSub").textContent = up ? "Your progress, chats and mistakes are saved to your own account." : "Sign in to Study mate AI to carry on studying.";
-  $("aNameL").hidden = !up; $("aInvL").hidden = !(up && authInfo?.inviteNeeded); $("aClaimL").hidden = !(up && authInfo?.unclaimed?.length);
-  $("aPass").autocomplete = up ? "new-password" : "current-password";
-  $("authGo").textContent = up ? "Create account" : "Sign in";
-  $("authQ").textContent = up ? "Already have an account?" : "New here?"; $("authSwitch").textContent = up ? "Sign in" : "Create an account";
-  $("authForgot").hidden = up; $("authErr").textContent = "";
+  authMode = m; const up = m === "signup", rec = m === "recover";
+  $("authTitle").textContent = up ? "Create your account" : rec ? "Reset your password" : "Welcome back";
+  $("authSub").textContent = up ? "Your progress, chats and mistakes are saved to your own account." : rec ? "Use the recovery code you saved. No code? Ask the owner of the app to reset your password." : "Sign in to carry on studying.";
+  $("aNameL").hidden = !up; $("aInvL").hidden = !(up && authInfo?.inviteNeeded); $("aClaimL").hidden = !(up && authInfo?.unclaimed?.length); $("aCodeL").hidden = !rec;
+  $("aPassT").textContent = rec ? "New password" : "Password";
+  $("aPass").autocomplete = up || rec ? "new-password" : "current-password"; $("aPass").placeholder = up || rec ? "At least 8 characters" : "Your password";
+  $("authGo").textContent = up ? "Create account" : rec ? "Reset password" : "Sign in";
+  $("authQ").textContent = up ? "Already have an account?" : rec ? "Remembered it?" : "New here?"; $("authSwitch").textContent = up || rec ? "Sign in" : "Create an account";
+  $("authForgot").hidden = m !== "login"; clearErrs(); drawMeter();
   (up ? $("aName") : $("aUser")).focus();
 }
 function showAuth(info) {
   authInfo = info || {}; document.body.classList.add("locked"); $("authPage").hidden = false;
   const un = authInfo.unclaimed || [];
   $("aClaim").innerHTML = un.map((p) => `<option value="${esc(p.id)}">Yes, keep ${esc(p.name)}'s progress</option>`).join("") + '<option value="">No, start fresh</option>';
-  if (authInfo.online) $("authForgot").textContent = "Forgot your password? Ask the owner of the app to reset it.";
-  setAuthMode(authInfo.hasAccounts ? "login" : "signup");
+  const inv = new URLSearchParams(location.search).get("invite");      // invite links fill in the code
+  if (inv) { $("aInv").value = inv.slice(0, 40); history.replaceState(null, "", location.pathname); }
+  setAuthMode(inv ? "signup" : authInfo.hasAccounts ? "login" : "signup");
 }
 $("authSwitch").addEventListener("click", () => setAuthMode(authMode === "login" ? "signup" : "login"));
+$("authForgotBtn").addEventListener("click", () => setAuthMode("recover"));
+$("aEye").addEventListener("click", () => { const show = $("aPass").type === "password"; $("aPass").type = show ? "text" : "password"; $("aEye").textContent = show ? "Hide" : "Show"; $("aEye").setAttribute("aria-pressed", show); $("aEye").setAttribute("aria-label", show ? "Hide password" : "Show password"); });
+for (const ev of ["keydown", "keyup"]) $("aPass").addEventListener(ev, (e) => { if (e.getModifierState) $("aCaps").hidden = !e.getModifierState("CapsLock"); });
+$("aPass").addEventListener("input", drawMeter);
+$("authForm").addEventListener("input", (e) => { if (e.target.classList.contains("bad")) { e.target.classList.remove("bad"); const f = e.target.closest("label")?.querySelector(".ferr"); if (f) f.textContent = ""; } });
+function showCode(code, then) {
+  $("authPage").hidden = false; document.body.classList.add("locked");
+  $("authForm").innerHTML = `<div class="authbrand"><span class="logo big" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5z"/><path d="M6 10.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-5.5"/></svg></span><b class="serif">Study mate AI</b></div>
+    <h1>Save your recovery code</h1><p class="muted">If you forget your password, this code lets you reset it yourself. It works once, and you get a new one each time you use it. Keep it somewhere safe, like a photo or a note. It won't be shown again.</p>
+    <div class="codebox" id="rcCode">${esc(code)}</div><div class="row" style="justify-content:center"><button type="button" class="ghost" id="rcCopy">Copy</button></div>
+    <label class="tick"><input type="checkbox" id="rcOk"> I've saved it somewhere safe</label><button type="button" class="authbtn gold" id="rcGo" disabled>Continue</button>`;
+  $("rcCopy").addEventListener("click", () => navigator.clipboard?.writeText(code).then(() => toast("Copied.")));
+  $("rcOk").addEventListener("change", () => ($("rcGo").disabled = !$("rcOk").checked)); $("rcGo").addEventListener("click", then);
+}
 $("authForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
+  e.preventDefault(); clearErrs();
   const body = { user: $("aUser").value, password: $("aPass").value };
+  if (!body.user.trim()) return showErr({ error: "Type your username.", field: "user" });
+  if (!body.password) return showErr({ error: authMode === "login" ? "Type your password." : "Choose a password.", field: "password" });
+  if (authMode !== "login" && body.password.length < 8) return showErr({ error: "Use at least 8 characters.", field: "password" });
   if (authMode === "signup") Object.assign(body, { name: $("aName").value, invite: $("aInv").value, claim: $("aClaimL").hidden ? "" : $("aClaim").value });
-  busy($("authGo"), true, authMode === "signup" ? "Creating…" : "Signing in…");
-  const r = await post("/api/account/" + authMode, body).catch(() => ({ error: "Couldn't reach the app. Is START.bat still running?" }));
+  if (authMode === "recover") body.code = $("aCode").value;
+  busy($("authGo"), true, authMode === "signup" ? "Creating…" : authMode === "recover" ? "Resetting…" : "Signing in…");
+  const r = await post("/api/account/" + authMode, body).catch(() => ({ error: "Couldn't reach the app. Check your internet, or that START.bat is running." }));
   busy($("authGo"), false);
-  if (!r.ok) { $("authErr").textContent = r.error || "Something went wrong."; return; }
-  localStorage.setItem("sm:profile", JSON.stringify(r.user.id)); location.reload();
+  if (!r.ok) return showErr(r);
+  localStorage.setItem("sm:profile", JSON.stringify(r.user.id));
+  if (r.code) showCode(r.code, () => location.reload()); else location.reload();
 });
 async function logout() { await post("/api/account/logout").catch(() => {}); location.reload(); }
+$("accCode").addEventListener("click", () => accForm(`<p class="muted" style="margin-top:0">A recovery code lets you reset a forgotten password yourself. Getting a new one cancels the old one.</p><label>Your password<input id="afPw" type="password" autocomplete="current-password"></label>`, async () => {
+  const r = await post("/api/account/newcode", { password: $("afPw").value }); if (r.ok) { $("accForm").innerHTML = ""; $("accForm").insertAdjacentHTML("beforeend", `<div class="box" style="margin:0"><p>Your new recovery code. Save it somewhere safe: it won't be shown again.</p><div class="codebox">${esc(r.code)}</div></div>`); return { ok: false, keep: true }; } return r; }));
+$("accInvite").addEventListener("click", async () => { const r = await (await fetch("/api/account/invite")).json(); if (!r.code) return toast(r.error || "No invite code is set."); const link = location.origin + "/?invite=" + encodeURIComponent(r.code); navigator.clipboard?.writeText(link).then(() => toast("Invite link copied. Send it to students you trust."), () => toast("Invite link: " + link)); });
 $("logoutBtn").addEventListener("click", logout); $("accOut").addEventListener("click", logout);
 function renderMe() {
   $("meName").textContent = me.name; $("meAvatar").textContent = (me.name.trim()[0] || "?").toUpperCase(); $("meName").title = "@" + me.user;
@@ -1784,7 +1869,7 @@ function accForm(html, go) {
   $("accForm").innerHTML = `<div class="box" style="margin:0">${html}<div class="err" id="afErr"></div><div class="row" style="margin-top:10px"><button type="button" id="afGo">Save</button><button type="button" class="ghost" id="afNo">Cancel</button></div></div>`;
   $("accForm").querySelector("input")?.focus();
   $("afNo").addEventListener("click", () => ($("accForm").innerHTML = ""));
-  $("afGo").addEventListener("click", async () => { const r = await go(); if (r.ok) $("accForm").innerHTML = ""; else $("afErr").textContent = r.error || "Couldn't save."; });
+  $("afGo").addEventListener("click", async () => { const r = await go(); if (r.ok) $("accForm").innerHTML = ""; else if (!r.keep) $("afErr").textContent = r.error || "Couldn't save."; });
 }
 $("accRen").addEventListener("click", () => accForm(`<label>Your name<input id="afName" maxlength="40" value="${esc(me.name)}"></label>`, async () => {
   const r = await post("/api/account/rename", { name: $("afName").value }); if (r.ok) { me.name = $("afName").value.trim(); profiles = [me]; renderMe(); toast("Name changed."); } return r; }));
@@ -1845,10 +1930,10 @@ $("updBtn").addEventListener("click", async () => {
 });
 // ================= Boot =================
 function subjectChanged() {
-  saveSel(); subjLabelUpdate(); loadChat(); quiz.set([]); tpQuiz.set([]); quizFile = null; $("qFrom").textContent = ""; cdTask = null; $("cdTask").innerHTML = "";
+  saveSel(); subjLabelUpdate(); loadChat(); if (run) ppReset(); $("ppBox").innerHTML = ""; $("rmBox").innerHTML = ""; preloadOnline(); quiz.set([]); tpQuiz.set([]); quizFile = null; $("qFrom").textContent = ""; cdTask = null; $("cdTask").innerHTML = "";
   if (!mock) { $("mockRun").innerHTML = ""; }
   const on = local.get("tab", "ask"); onShow[on]?.();
-  if (on === "lib") renderLib();
+  if (on === "lib") { renderLib(); renderOnlineLib(); }
 }
 fill(); $("topic").value = sel.topic || ""; subjLabelUpdate();
 $("askMode").value = local.get("askMode", "normal"); renderMode();
@@ -1857,13 +1942,488 @@ $("level").addEventListener("change", () => { fillSubjects(); subjectChanged(); 
 $("subject").addEventListener("change", subjectChanged);
 $("topic").addEventListener("input", saveSel);
 addEventListener("beforeunload", (e) => { if (mock && !mock.marking) { e.preventDefault(); e.returnValue = ""; } });
+// ================= Practice: set up a session, then real past-paper questions one at a time =================
+const ppState = { kind: "mcq", qs: [] };
+const allPattern = () => papers().filter((p) => p.m).map((p) => `(?:${p.m})`).join("|") || "^$";
+const ppPattern = () => { const v = $("ppPaper").value; return v === "all" || v === "" ? allPattern() : papers()[+v]?.m || "^$"; };
+const seenList = () => local.get("seen:" + ctx().key, []);
+function markSeen(id) { const l = seenList().filter((x) => x !== id); l.push(id); local.set("seen:" + ctx().key, l.slice(-3000)); }
+const missKey = () => "ppMiss:" + ctx().key;
+function markMiss(id, wrong, text) { const l = local.get(missKey(), []).filter((x) => x !== id); if (wrong) l.push(id); local.set(missKey(), l.slice(-200));
+  if (!wrong && text) { const m = saved.mistakes.find((x) => x.k === ctx().key && x.question === text && !x.fixed); if (m) fixMistake(m.id); } }
+const dayKey = () => "daily:" + ctx().key + ":" + todayStr(new Date());
+const DAILY_GOAL = 20;
+function bumpDaily() { local.set(dayKey(), local.get(dayKey(), 0) + 1); }
+const ses = Object.assign({ format: "mcq", topicMode: "mix", topics: [], n: 20, time: 0, src: "unseen", exp: "now", exam: false }, local.get("ppSet", {}));
+const segOn = (box, v) => document.querySelector(box).querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === String(v)));
+function saveSes() { local.set("ppSet", ses); drawSum(); }
+function drawSum() {
+  const fm = { mcq: "Multiple choice", written: "Structured (written)", any: "Mixed" }[ses.format];
+  const tp = ses.src === "weak" ? "My weak topics" : ses.src === "mistakes" ? "My mistakes" : ses.topicMode === "mix" ? "Mix of all topics" : ses.topics.length ? `${ses.topics.length} topic${ses.topics.length > 1 ? "s" : ""}` : "Pick a topic";
+  const rows = [["Format", fm], ["Topics", tp], ["Papers", $("ppPaper").selectedOptions[0]?.textContent || "All papers"], ["Questions", ses.n], ["Time limit", ses.exam ? "1 minute per mark" : ses.time ? ses.time + " min" : "None"], ["Explanations", ses.exam || ses.exp === "end" ? "At the end" : "Straight away"], ["Source", { unseen: "Unseen first", unseenonly: "Unseen only", weak: "Weak topics", mistakes: "My mistakes" }[ses.src]]];
+  $("ppSum").innerHTML = rows.map(([a, b]) => `<div class="sumrow"><span>${a}</span><b>${esc(String(b))}</b></div>`).join("");
+  const needTopic = ses.topicMode === "choose" && !ses.topics.length && !["weak", "mistakes"].includes(ses.src);
+  $("ppGo").disabled = needTopic || !papers().some((p) => p.m); $("ppGo").textContent = needTopic ? "Pick a topic to start" : "Start session";
+}
+function fillPP() {
+  const ps = papers().filter((p) => p.m), keep = $("ppPaper").value;
+  $("ppPaper").innerHTML = (ps.length > 1 ? '<option value="all">All papers</option>' : "") + papers().map((p, i) => p.m ? `<option value="${i}">${esc(p.p)}</option>` : "").join("");
+  if ([...$("ppPaper").options].some((o) => o.value === keep)) $("ppPaper").value = keep;
+  $("ppTitle").textContent = ctx().label; segOn("#ppFormat", ses.format); segOn("#ppTopicMode", ses.topicMode); segOn("#ppN", ses.n); segOn("#ppTime", ses.time); segOn("#ppSrc", ses.src); segOn("#ppExp", ses.exp); $("ppExam").checked = ses.exam;
+  $("ppInfo").textContent = ps.length ? `Today: ${local.get(dayKey(), 0)} of ${DAILY_GOAL}. You've seen ${seenList().length} past-paper questions in this subject.` : "Past-paper practice isn't available for this subject yet.";
+  drawTopics(); drawSum();
+}
+function drawTopics() {
+  const box = $("ppTopics"); box.hidden = ses.topicMode !== "choose"; if (box.hidden) return;
+  const topics = local.get("topics:" + ctx().key, null);
+  if (!topics) { box.innerHTML = '<p class="muted">Load this syllabus\'s topics to choose from them.</p><button type="button" class="ghost small" id="ppLoadTopics">Load topics</button>';
+    $("ppLoadTopics").addEventListener("click", async (e) => { busy(e.target, true, "Reading the syllabus…"); try { await topicList(); } catch (err) { toast(err.message); } drawTopics(); drawSum(); }); return; }
+  const st = topicStats() || [];
+  box.innerHTML = `<p class="muted">Tick as many topics as you like. Questions are matched to topics by their key words, so a few may sit across two topics.</p><div class="unit"><div class="tops">${topics.map((t, i) => { const s2 = st[i]; return `<label class="tick"><input type="checkbox" data-t="${esc(t.name)}" ${ses.topics.includes(t.name) ? "checked" : ""}> ${esc(t.name)} <span class="muted">${s2?.pct != null ? s2.pct + "%" : ""}</span></label>`; }).join("")}</div></div>`;
+}
+$("ppTopics").addEventListener("change", (e) => { const t = e.target.dataset.t; if (!t) return; ses.topics = e.target.checked ? [...new Set([...ses.topics, t])] : ses.topics.filter((x) => x !== t); saveSes(); });
+for (const [id, key, num] of [["ppFormat", "format"], ["ppTopicMode", "topicMode"], ["ppN", "n", 1], ["ppTime", "time", 1], ["ppSrc", "src"], ["ppExp", "exp"]])
+  $(id).addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; ses[key] = num ? +b.dataset.v : b.dataset.v; ses.minMarks = 0; segOn("#" + id, b.dataset.v); if (key === "topicMode") drawTopics(); saveSes(); });
+$("ppExam").addEventListener("change", () => { ses.exam = $("ppExam").checked; saveSes(); });
+$("ppPaper").addEventListener("change", drawSum);
+$("ppChange").addEventListener("click", () => show("subjects"));
+
+// A running session
+let run = null;
+function topicFilter() {
+  const topics = local.get("topics:" + ctx().key, null); if (!topics) return null;
+  let names = ses.topicMode === "choose" ? ses.topics : null;
+  if (ses.src === "weak") names = (topicStats() || []).filter((t) => t.pct != null).sort((a, b) => a.pct - b.pct).slice(0, 3).map((t) => t.name);
+  if (!names?.length) return null;
+  const words = topics.filter((t) => names.includes(t.name)).flatMap((t) => [t.name, ...(t.keywords || [])]).map((w) => w.toLowerCase()).filter((w) => w.length > 3);
+  return (q) => { const x = q.text.toLowerCase(); return words.some((w) => x.includes(w)); };
+}
+async function fetchMore() {
+  const want = run.n - run.qs.length; if (want <= 0) return 0;
+  const filt = topicFilter() || (ses.minMarks ? () => true : null), body = { code: ctx().code, m: ppPattern(), kind: ses.format, n: Math.min(20, filt ? 20 : want), seen: [...seenList(), ...run.qs.map((q) => q.id)] };
+  if (ses.src === "mistakes") { const ids = local.get(missKey(), []).filter((id) => !run.qs.some((q) => q.id === id)).slice(-want); if (!ids.length) return 0; body.ids = ids; body.seen = []; }
+  let got = 0;
+  for (let t = 0; t < (filt ? 4 : 2) && run.qs.length < run.n; t++) {
+    const r = await fetch("/api/pp/practice", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); const j = await r.json(); if (!r.ok) throw new Error(j.error);
+    let qs = j.questions.filter((q) => !run.qs.some((x) => x.id === q.id)); if (filt) qs = qs.filter(filt); if (ses.minMarks) qs = qs.filter((q) => q.marks >= ses.minMarks);
+    for (const q of qs.slice(0, run.n - run.qs.length)) { run.qs.push({ ...q, raw: true }); got++; if (run.examMode) run.end += q.marks * 60000; }
+    body.seen.push(...j.questions.map((q) => q.id));
+    if (!j.questions.length && j.exhausted && ses.src === "unseen") body.seen = run.qs.map((q) => q.id);   // everything seen: allow repeats
+    else if (!j.questions.length || ses.src === "mistakes") break;
+  }
+  return got;
+}
+$("ppGo").addEventListener("click", async () => {
+  $("ppErr").textContent = ""; busy($("ppGo"), true, "Getting questions…");
+  run = { n: ses.n, qs: [], i: 0, res: [], deferred: ses.exam || ses.exp === "end", examMode: ses.exam, end: Date.now() + (ses.exam ? 0 : ses.time * 60000), timed: ses.exam || ses.time > 0, t: null };
+  try {
+    await fetchMore();
+    if (!run.qs.length) throw new Error(ses.src === "mistakes" ? "You have no past-paper mistakes saved for this subject yet." : "No questions matched these choices in the public papers. Try Mixed, another paper, or more topics.");
+    $("ppSetup").hidden = true; $("ppLead").textContent = "Practice session";
+    if (run.timed) { clearInterval(run.t); run.t = setInterval(ppTick, 1000); }
+    renderPP(); fetchMore().catch(() => {});
+  } catch (e) { $("ppErr").textContent = e.message; console.error(e); run = null; }
+  busy($("ppGo"), false);
+});
+function ppTick() { if (!run || !run.timed || run.over) return; const left = Math.max(0, Math.round((run.end - Date.now()) / 1000)); const el = $("ppClock"); if (el) el.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`; if (left <= 0) { toast("Time's up. Your session was handed in."); endSession(); } }
+async function ppNext() {
+  run.i++;
+  if (run.i >= run.qs.length) { if (run.qs.length < run.n) { $("ppBox").innerHTML = '<p class="muted"><span class="spin"></span>Getting more questions…</p>'; try { await fetchMore(); } catch {} } if (run.i >= run.qs.length) return endSession(); }
+  renderPP(); if (run.qs.length - run.i < 3) fetchMore().catch(() => {});
+}
+function renderPP() {
+  const q = run.qs[run.i]; if (!q) return;
+  $("ppBox").innerHTML = `<div class="runbar"><b>Question ${run.i + 1} of ${run.n}</b><div class="meter"><i style="width:${(run.i / run.n) * 100}%"></i></div>${run.timed ? '<b class="pill gold" id="ppClock"></b>' : ""}<button type="button" class="ghost small" id="ppEnd">End session</button></div>
+  <div class="tile q ppq">
+    <div class="cardhead"><span><span class="pill gold">${q.mcq ? "Multiple choice" : "Written"}</span> <span class="muted">${esc(q.label)} · ${q.marks} mark${q.marks > 1 ? "s" : ""}</span></span><button type="button" class="iconbtn" id="ppFlag" title="Report a wrong question" aria-label="Report a wrong question"><svg class="ico" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg></button></div>
+    <div id="ppShot"><div class="rawq">${esc(q.text)}</div><p class="muted">Loading the question as printed…</p></div>
+    ${q.mcq ? `<div class="mcqrow">${"ABCD".split("").map((l) => `<button type="button" class="opt ppopt" data-l="${l}">${l}</button>`).join("")}</div>`
+      : `<label style="margin-top:10px">Your answer<textarea id="ppAns" placeholder="Write your answer as you would in the exam. You can also add a photo of a handwritten answer."></textarea></label>
+         <div class="row" style="margin-top:8px"><button type="button" class="gold" id="ppMark">${run.deferred ? "Save and next" : "Mark my answer"}</button><button type="button" class="ghost" id="ppPhoto">Add a photo</button>${run.deferred ? "" : '<button type="button" class="ghost" id="ppShowMs">Show the mark scheme</button>'}</div>
+         <div class="thumbs" id="ppThumbs" style="margin-top:8px"></div><input type="file" id="ppFile" accept="image/png,image/jpeg,image/webp" multiple hidden>`}
+    <div id="ppRes"></div>
+    <div class="row" style="margin-top:12px;justify-content:flex-end"><button type="button" class="ghost" id="ppSkip">Skip</button></div>
+  </div>`;
+  ppTick();
+  questionShots(q).then((s) => { $("ppShot") && ($("ppShot").innerHTML = shotsHTML(s, q.label)); }).catch(() => { const m = $("ppShot")?.querySelector(".muted"); if (m) m.innerHTML = `Couldn't load the picture. <a href="${fileURL(q.rel, q.page)}" target="_blank" rel="noopener">Open the original paper (page ${q.page})</a>`; });
+  $("ppEnd").addEventListener("click", endSession);
+  $("ppSkip").addEventListener("click", () => { if (!q.done) run.res[run.i] = { q, skipped: true }; markSeen(q.id); ppNext(); });
+  $("ppFlag").addEventListener("click", () => reportBox($("ppRes"), { where: "Practice", source: q.label + " (" + q.name + ")", question: q.text }));
+  if (q.mcq) $("ppBox").querySelectorAll(".ppopt").forEach((b) => b.addEventListener("click", () => ppAnswerMcq(q, b.dataset.l)));
+  else {
+    q.imgs = q.imgs || [];
+    $("ppPhoto").addEventListener("click", () => $("ppFile").click());
+    $("ppFile").addEventListener("change", async (e) => { q.imgs.push(...await readImages(e.target.files)); e.target.value = ""; thumbs($("ppThumbs"), q.imgs); });
+    $("ppMark").addEventListener("click", () => ppMarkWritten(q));
+    $("ppShowMs")?.addEventListener("click", async () => { const a = await ppOfficial(q); $("ppRes").innerHTML = msBlock(a); });
+  }
+}
+async function ppOfficial(q) {
+  if (!q.official) q.official = fetch("/api/pp/answer", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: ctx().code, rel: q.rel, num: q.num }) }).then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error(j.error); return j; });
+  return q.official.catch((e) => { q.official = null; throw e; });
+}
+const msBlock = (a) => `<details class="msbox" ${a.ms ? "" : "open"}><summary>Official mark scheme${a.msName ? " · " + esc(a.msName) : ""}</summary><div class="rawq">${a.ms ? esc(a.ms) : "The mark scheme for this question couldn't be found."}</div></details>${a.er ? `<details class="msbox"><summary>What the examiners said</summary><div class="rawq">${esc(a.er)}</div></details>` : ""}`;
+const EXPLAIN_SCHEMA = { type: "object", additionalProperties: false, required: ["topic", "why", "whyNot", "examiner"], properties: { topic: { type: "string" }, why: { type: "string" }, whyNot: { type: "string" }, examiner: { type: "string" } } };
+async function ppAnswerMcq(q, pick) {
+  if (q.done) return;
+  if (run.deferred) {   // explanations at the end: just record the choice and move on
+    q.done = true; q.pick = pick; markSeen(q.id); bumpDaily(); run.res[run.i] = { q, pick };
+    $("ppBox").querySelectorAll(".ppopt").forEach((b) => { b.disabled = true; b.classList.toggle("sel", b.dataset.l === pick); });
+    ppOfficial(q).catch(() => {}); setTimeout(ppNext, 350); return;
+  }
+  const box = $("ppRes"); box.innerHTML = '<p class="muted"><span class="spin"></span>Checking against the official mark scheme…</p>';
+  let a; try { a = await ppOfficial(q); } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+  if (!a.letter) {
+    box.innerHTML = `<p>You chose <b>${pick}</b>. The answer couldn't be read automatically, so check it in the mark scheme:</p>${msBlock(a)}<div class="row"><button type="button" class="small" id="ppSelfY">I got it right</button><button type="button" class="ghost small" id="ppSelfN">I got it wrong</button></div>`;
+    $("ppSelfY").addEventListener("click", () => ppFinishMcq(q, pick, pick, a)); $("ppSelfN").addEventListener("click", () => ppFinishMcq(q, pick, "", a)); return;
+  }
+  ppFinishMcq(q, pick, a.letter, a);
+}
+async function explainMcq(q, pick, right, a) {
+  const ok = pick === right;
+  const d = await getJSON({ system: system(), schema: EXPLAIN_SCHEMA, effort: "low", prompt:
+    `A student answered this multiple-choice question from a real past paper (${q.label}).\n\nQuestion (text read from the paper, symbols may be imperfect):\n${q.text}\n\nOfficial answer: ${right || "see the mark scheme below"}. The student chose ${pick}.\n\nOfficial mark scheme extract:\n${a.ms || "(none)"}\n\nExaminer report extract (may be empty):\n${a.er || "(none)"}\n\nReturn: topic (the syllabus topic this tests, named as the syllabus names it), why (2 to 4 sentences: why the right answer is right), whyNot (${ok ? "one sentence on why a common wrong option is wrong" : `why ${pick} is wrong, in 1 to 3 sentences`}), examiner (the mistake students often make here, from the examiner report if it says, otherwise from experience; one or two sentences).` });
+  return { d, html: md(`**Why ${right} is right.** ${d.why}\n\n**${ok ? "Watch out" : `Why ${pick} is wrong`}.** ${d.whyNot}\n\n**Examiner tip.** ${d.examiner}`) };
+}
+async function ppFinishMcq(q, pick, right, a) {
+  q.done = true; markSeen(q.id); bumpDaily();
+  const ok = pick === right; run.res[run.i] = { q, pick, right, ok, s: ok ? 1 : 0, m: 1 }; markMiss(q.id, !ok, q.text);
+  $("ppBox").querySelectorAll(".ppopt").forEach((b) => { b.disabled = true; b.classList.toggle("right", b.dataset.l === right); b.classList.toggle("wrong", b.dataset.l === pick && !ok); });
+  $("ppSkip").textContent = "Next question";
+  const box = $("ppRes");
+  box.innerHTML = `<div class="verdict ${ok ? "good" : "bad"}">${ok ? "Correct" : `Not quite. The answer is ${right || "in the mark scheme"}.`}</div><div class="md" id="ppWhy"><p class="muted"><span class="spin"></span>Explaining why…</p></div>${msBlock(a)}`;
+  try {
+    const { d, html } = await explainMcq(q, pick, right, a); if ($("ppWhy")) $("ppWhy").innerHTML = html;
+    record(d.topic, ok ? 1 : 0, 1, "pp");
+    if (!ok) addMistake({ question: q.text, kind: "written", marks: 1, markScheme: `Answer: ${right}\n${a.ms}`, explanation: d.why, topic: d.topic, source: q.label, answer: pick });
+  } catch (e) { if ($("ppWhy")) $("ppWhy").innerHTML = `<p class="muted">Couldn't get the explanation: ${esc(e.message)}</p>`; record("Past-paper multiple choice", ok ? 1 : 0, 1, "pp"); }
+}
+const MARK_SCHEMA = { type: "object", additionalProperties: false, required: ["awarded", "max", "topic", "points", "fix", "model", "examiner"], properties: {
+  awarded: { type: "integer" }, max: { type: "integer" }, topic: { type: "string" }, level: { type: "string" },
+  points: { type: "array", items: { type: "object", additionalProperties: false, required: ["point", "got", "note"], properties: { point: { type: "string" }, got: { type: "boolean" }, note: { type: "string" } } } },
+  fix: { type: "string" }, model: { type: "string" }, examiner: { type: "string" } } };
+const READ_SCHEMA = { type: "object", additionalProperties: false, required: ["text"], properties: { text: { type: "string" } } };
+async function readHandwriting(imgs) {
+  const d = await getJSON({ system: "You read students' handwritten exam answers exactly as written, without correcting anything.", schema: READ_SCHEMA, effort: "low", images: imgs,
+    prompt: "Write out exactly what the student wrote in these photos, line by line, keeping their spelling, working and numbers. Use LaTeX between \\( and \\) for maths. Mark anything you can't read as [unclear]." });
+  return d.text;
+}
+async function markWritten(q, answer) {
+  const a = await ppOfficial(q).catch(() => ({ ms: "", er: "" }));
+  const d = await getJSON({ system: system(EXAMINER), schema: MARK_SCHEMA, effort: "medium", prompt:
+    `Mark this answer to a real past-paper question (${q.label}, ${q.marks} marks).\n\nQuestion (text read from the paper, symbols may be imperfect):\n${q.text}\n\nOfficial mark scheme extract:\n${a.ms || "(not available)"}\n\nExaminer report extract (may be empty):\n${a.er || "(none)"}\n\nStudent's answer:\n${answer}\n\n${MARK_RULES}` });
+  const s = Math.min(d.awarded, q.marks);
+  record(d.topic, s, q.marks, "pp"); markMiss(q.id, s < q.marks, q.text);
+  if (s < q.marks) addMistake({ question: q.text, kind: "written", marks: q.marks, markScheme: a.ms, explanation: d.model, topic: d.topic, source: q.label, answer });
+  return { d, a, s };
+}
+async function ppMarkWritten(q) {
+  const box = $("ppRes"), typed = $("ppAns").value.trim();
+  if (!typed && !q.imgs.length) { box.innerHTML = '<p class="err">Write your answer or add a photo first.</p>'; return; }
+  if (q.imgs.length && !q.checked) {
+    busy($("ppMark"), true, "Reading your handwriting…");
+    try { const t = await readHandwriting(q.imgs); q.checked = true; $("ppAns").value = (typed ? typed + "\n" : "") + t;
+      box.innerHTML = `<div class="verdict">Check what we read from your photo. Fix anything we got wrong, then press ${run.deferred ? "Save and next" : "Mark my answer"} again.</div>`; }
+    catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+    busy($("ppMark"), false); return;
+  }
+  const answer = $("ppAns").value.trim(), idx = run.i;
+  q.done = true; markSeen(q.id); bumpDaily();
+  if (run.deferred) { const job = markWritten(q, answer); job.catch(() => {}); run.res[idx] = { q, answer, job }; ppNext(); return; }
+  busy($("ppMark"), true, "Marking…"); box.innerHTML = "";
+  try { const r = await markWritten(q, answer); run.res[idx] = { q, answer, ...r, m: q.marks }; $("ppSkip").textContent = "Next question"; box.innerHTML = markedHTML(r.d, q.marks) + msBlock(r.a); }
+  catch (e) { q.done = false; box.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+  busy($("ppMark"), false);
+}
+const MARK_RULES = `Mark point by point against the official mark scheme: one entry in "points" per marking point (got true or false, with a short note), giving a mark for every point earned even in an unfinished answer, accepting the scheme's alternatives and follow-through marks in calculations. For long answers marked by levels (essays, extended writing), put the level reached in "level" and mark within it. "fix" is ONE clear fix: quote the student's own words in quotation marks and say exactly what would earn the next mark. "model" is a full-mark model answer. "examiner" is what examiners say students often get wrong here (from the examiner report when given). "topic" is the syllabus topic, named as the syllabus names it.`;
+function markedHTML(d, max) {
+  const m = Math.min(d.awarded, max ?? d.max);
+  return `<div class="verdict ${m >= (max ?? d.max) ? "good" : m ? "" : "bad"}"><b class="score serif">${m}/${max ?? d.max}</b>${d.level ? ` <span class="muted">${esc(d.level)}</span>` : ""}</div>
+    <div class="points">${d.points.map((p) => `<div class="pt ${p.got ? "y" : "n"}"><span>${p.got ? "✓" : "✗"}</span><div>${mdInline(p.point)}${p.note ? `<div class="muted">${mdInline(p.note)}</div>` : ""}</div></div>`).join("")}</div>
+    <div class="fixbox"><b>One clear fix</b><div class="md">${md(d.fix)}</div></div>
+    ${d.examiner ? `<div class="md muted"><b>Examiner tip.</b> ${mdInline(d.examiner)}</div>` : ""}
+    <details class="msbox"><summary>Model answer</summary><div class="md">${md(d.model)}</div></details>`;
+}
+// End of session: score, then every question with its answer and explanation.
+async function endSession() {
+  if (!run || run.over) return; run.over = true; clearInterval(run.t);
+  const res = run.res.filter(Boolean);
+  $("ppBox").innerHTML = '<p class="muted"><span class="spin"></span>Marking your session…</p>';
+  for (const r of res) {
+    if (r.job) { try { Object.assign(r, await r.job, { m: r.q.marks }); } catch (e) { r.err = e.message; } }
+    else if (r.pick && r.right == null) { try { const a = await ppOfficial(r.q); r.a = a; r.right = a.letter; r.ok = a.letter ? a.letter === r.pick : null; r.s = r.ok ? 1 : 0; r.m = 1; if (r.ok != null) { markMiss(r.q.id, !r.ok, r.q.text); record("Past-paper multiple choice", r.s, 1, "pp"); } } catch {} }
+  }
+  const scored = res.filter((r) => r.m), s = scored.reduce((a, r) => a + (r.s || 0), 0), m = scored.reduce((a, r) => a + r.m, 0);
+  $("ppBox").innerHTML = `<div class="tile"><div class="cardhead"><h3 class="serif" style="margin:0">Session complete</h3><span class="score serif">${s}/${m}</span></div>
+    <p class="muted">${m ? Math.round((s / m) * 100) + "% · " : ""}${res.length} answered${res.filter((r) => r.skipped).length ? ` · ${res.filter((r) => r.skipped).length} skipped` : ""}</p>
+    <div class="row"><button type="button" class="gold" id="ppAgain">New session</button><button type="button" class="ghost" id="ppProg">See my progress</button></div></div>
+    ${res.map((r, i) => `<details class="tile review"><summary><b>${i + 1}.</b> ${esc(r.q.label)} <span class="pill ${r.ok || (r.m && r.s >= r.m) ? "gold" : ""}">${r.skipped ? "Skipped" : r.q.mcq ? (r.right ? (r.ok ? "Correct" : `You chose ${r.pick}, answer ${r.right}`) : `You chose ${r.pick}`) : r.err ? "Couldn't mark" : `${r.s ?? "?"}/${r.q.marks}`}</span></summary>
+      <div class="rvshot" data-i="${i}"></div>${r.q.mcq && r.pick ? `<div class="md rvwhy" data-i="${i}"><button type="button" class="ghost small" data-why="${i}">See why</button></div>${r.a ? msBlock(r.a) : ""}` : r.d ? markedHTML(r.d, r.q.marks) + msBlock(r.a) : r.err ? `<p class="err">${esc(r.err)}</p>` : ""}</details>`).join("")}`;
+  $("ppAgain").addEventListener("click", ppReset); $("ppProg").addEventListener("click", () => show("progress"));
+  $("ppBox").querySelectorAll("details.review").forEach((d, i) => d.addEventListener("toggle", () => { const el = d.querySelector(".rvshot"); if (d.open && !el.innerHTML) questionShots(res[i].q).then((x) => (el.innerHTML = shotsHTML(x, res[i].q.label))).catch(() => {}); }));
+  $("ppBox").querySelectorAll("[data-why]").forEach((b) => b.addEventListener("click", async () => {
+    const r = res[+b.dataset.why]; busy(b, true, "Explaining…");
+    try { const a = r.a || await ppOfficial(r.q); const x = await explainMcq(r.q, r.pick, r.right || "", a); b.parentElement.innerHTML = x.html; if (!r.ok && r.right) addMistake({ question: r.q.text, kind: "written", marks: 1, markScheme: `Answer: ${r.right}\n${a.ms}`, explanation: x.d.why, topic: x.d.topic, source: r.q.label, answer: r.pick }); }
+    catch (e) { b.parentElement.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+  }));
+}
+function ppReset() { if (run) clearInterval(run.t); run = null; $("ppBox").innerHTML = ""; $("ppSetup").hidden = false; $("ppLead").textContent = "Set up your practice session"; fillPP(); }
+onShow.pp = () => { if (!run) { $("ppSetup").hidden = false; fillPP(); } };
+
+// ================= Report a wrong question =================
+function reportBox(box, info) {
+  const id = rid();
+  box.insertAdjacentHTML("afterbegin", `<div class="tile report" id="rp${id}"><b>What's wrong with this question?</b><textarea id="rpT${id}" placeholder="For example: the mark scheme doesn't match, the picture is cut off, or the answer is wrong"></textarea><div class="row" style="margin-top:8px"><button type="button" class="small" id="rpS${id}">Send report</button><button type="button" class="ghost small" id="rpC${id}">Cancel</button></div></div>`);
+  $("rpC" + id).addEventListener("click", () => $("rp" + id).remove());
+  $("rpS" + id).addEventListener("click", async () => {
+    try { const r = await fetch("/api/report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...info, subject: ctx().label, note: $("rpT" + id).value }) }); if (!r.ok) throw new Error((await r.json()).error);
+      $("rp" + id).innerHTML = "<b>Thanks, your report was sent.</b> The app's owner will check and fix it."; }
+    catch (e) { toast("Couldn't send the report: " + e.message); }
+  });
+}
+
+// ================= Script checker: mark a whole handwritten past paper =================
+const sc = { imgs: [], texts: [], papers: [] };
+async function fillScript() {
+  const sel = [$("scPaper"), $("rmPaper")];
+  sel.forEach((s) => { if (!s.options.length || s.dataset.k !== ctx().key) s.innerHTML = '<option value="">Loading papers…</option>'; });
+  try {
+    if (sc.key !== ctx().key) { const r = await fetch(`/api/pp/papers?code=${encodeURIComponent(ctx().code || "")}&m=${encodeURIComponent(allPattern())}`); const j = await r.json(); if (!r.ok) throw new Error(j.error); sc.papers = j.papers; sc.key = ctx().key; }
+    const opts = sc.papers.map((p) => `<option value="${esc(p.name)}">${esc(p.label)} · ${esc(p.name.replace(/\.pdf$/i, ""))}${p.ms ? "" : " (no mark scheme)"}</option>`).join("");
+    $("scPaper").innerHTML = '<option value="">Find it from my answers</option>' + opts; $("scPaper").dataset.k = ctx().key;
+    $("rmPaper").innerHTML = sc.papers.length ? opts : '<option value="">No papers found for this subject</option>'; $("rmPaper").dataset.k = ctx().key;
+  } catch (e) { sel.forEach((s) => (s.innerHTML = '<option value="">Couldn\'t load the list of papers</option>')); }
+}
+function scDraw() { thumbs($("scThumbs"), sc.imgs); $("scFiles").textContent = sc.texts.length ? `${sc.texts.length} typed PDF${sc.texts.length > 1 ? "s" : ""} added.` : ""; $("scGo").disabled = !sc.imgs.length && !sc.texts.length; }
+$("scUpload").addEventListener("click", () => $("scFile").click());
+$("scFile").addEventListener("change", async (e) => {
+  for (const f of e.target.files) {
+    if (/^image\//.test(f.type)) sc.imgs.push(...await readImages([f]));
+    else { const d = await fileForAI(f, (n) => { $("scFiles").textContent = "Reading " + f.name + ": " + n; }); if (d.imgs?.length) sc.imgs.push(...d.imgs); if (d.text) sc.texts.push(d.text); }
+  }
+  e.target.value = ""; sc.imgs = sc.imgs.slice(0, 30); scDraw();
+});
+const FIND_SCHEMA = { type: "object", additionalProperties: false, required: ["component", "year", "session"], properties: { component: { type: "string" }, year: { type: "integer" }, session: { type: "string" } } };
+const SCRIPT_SCHEMA = { type: "object", additionalProperties: false, required: ["total", "max", "questions", "topics", "summary", "fixes"], properties: {
+  total: { type: "integer" }, max: { type: "integer" }, grade: { type: "string" },
+  questions: { type: "array", items: { type: "object", additionalProperties: false, required: ["number", "topic", "awarded", "max", "lost"], properties: { number: { type: "string" }, topic: { type: "string" }, awarded: { type: "integer" }, max: { type: "integer" }, lost: { type: "string" } } } },
+  topics: { type: "array", items: { type: "object", additionalProperties: false, required: ["topic", "awarded", "max"], properties: { topic: { type: "string" }, awarded: { type: "integer" }, max: { type: "integer" } } } },
+  summary: { type: "string" }, fixes: { type: "array", items: { type: "string" } } } };
+function findPaper(f) {
+  const comp = String(f.component || "").toLowerCase().replace(/\s+/g, ""), [unit, part] = comp.split("/");
+  const sess = String(f.session || "").toLowerCase();
+  const hits = sc.papers.filter((p) => { const n = p.name.toLowerCase(); return unit && n.includes(unit) && (!part || new RegExp(`[-_]${part}[-_r]|_qp_${part}`).test(n) || n.includes("_" + part + ".")); });
+  return hits.find((p) => p.year === f.year && (!sess || p.session.toLowerCase().includes(sess.slice(0, 3)))) || hits.find((p) => p.year === f.year) || null;
+}
+$("scGo").addEventListener("click", async () => {
+  $("scErr").textContent = ""; $("scOut").innerHTML = ""; const c = ctx();
+  try {
+    let name = $("scPaper").value;
+    if (!name) {
+      busy($("scGo"), true, "Finding the paper…");
+      const f = await getJSON({ system: "You read exam paper details from photos.", schema: FIND_SCHEMA, effort: "low", images: sc.imgs.slice(0, 3),
+        prompt: `These are a student's answers to a ${c.label} past paper. From any printed or written details (front cover, page headers, question topics), give the component code exactly as printed (for example "WPH11/01" or "0620/42"), the year, and the exam session (January, May/June, October/November...). Your best guess if not printed.${sc.texts.length ? "\n\nText from their PDF:\n" + sc.texts.join("\n").slice(0, 3000) : ""}` });
+      const p = findPaper(f); if (!p) throw new Error(`It looks like ${f.component || "an unknown paper"} ${f.session} ${f.year || ""}, but that paper isn't on the board's website. Choose the paper from the list instead.`);
+      name = p.name; $("scPaper").value = name;
+    }
+    busy($("scGo"), true, "Getting the paper and mark scheme…");
+    const pr = await fetch("/api/pp/pair", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: c.code, name }) }); const pair = await pr.json(); if (!pr.ok) throw new Error(pair.error);
+    if (!pair.ms) throw new Error("This paper has no public mark scheme, so it can't be marked strictly. Choose another paper.");
+    busy($("scGo"), true, "Marking every question…");
+    const d = await getJSON({ system: system(EXAMINER), schema: SCRIPT_SCHEMA, effort: "high", images: sc.imgs.slice(0, 20), files: [pair.qp],
+      prompt: `Mark this student's whole script for the past paper ${name}. The paper and its official mark scheme are provided. Their answers are in the attached photos${sc.texts.length ? " and in this text:\n" + sc.texts.join("\n\n").slice(0, 40000) : ""}.\nMark every question in the paper (a question left blank scores 0). One entry in "questions" per numbered question or part, using the paper's numbering, with "lost" saying exactly which marking points were missed and why (empty if full marks). "max" is the paper's total. "topics" adds up marks per syllabus topic. "fixes" are the 3 changes that would gain the most marks, each quoting the student's own words. If grade boundaries are not known, leave "grade" empty.` });
+    const label = sc.papers.find((p) => p.name === name)?.label || name;
+    $("scOut").innerHTML = `<div class="tile"><div class="cardhead"><h3 class="serif" style="margin:0">${esc(label)}</h3><span class="score serif">${d.total}/${d.max}</span></div><p class="muted">${Math.round((d.total / Math.max(1, d.max)) * 100)}%${d.grade ? " · about grade " + esc(d.grade) : ""} · marked against ${esc(pair.ms.split("/").pop())}</p>
+      <div class="md">${md(d.summary)}</div>
+      <h3>Biggest gains</h3><div class="md">${md(d.fixes.map((x) => "- " + x).join("\n"))}</div>
+      <h3>By topic</h3>${d.topics.map((t) => { const p = Math.round((t.awarded / Math.max(1, t.max)) * 100); return `<div class="trow"><span>${esc(t.topic)}</span><div class="bar"><i style="width:${p}%;background:${heatColor(p)}"></i></div><b>${t.awarded}/${t.max}</b></div>`; }).join("")}
+      <h3>Question by question</h3><table class="sctable"><tr><th>Q</th><th>Topic</th><th>Marks</th><th>Where marks were lost</th></tr>${d.questions.map((q) => `<tr><td>${esc(q.number)}</td><td>${esc(q.topic)}</td><td><b>${q.awarded}/${q.max}</b></td><td>${q.lost ? mdInline(q.lost) : '<span class="muted">Full marks</span>'}</td></tr>`).join("")}</table></div>`;
+    saved.progress.push({ k: c.key, t: "MOCK: Script check " + label, s: d.total, m: d.max, g: d.grade || "", src: "script", d: Date.now() }); persist("progress");
+    for (const t of d.topics) if (t.max) record(t.topic, t.awarded, t.max, "script");
+  } catch (e) { $("scErr").textContent = e.message; }
+  busy($("scGo"), false);
+});
+onShow.script = () => { fillScript(); scDraw(); };
+
+// ================= Practice room: paper and mark scheme side by side =================
+const viewURL = (name) => `/api/pp/view?code=${encodeURIComponent(ctx().code || "")}&name=${encodeURIComponent(name)}`;
+function drawRoom() {
+  const p = sc.papers.find((x) => x.name === $("rmPaper").value);
+  if (!p) { $("rmBox").innerHTML = ""; return; }
+  $("rmBox").innerHTML = `<iframe class="pdf" src="${viewURL(p.name)}" title="Question paper"></iframe>${p.ms ? `<iframe class="pdf rmms" src="${viewURL(p.ms)}" title="Mark scheme"></iframe>` : '<div class="tile empty rmms"><p class="muted">This paper has no public mark scheme.</p></div>'}`;
+  $("rmBox").classList.toggle("noms", $("rmMs").dataset.off === "1");
+}
+$("rmPaper").addEventListener("change", drawRoom);
+$("rmLayout").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; $("rmLayout").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); $("rmBox").className = "room " + b.dataset.v + ($("rmMs").dataset.off === "1" ? " noms" : ""); });
+$("rmMs").addEventListener("click", () => { const off = $("rmMs").dataset.off !== "1"; $("rmMs").dataset.off = off ? "1" : "0"; $("rmMs").textContent = off ? "Show mark scheme" : "Hide mark scheme"; $("rmBox").classList.toggle("noms", off); });
+onShow.room = async () => { await fillScript(); if (!$("rmBox").innerHTML) drawRoom(); };
+
+// ================= Topic heatmap =================
+const heatColor = (p) => (p == null ? "var(--soft)" : p < 50 ? "var(--bad)" : p < 70 ? "var(--amber)" : "var(--gold)");
+function topicStats() {
+  const topics = local.get("topics:" + ctx().key, null), rs = saved.progress.filter((r) => r.k === ctx().key && !/^MOCK:/.test(r.t) && r.src !== "cards");
+  if (!topics) return null;
+  const norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+  return topics.map((t) => {
+    const n = norm(t.name), kws = (t.keywords || []).map(norm).filter(Boolean);
+    const mine = rs.filter((r) => { const x = norm(r.t); return x && (x.includes(n) || n.includes(x) || kws.some((k) => k.length > 3 && x.includes(k))); });
+    const m = mine.reduce((a, r) => a + r.m, 0);
+    return { name: t.name, n: mine.length, pct: m ? Math.round((mine.reduce((a, r) => a + r.s, 0) / m) * 100) : null };
+  });
+}
+function heatHTML(compact) {
+  const st = topicStats();
+  if (!st) return `<p class="muted">See your accuracy on every syllabus topic.</p><button type="button" class="ghost small heatload">Load my syllabus topics</button>`;
+  const sorted = [...st].sort((a, b) => (a.pct ?? 101) - (b.pct ?? 101));
+  return `<div class="heat ${compact ? "compact" : ""}">${sorted.map((t) => `<button type="button" class="cell" data-t="${esc(t.name)}" style="--c:${heatColor(t.pct)}" title="${esc(t.name)}: ${t.pct == null ? "not practised yet" : t.pct + "% from " + t.n + " answers"}. Tap to practise."><span>${esc(t.name)}</span><b>${t.pct == null ? "–" : t.pct + "%"}</b></button>`).join("")}</div>
+    <p class="muted heatkey"><i style="background:var(--bad)"></i>under 50% <i style="background:var(--amber)"></i>50–69% <i style="background:var(--gold)"></i>70%+ <i style="background:var(--soft)"></i>not practised. Weakest first. Tap a topic to practise it.</p>`;
+}
+function wireHeat(box) {
+  box.querySelector(".heatload")?.addEventListener("click", async (e) => { busy(e.target, true, "Reading the syllabus…"); try { await topicList(); } catch (err) { toast(err.message); } box.innerHTML = heatHTML(box.id === "hmHeat"); wireHeat(box); });
+  box.querySelectorAll(".cell").forEach((b) => b.addEventListener("click", () => { $("qTopic").value = b.dataset.t; show("quiz"); $("qGo").click(); }));
+}
+
+// ================= Dashboard =================
+function renderHome() {
+  const h = new Date().getHours(), name = (typeof me !== "undefined" && me?.name) ? me.name.split(" ")[0] : "";
+  $("hmHello").textContent = saved.progress.length ? `${h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"}${name ? ", " + name : ""}.` : `Welcome to Study mate AI${name ? ", " + name : ""}.`;
+  $("hmDate").textContent = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }) + " · " + ctx().label;
+  const done = local.get(dayKey(), 0); $("hmCount").textContent = `${done} of ${DAILY_GOAL} today`; $("hmMeter").style.width = Math.min(100, (done / DAILY_GOAL) * 100) + "%";
+  const s = typeof stats === "function" ? stats() : null; $("hmSub").textContent = s ? `${s.streak}-day streak · ${s.points} points · ${seenList().length} past-paper questions seen` : "";
+  $("hmHeat").innerHTML = heatHTML(true); wireHeat($("hmHeat"));
+  const s1 = local.get("picked", false) || saved.progress.length > 0, s2 = saved.progress.some((r) => r.src === "pp"), s3 = local.get("sawProgress", false);
+  [[s1, "gs1", 1], [s2, "gs2", 2], [s3, "gs3", 3]].forEach(([ok, id, n]) => { $(id).textContent = ok ? "✓" : n; $(id).classList.toggle("ok", ok); });
+  $("gs1t").textContent = s1 ? `Studying ${ctx().label}. Change it any time.` : "Choose your board, level and subject.";
+  $("hmStart").hidden = s1 && s2 && s3;
+  renderPath();
+}
+document.querySelectorAll("#p-home [data-go]").forEach((b) => b.addEventListener("click", () => {
+  const [k, kind] = b.dataset.go.split(":");
+  if (k === "pp" && kind) { ses.format = kind; saveSes(); if (run) ppReset(); show("pp"); } else show(k);
+}));
+$("hmAskGo").addEventListener("click", () => { const v = $("hmAsk").value.trim(); show("ask"); if (v) { $("askIn").value = v; $("hmAsk").value = ""; $("askSend").click(); } });
+$("hmAsk").addEventListener("keydown", (e) => { if (e.key === "Enter") $("hmAskGo").click(); });
+onShow.home = renderHome;
+
+// ================= Online Library: official papers from the board's site =================
+let olList = [], olTimer = null;
+async function renderOnlineLib(refresh = true) {
+  if (!svc.online) return;
+  try {
+    if (refresh) { const r = await fetch("/api/pp/list?code=" + encodeURIComponent(ctx().code || "")); const j = await r.json(); if (!r.ok) throw new Error(j.error); olList = j.papers; olShowStatus(j.status); }
+    const q = $("olQ").value.trim().toLowerCase();
+    const rows = olList.filter((p) => !q || `${p.name} ${p.year} ${p.session} ${p.type} paper ${p.paper}`.toLowerCase().includes(q)).slice(0, 60);
+    $("olList").innerHTML = rows.length ? rows.map((p) => `<div class="file"><div><b>${esc(p.session ? p.session + " " : "")}${p.year || ""} ${esc(p.type)}${p.paper ? " · Paper " + esc(p.paper) : ""}</b><div class="muted">${esc(p.name)}</div></div>${p.loaded ? '<span class="pill">Ready</span>' : `<button type="button" class="ghost small" data-ol="${esc(p.name)}">Add</button>`}</div>`).join("") : '<p class="muted">No papers match.</p>';
+  } catch (e) { $("olStatus").textContent = e.message; }
+}
+function olShowStatus(st) {
+  $("olStatus").textContent = st?.loading ? `Loading papers: ${st.done} of ${st.total}…` : st?.error ? "Couldn't load some papers: " + st.error : "";
+  clearTimeout(olTimer); if (st?.loading) olTimer = setTimeout(async () => { const r = await fetch("/api/pp/status?code=" + encodeURIComponent(ctx().code || "")); const s2 = await r.json(); if (!s2.loading) renderOnlineLib(); else olShowStatus(s2); }, 1500);
+}
+async function olLoad(names) { const r = await fetch("/api/pp/load", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: ctx().code, names }) }); olShowStatus(await r.json()); }
+$("olList").addEventListener("click", (e) => { const b = e.target.closest("[data-ol]"); if (b) { b.disabled = true; olLoad([b.dataset.ol]); } });
+$("olNewest").addEventListener("click", () => olLoad(null));
+$("olQ").addEventListener("input", () => renderOnlineLib(false));
+
+// ================= Appearance: dark (default) or light =================
+function applyTheme() { const light = local.get("theme", "dark") === "light"; document.documentElement.classList.toggle("light", light); $("themeLbl").textContent = light ? "☾" : "☀"; $("themeBtn").title = light ? "Switch to dark" : "Switch to light"; }
+$("themeBtn").addEventListener("click", () => { local.set("theme", local.get("theme", "dark") === "light" ? "dark" : "light"); applyTheme(); });
+applyTheme();
+
+// ================= My subjects: board and level filters, one card per subject =================
+let sjBoard = null, sjLevel = null;
+function chooseSubject(bk, lk, i) {
+  $("board").value = bk; sel.level = lk; fillLevels(); $("level").value = lk; sel.subject = i; fillSubjects(); $("subject").value = String(i); subjectChanged();
+}
+function renderSubjects() {
+  sjBoard ||= $("board").value; const lv = DATA[sjBoard].levels; if (!lv[sjLevel]) sjLevel = lv[$("level").value] && sjBoard === $("board").value ? $("level").value : Object.keys(lv)[0];
+  $("sjBoard").innerHTML = Object.entries(DATA).map(([k, b]) => `<button type="button" class="${k === sjBoard ? "on" : ""}" data-b="${k}">${esc(b.name.replace(/^Pearson /, ""))}</button>`).join("");
+  $("sjLevel").innerHTML = Object.entries(lv).map(([k, l]) => `<button type="button" class="${k === sjLevel ? "on" : ""}" data-l="${k}">${esc(l.name.replace(/ \(.*\)/, ""))}</button>`).join("");
+  const cur = ctx().key;
+  $("sjGrid").innerHTML = lv[sjLevel].subjects.map(([n, c], i) => {
+    const key = `${sjBoard}-${sjLevel}-${c || n}`, rs = saved.progress.filter((r) => r.k === key && !/^MOCK:/.test(r.t) && r.src !== "cards");
+    const topics = local.get("topics:" + key, null), done = topics ? new Set(rs.map((r) => r.t.toLowerCase())).size : 0, total = topics?.length || 0;
+    const acc = rs.length ? Math.round((rs.reduce((a, r) => a + r.s, 0) / rs.reduce((a, r) => a + r.m, 0)) * 100) : null;
+    return `<div class="tile sj ${key === cur ? "cur" : ""}"><div class="cardhead"><span class="initials serif">${esc(n.replace(/[^A-Za-z ]/g, "").split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("") || n[0])}</span><span class="muted">${esc(DATA[sjBoard].name.split(" ").pop())} ${esc(lv[sjLevel].name.replace(/ \(.*\)/, "").replace("International A Level", "IAL"))}${c ? " · " + esc(c) : ""}</span></div>
+      <h3>${esc(n)}</h3><p class="muted">${rs.length ? `${rs.length} answers marked · ${acc}% accuracy` : "No practice yet"}</p>
+      <div class="meter"><i style="width:${total ? Math.min(100, (done / total) * 100) : 0}%"></i></div><p class="muted">${total ? `${Math.min(done, total)} of ${total} topics practised` : "Topics appear once you start"}</p>
+      <div class="row" style="justify-content:space-between;align-items:center"><button type="button" class="linkbtn" data-go="${i}">Set up session →</button>${key === cur ? '<span class="pill gold">Studying now</span>' : `<button type="button" class="ghost small" data-pick="${i}">Choose</button>`}</div></div>`;
+  }).join("");
+}
+$("sjBoard").addEventListener("click", (e) => { const b = e.target.closest("[data-b]"); if (!b) return; sjBoard = b.dataset.b; sjLevel = null; renderSubjects(); });
+$("sjLevel").addEventListener("click", (e) => { const b = e.target.closest("[data-l]"); if (!b) return; sjLevel = b.dataset.l; renderSubjects(); });
+$("sjGrid").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-go],[data-pick]"); if (!b) return;
+  chooseSubject(sjBoard, sjLevel, +(b.dataset.go ?? b.dataset.pick)); local.set("picked", true);
+  if (b.dataset.go != null) show("pp"); else renderSubjects();
+});
+onShow.subjects = renderSubjects;
+
+// ================= Progress: today, key numbers, heatmap / written history / scripts =================
+function progressTop() {
+  const c = ctx(), rs = saved.progress.filter((r) => r.k === c.key && !/^MOCK:/.test(r.t) && r.src !== "cards"), m = rs.reduce((a, r) => a + r.m, 0);
+  const done = local.get(dayKey(), 0); $("pgToday").textContent = done; $("pgTodayT").textContent = `/ ${DAILY_GOAL} today · ${Math.max(0, DAILY_GOAL - done)} to go`; $("pgTodayM").style.width = Math.min(100, (done / DAILY_GOAL) * 100) + "%";
+  const st = topicStats() || [], tried = st.filter((t) => t.pct != null);
+  $("kAcc").textContent = (m ? Math.round((rs.reduce((a, r) => a + r.s, 0) / m) * 100) : 0) + "%"; $("kAtt").textContent = rs.length;
+  $("kCov").textContent = (st.length ? Math.round((tried.length / st.length) * 100) : 0) + "%";
+  // Mastery: each topic's accuracy, trusted more as answers build up (5 answers = full weight), averaged over the whole syllabus.
+  $("kMas").textContent = (st.length ? Math.round(st.reduce((a, t) => a + (t.pct == null ? 0 : t.pct * Math.min(1, t.n / 5)), 0) / st.length) : 0) + " / 100";
+  pgTab(local.get("pgTab", "heat"));
+}
+function pgTab(v) {
+  local.set("pgTab", v); $("pgTabs").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === v)); const box = $("pgTabBox"), c = ctx();
+  if (v === "heat") { box.innerHTML = heatHTML(false); wireHeat(box); return; }
+  if (v === "written") { const rs = saved.progress.filter((r) => r.k === c.key && ["pp", "mark", "quiz"].includes(r.src) && r.m > 1).slice(-40).reverse();
+    box.innerHTML = rs.length ? rs.map((r) => `<div class="trow"><span>${esc(r.t)}<br><span class="muted">${new Date(r.d).toLocaleString()}</span></span><div class="bar"><i style="width:${Math.round((r.s / r.m) * 100)}%;background:${heatColor(Math.round((r.s / r.m) * 100))}"></i></div><b>${r.s}/${r.m}</b></div>`).join("") : '<p class="muted">Written answers you get marked appear here.</p>'; return; }
+  const ms = saved.progress.filter((r) => r.k === c.key && /^MOCK:/.test(r.t)).slice(-30).reverse();
+  box.innerHTML = ms.length ? ms.map((r) => `<div class="trow"><span>${esc(r.t.slice(6))}<br><span class="muted">${new Date(r.d).toLocaleDateString()}</span></span><div class="bar"><i style="width:${Math.round((r.s / r.m) * 100)}%"></i></div><b>${r.s}/${r.m}${r.g ? " " + esc(r.g) : ""}</b></div>`).join("") + '<div class="row" style="margin-top:10px"><button type="button" class="ghost small" id="pgScript">Check another script</button></div>' : '<p class="muted">Mock exams and scripts you get marked appear here.</p><button type="button" class="ghost small" id="pgScript">Check a script</button>';
+  $("pgScript")?.addEventListener("click", () => show("script"));
+}
+$("pgTabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) pgTab(b.dataset.v); });
+
+// ================= Suggest something =================
+$("suggestBtn").addEventListener("click", () => { closeSide(); const pane = document.querySelector(".pane.on .paper") || document.querySelector(".pane.on"); if (pane) { reportBox(pane, { where: "Suggestion", source: tabName(local.get("tab", "home")), question: "" }); pane.querySelector(".report b").textContent = "What would make Study mate AI better?"; pane.querySelector(".report textarea").placeholder = "An idea, a bug, or something that's missing"; window.scrollTo(0, 0); document.querySelector(".maincol").scrollTo(0, 0); } });
+
+// ================= Path to an A* (or a 9): one next step at a time, built from the student's own results =================
+const goalGrade = () => /International GCSE/.test(ctx().level) ? "9" : "A*";
+const BOUNDARY_URL = () => /Pearson/.test(ctx().board) ? "https://qualifications.pearson.com/en/support/support-topics/results-certification/grade-boundaries.html" : "https://www.cambridgeinternational.org/programmes-and-qualifications/grade-threshold-tables/";
+function startSession(opts) { Object.assign(ses, { format: "any", topicMode: "mix", n: 10, time: 0, src: "unseen", exp: "now", exam: false, minMarks: 0 }, opts); saveSes(); if (run) ppReset(); show("pp"); $("ppGo").click(); }
+function pathSteps() {
+  const k = ctx().key, mine = saved.progress.filter((r) => r.k === k && r.src !== "cards"), pp = mine.filter((r) => r.src === "pp" || r.src === "quiz");
+  const graded = mine.filter((r) => !/^MOCK:/.test(r.t)), acc = graded.reduce((a, r) => a + r.m, 0) ? Math.round((graded.reduce((a, r) => a + r.s, 0) / graded.reduce((a, r) => a + r.m, 0)) * 100) : null;
+  const st = (topicStats() || []).filter((t) => t.pct != null).sort((a, b) => a.pct - b.pct), weak = st.find((t) => t.pct < 70);
+  const ppMiss = local.get(missKey(), []).length, miss = Math.max(ppMiss, saved.mistakes.filter((m) => m.k === k && !m.fixed).length);
+  const mocks = mine.filter((r) => /^MOCK:/.test(r.t)).sort((a, b) => b.d - a.d), last = mocks[0];
+  const recentMock = last && Date.now() - last.d < 14 * DAY, checked = pp.length >= 10 || local.get("checked:" + k, false);
+  return [
+    { done: checked, t: "Take the starting check", d: checked ? `Done. Your accuracy so far is ${acc ?? "–"}%.` : "10 mixed past-paper questions to find where you are.", go: "Start the check", fn: () => { local.set("checked:" + k, true); startSession({ n: 10 }); } },
+    { done: checked && !weak && st.length > 0, t: weak ? `Fix your weakest topic: ${weak.name}` : "Practise your weakest topics", d: weak ? `${weak.pct}% from ${weak.n} answers. Aim for 70% or more, then it drops off this list.` : st.length ? "No topic is below 70% right now." : "Load your syllabus topics (below) so this can find your weak spots.", go: "Practise it", fn: () => startSession({ src: "weak", n: 10 }) },
+    { done: checked && miss === 0, t: "Redo your mistakes", d: miss ? `${miss} question${miss > 1 ? "s" : ""} you got wrong. They come back until you get them right.` : "Nothing to redo. Mistakes come back here until you get them right.", go: "Redo them", fn: () => ppMiss ? startSession({ src: "mistakes", n: Math.min(20, Math.max(5, ppMiss)) }) : show("mist") },
+    { done: false, locked: (acc ?? 0) < 70, t: "Step up to harder questions", d: (acc ?? 0) >= 70 ? "Longer written questions worth 4 marks or more, the ones that separate the top grades." : `Unlocks at 70% accuracy${acc != null ? ` (you're at ${acc}%)` : ""}. Easier wins first.`, go: "Try them", fn: () => startSession({ format: "written", n: 5, minMarks: 4 }) },
+    { done: recentMock, t: `Sit a strictly marked mock`, d: last ? `Latest: ${Math.round((last.s / last.m) * 100)}% (${last.s}/${last.m})${last.g ? `, estimated grade ${esc(last.g)}` : ""}, ${new Date(last.d).toLocaleDateString()}.${recentMock ? "" : " Time for another one."}` : "A full paper in the official format, every two weeks, to see the gap to the top grade.", go: "Sit a mock", fn: () => show("mock") },
+  ];
+}
+function renderPath() {
+  const k = ctx().key, steps = pathSteps(), now = steps.findIndex((s) => !s.done && !s.locked), g = goalGrade();
+  $("ptGoal").textContent = g === "9" ? "a 9" : "an A*"; $("ptWhere").textContent = `${steps.filter((s) => s.done).length} of ${steps.length} done`;
+  $("ptHead").textContent = now < 0 ? "You're on track. Keep the streak going." : "Here's what to do next.";
+  $("ptSteps").innerHTML = steps.map((s, i) => `<div class="ptstep ${s.done ? "done" : ""} ${i === now ? "now" : ""}"><b class="n">${s.done ? "✓" : i + 1}</b><span><strong>${esc(s.t)}</strong><small>${s.d}</small></span>${s.locked ? '<span class="muted small">Locked for now</span>' : `<button type="button" class="${i === now ? "gold" : "ghost"} small go" data-pt="${i}">${esc(s.go)}</button>`}</div>`).join("");
+  $("ptSteps").querySelectorAll("[data-pt]").forEach((b) => b.addEventListener("click", () => steps[+b.dataset.pt].fn()));
+  const tgt = local.get("target:" + k, ""), last = saved.progress.filter((r) => r.k === k && /^MOCK:/.test(r.t)).sort((a, b) => b.d - a.d)[0], pct = last ? Math.round((last.s / last.m) * 100) : null;
+  $("ptNote").innerHTML = `<span class="ptgap">Marks you need for ${g === "9" ? "a 9" : "an A*"}: <input type="number" min="30" max="100" id="ptTarget" value="${esc(String(tgt))}" placeholder="%"> %
+    ${tgt && pct != null ? `<b>${pct >= +tgt ? "Your latest mock is above it." : `Your latest mock is ${+tgt - pct} percentage points short.`}</b>` : ""}</span>
+    Boundaries change every exam series, so copy the real one for your paper from the <a href="${BOUNDARY_URL()}" target="_blank" rel="noopener">board's grade boundaries</a>. Grades shown in the app are estimates, not promises.`;
+  $("ptTarget").addEventListener("change", (e) => { local.set("target:" + k, e.target.value); renderPath(); });
+}
+
 (async () => {
   let info = null; try { info = await (await fetch("/api/account/info")).json(); } catch {}
   if (!info?.user) { showAuth(info); return; }
   if (info.user.id !== PROFILE) { localStorage.setItem("sm:profile", JSON.stringify(info.user.id)); location.reload(); return; }
-  me = info.user; profiles = [me]; renderMe();
+  me = info.user; profiles = [me]; renderMe(); $("accInvite").hidden = !info.admin;
+  if (!info.hasCode) setTimeout(() => toast("Tip: get a recovery code in Settings, in case you forget your password."), 4000);
   await loadSaved(); renderCountdown(); loadChat(); checkStatus(); updatePoints(); booted = true;
-  show(local.get("tab", "ask"));
+  show(local.get("tab", "home"));
   loadLibFiles();
 })();
 }

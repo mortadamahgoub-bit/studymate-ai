@@ -144,6 +144,33 @@ export function splitQuestions(pages) {
     if (text.length > 20) out.push({ num, marks, text: text.slice(0, 6000), page: pageAt(base), endPage: pageAt(m.index) });
     prev = end;
   }
+  // Papers with no question totals at all (e.g. Cambridge maths): split at the question numbers 1, 2, 3… in order,
+  // and add up the [N] marks printed in each one.
+  if (!out.length) {
+    // Keep lone number lines here: a question that starts with a diagram has its number on a line of its own.
+    // A number only counts as the next question once the current one has shown a mark in brackets, so axis labels are skipped.
+    const LONE = /^\s*\d{1,2}\s*$/; let txt = "", st2 = [];
+    pages.forEach((p, i) => { if (i === 0) return; st2.push([txt.length, i + 1]); txt += p.split("\n").filter((l) => LONE.test(l) || !NOISE.test(l)).join("\n") + "\n"; });
+    const pageAt2 = (pos) => { let pg = 2; for (const [o, n] of st2) if (o <= pos) pg = n; return pg; };
+    const cuts = []; let want = 1, mm; const qre = /(^|\n)(\d{1,2})(?:\s+(?=\S)|\s*$)/g;
+    while ((mm = qre.exec(txt))) {
+      const at = mm.index + mm[1].length, n = +mm[2], prevSeg = cuts.length ? txt.slice(cuts.at(-1)[0], at) : "";
+      if (cuts.length && !/\[\d{1,2}\]/.test(prevSeg)) continue;
+      if (!/\S/.test(txt.slice(at + mm[2].length, txt.indexOf("\n", at + 1) < 0 ? txt.length : txt.indexOf("\n", at + 1)))) {   // a number alone on its line
+        // Counts only at the top of a page, or when a sentence follows (not a fraction or a scale on an axis).
+        const pgStart = [...st2].reverse().find(([o]) => o <= at)?.[0] ?? 0, after = txt.slice(qre.lastIndex).split("\n").find((l) => l.trim()) || "";
+        if (/\S/.test(txt.slice(pgStart, at)) && !/^\s*(\([a-z]\)|[A-Z][a-z]+\s+\S.{5,})/.test(after)) continue;
+      }
+      if (n === want || (want > 1 && n === want + 1)) { cuts.push([at, String(n)]); want = n + 1; }
+      else if (want === 1 && n === 2) { cuts.push([0, "1"]); if (/\[\d{1,2}\]/.test(txt.slice(0, at))) { cuts.push([at, "2"]); want = 3; } else want = 2; }
+    }
+    cuts.forEach(([at, num], i) => {
+      const stop = i + 1 < cuts.length ? cuts[i + 1][0] : txt.length, seg = txt.slice(at, stop);
+      const marks = [...seg.matchAll(/\[(\d{1,2})\]/g)].reduce((a, x) => a + +x[1], 0);
+      const text = seg.split("\n").filter((l, j) => j === 0 || !LONE.test(l)).join("\n").replace(/\.{6,}/g, "……").replace(/\n{3,}/g, "\n\n").trim();
+      if (marks && marks <= 30 && text.length > 20) out.push({ num, marks, text: text.slice(0, 6000), page: pageAt2(at), endPage: pageAt2(Math.max(at, stop - 1)) });
+    });
+  }
   return out;
 }
 // Build a mix worth `target` marks from many different papers (up to `nPapers`), one question per paper where possible.
@@ -204,3 +231,93 @@ export async function marksReady(library, rels) {
   await Promise.all(rels.map((r) => msPending.get(r)).filter(Boolean));
   return rels.map((r) => ({ rel: r, ms: path.basename(library.markSchemeFor(r) || "") }));
 }
+
+// ================= Past-paper practice (real questions one at a time, unseen first) =================
+// Examiner reports: Pearson "pef" files match a question paper by prefix and date; Cambridge has one report per series.
+function erFor(name, items) {
+  const b = name.toLowerCase();
+  if (b.includes("_qp_")) { const s = b.match(/^(\d{4}_[smw]\d\d)_/); return s ? items.find((x) => x.name.toLowerCase().startsWith(s[1]) && /_er\.pdf$/i.test(x.name)) || null : null; }
+  const m = b.match(/^(.*?[-_])que[-_](\d{8})/); if (!m) return null;
+  let best = null, gap = Infinity;
+  for (const x of items) { const y = x.name.toLowerCase().match(/^(.*?[-_])pef[-_](\d{8})/); if (!y || y[1] !== m[1]) continue; const g = Math.abs(+y[2] - +m[2]); if (g < 10000 && g < gap) { best = x; gap = g; } }
+  return best;
+}
+async function ensure(library, code, item) {
+  const rel = `Online/${code}/${item.name}`;
+  if (!library.files[rel]) { library.addVirtual(rel, await readPages(item.url), item.url); loaded.push(rel); while (loaded.length > MAX_ONLINE) library.dropVirtual(loaded.shift()); }
+  return rel;
+}
+const isMcq = (q) => q.marks === 1 && /(^|\n)\s*A\s+\S[\s\S]*\n\s*B\s+\S[\s\S]*\n\s*C\s+\S/.test(q.text);
+// A few random question papers (with mark schemes) for this paper, split into questions; seen ones are skipped.
+export async function practice(library, code, pattern, { kind = "any", n = 5, seen = [], ids = [] } = {}) {
+  const re = new RegExp(pattern, "i"), skip = new Set(seen);
+  if (ids.length) {   // specific questions again (the student's past mistakes)
+    const items = await listFor(code).catch(() => []), want = new Map();
+    for (const id of ids.slice(0, 20)) { const [name, num] = id.split("#"); if (!want.has(name)) want.set(name, new Set()); want.get(name).add(num); }
+    const out = [];
+    for (const [name, nums] of want) {
+      let rel = Object.keys(library.files).find((r) => path.basename(r) === name);
+      if (!rel) { const it = items.find((x) => x.name === name); if (!it) continue; try { rel = await ensure(library, code, it); const ms = msFor(name, items); if (ms) ensure(library, code, ms).catch(() => {}); } catch { continue; } }
+      for (const q of splitQuestions(library.files[rel].pages)) if (nums.has(q.num)) out.push({ ...q, rel, name, id: name + "#" + q.num });
+    }
+    return { questions: finishQs(out), exhausted: false };
+  }
+  const local = Object.keys(library.files).filter((r) => !library.files[r].url && re.test(path.basename(r)) && library.markSchemeFor(r));
+  const items = await listFor(code).catch(() => []);
+  const online = items.filter((x) => re.test(x.name) && msFor(x.name, items)).sort(() => Math.random() - 0.5);
+  const out = [], tried = new Set();
+  const take = (rel) => {
+    const qs = splitQuestions(library.files[rel]?.pages || []).map((q) => ({ ...q, rel, name: path.basename(rel), id: path.basename(rel) + "#" + q.num }))
+      .filter((q) => !skip.has(q.id) && (kind === "any" || (kind === "mcq") === isMcq(q)));
+    for (const q of qs.sort(() => Math.random() - 0.5).slice(0, Math.max(2, Math.ceil(n / 3)))) if (out.length < n) out.push(q);
+  };
+  for (const rel of local.sort(() => Math.random() - 0.5)) { if (out.length >= n) break; take(rel); }
+  for (let i = 0; i < online.length && out.length < n && tried.size < 8; i += 4) {
+    const batch = online.slice(i, i + 4); batch.forEach((b) => tried.add(b.name));
+    const rels = await pool(batch, 4, async (q) => { try { const rel = await ensure(library, code, q); const ms = msFor(q.name, items);
+      if (ms && !msPending.has(rel) && !library.files[`Online/${code}/${ms.name}`]) msPending.set(rel, ensure(library, code, ms).catch(() => {}).finally(() => setTimeout(() => msPending.delete(rel), 60000)));
+      return rel; } catch { return null; } });
+    for (const rel of rels.filter(Boolean)) { if (out.length >= n) break; take(rel); }
+  }
+  return { questions: finishQs(out).sort(() => Math.random() - 0.5), exhausted: !out.length && skip.size > 0 };
+}
+function finishQs(out) {
+  for (const q of out) {
+    const m = describe(q.name); q.mcq = isMcq(q);
+    q.label = `${m.session ? m.session + " " : ""}${m.year || ""}${m.board === "cambridge" && m.paper ? " Paper " + m.paper : ""}, Q${q.num}`.trim();
+    q.text = tidy(q.text.replace(new RegExp(`^${q.num}\\s+`), ""));
+  }
+  return out;
+}
+// The official answer for one question: mark-scheme extract, the letter for multiple choice, and examiner-report comments.
+export async function officialAnswer(library, code, rel, num, msPartFn) {
+  await msPending.get(rel);
+  const msRel = library.markSchemeFor(rel); let ms = msRel ? msPartFn(msRel, num) : "";
+  let letter = "";
+  if (ms) { const m = ms.match(new RegExp(`(?:^|\\n)\\s*${num}\\s*(?:\\(\\w+\\))?\\s+([A-D])\\b(?=\\s+is the correct answer|\\s+\\(?1\\)?\\b|\\s*\\n)`)) || ms.match(new RegExp(`(?:^|\\n)\\s*${num}\\b[\\s\\S]{0,80}?only correct answer is\\s*([A-D])\\b`, "i")); if (m) letter = m[1]; }
+  let er = "";
+  try {
+    const items = await listFor(code), e = erFor(path.basename(rel), items);
+    if (e) { const erRel = await ensure(library, code, e); const all = library.files[erRel].pages.join("\n");
+      const at = all.search(new RegExp(`(Question|Q)\\s*(Number\\s*)?${num}\\b(?![.\\d])`, "i")); if (at >= 0) er = all.slice(at, at + 1800); }
+  } catch {}
+  return { ms: ms.slice(0, 6000), letter, er, msName: msRel ? path.basename(msRel) : "" };
+}
+// Question papers available for a paper pattern (newest first), for the practice room and the script checker.
+export async function paperList(library, code, pattern) {
+  const re = new RegExp(pattern || ".", "i"), items = await listFor(code).catch(() => []);
+  const online = items.filter((x) => re.test(x.name) && describe(x.name).type === "Question paper").map((x) => ({ name: x.name, ms: msFor(x.name, items)?.name || "", where: "online" }));
+  const local = Object.keys(library.files).filter((r) => !library.files[r].url && re.test(path.basename(r)) && describe(path.basename(r)).type === "Question paper").map((r) => ({ name: path.basename(r), rel: r, ms: path.basename(library.markSchemeFor(r) || ""), where: "pc" }));
+  return [...local, ...online].map((x) => { const m = describe(x.name); return { ...x, year: m.year || 0, session: m.session || "", paper: m.paper || "", label: `${m.session ? m.session + " " : ""}${m.year || ""}${m.board === "cambridge" && m.paper ? " Paper " + m.paper : ""}`.trim() || x.name }; })
+    .sort((a, b) => b.year - a.year || a.name.localeCompare(b.name));
+}
+// Load one question paper and its mark scheme now (waits), returning their Library names.
+export async function loadPair(library, code, name) {
+  const local = Object.keys(library.files).find((r) => !library.files[r].url && path.basename(r) === name);
+  if (local) return { qp: local, ms: library.markSchemeFor(local) || "" };
+  const items = await listFor(code), q = items.find((x) => x.name === name); if (!q) throw new Error("That paper isn't on the board's website.");
+  const ms = msFor(q.name, items), [qp, msr] = await Promise.all([ensure(library, code, q), ms ? ensure(library, code, ms) : ""]);
+  return { qp, ms: msr };
+}
+// The official PDF itself (only files listed on the board's site), for viewing side by side.
+export async function officialUrl(code, name) { const items = await listFor(code); return items.find((x) => x.name === name)?.url || ""; }

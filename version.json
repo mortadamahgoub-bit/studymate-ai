@@ -1,6 +1,6 @@
 {
-  "version": "3.4.0",
-  "notes": "Exam as PDF or on screen with timer; past-paper questions shown exactly as printed; fast mix from many papers; upload photos of a paper exam to be marked",
+  "version": "3.5.0",
+  "notes": "New look and flow like Paperlords AI: Dashboard with a path to an A*, Practice sessions (format, topics, number, time limit, exam mode, explanations now or at the end), Script checker, Practice room, My subjects, Progress with syllabus heatmap, flashcard ladder, light/dark. New sign-in page with show password, Caps Lock warning, invite links, recovery codes and 8-character passwords. Cambridge maths past papers now split into questions.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -13,7 +13,7 @@
     },
     {
       "path": "accounts.mjs",
-      "sha256": "c22c4efe21d7ecfefff1fa202babb32372c934046191fd4861354c87fa2b5dd3"
+      "sha256": "5433b8473f56a937a2359d6dca8d065f01e14da165603aabf5cdbc412b2338e3"
     },
     {
       "path": "downloader.mjs",
@@ -37,15 +37,15 @@
     },
     {
       "path": "pastpapers.mjs",
-      "sha256": "3170b40d485fd6bb982f85f33aa436b40ade8539b31404a20abc26fa12aa30bb"
+      "sha256": "52c6bfc92b9c2141b92cd678cd004502f08e537258c1ac3d155b79ba963ad815"
     },
     {
       "path": "public/app.js",
-      "sha256": "10ad937514602b95a2e25da98b7b001ad0652848c22b02c0785a9779d86a418b"
+      "sha256": "4c398946d33b93f9cbdec2da8abd45451f5bdd2500dee76d788e9e1f460c0dae"
     },
     {
       "path": "public/index.html",
-      "sha256": "c964ced0b9f744717660ba0c41070c11cb3094617d07afee5d0ba85cfba28ff7"
+      "sha256": "3bc7e6164ca4954ec65d1142f27024576a1db2c2f1f80d8a6318123250e8ded3"
     },
     {
       "path": "public/papers.js",
@@ -213,7 +213,7 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "10afb9ef102cb56b1102d3e19fe89e3f48fbd5dcc4b9b8c6100bae0dbcb41253"
+      "sha256": "0fa07f945778b65c0a490b049e20cfe96088db2509d076e0adb340337cbca3ca"
     },
     {
       "path": "store.mjs",

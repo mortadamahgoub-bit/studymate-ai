@@ -10,7 +10,7 @@ import { Library, matches } from "./library.mjs";
 import * as X from "./extras.mjs";
 import { createAccounts } from "./accounts.mjs";
 import { openStore } from "./store.mjs";
-import { pickPapers, ppContext, listOfficial, loadOfficial, loadStatus, buildMix, marksReady } from "./pastpapers.mjs";
+import { pickPapers, ppContext, listOfficial, loadOfficial, loadStatus, buildMix, marksReady, practice, officialAnswer, paperList, loadPair, officialUrl } from "./pastpapers.mjs";
 import { Downloader, CATALOG } from "./downloader.mjs";
 import * as OR from "./openrouter.mjs";
 
@@ -57,7 +57,8 @@ const DATA_DIR = path.join(here, "data");
 fs.mkdirSync(DATA_DIR, { recursive: true });
 const store = await openStore(DATA_DIR);
 const ONLINE = store.online;   // running on an online host (Render + Neon) instead of the student's PC
-const ACC = createAccounts(store, () => process.env.INVITE_CODE || store.get("settings.json")?.invite || "", ONLINE);
+const getInviteCode = () => process.env.INVITE_CODE || store.get("settings.json")?.invite || "";
+const ACC = createAccounts(store, getInviteCode, ONLINE);
 // The owner: whoever sits at the PC, or online the account named in ADMIN_USER. They can reset passwords and set the invite code.
 const isAdmin = (req, me) => X.isLocal(req) || (!!process.env.ADMIN_USER && me?.user === process.env.ADMIN_USER.trim().toLowerCase());
 // Online, everyone shares one OpenRouter key, so each student gets a daily number of AI requests.
@@ -86,9 +87,13 @@ function libraryContext(lib) {
 }
 // A whole paper (plus its mark scheme, if present) for "quiz me from this paper".
 // The part of a mark scheme for one question: the page where that question number starts, and the next one.
+// Paper patterns come from papers.js; refuse anything that isn't a plain, short pattern.
+function safePattern(m) { const v = String(m || "^$").slice(0, 800); try { new RegExp(v); return v; } catch { return "^$"; } }
 function msPart(msRel, num) {
   const pages = library.files[msRel]?.pages || [], re = new RegExp(`(^|\\n)\\s*(Question\\s*)?${num}\\s*(\\(|[a-z]\\b|\\s|$)`, "i");
-  let i = pages.findIndex((t, k) => k > 0 && re.test(t)); if (i < 0) i = pages.findIndex((t) => re.test(t));
+  // Skip the general marking principles at the front: start at the first page of the answer table if there is one.
+  const from = Math.max(1, pages.findIndex((t) => /Question\s+Answer\s+Marks/i.test(t)));
+  let i = pages.findIndex((t, k) => k >= from && re.test(t)); if (i < 0) i = pages.findIndex((t) => re.test(t));
   if (i < 0) return library.text(msRel, 12000);
   return pages.slice(i, i + 2).map((t, k) => `[Page ${i + k + 1}]\n${t}`).join("\n").slice(0, 9000);
 }
@@ -225,10 +230,12 @@ const server = http.createServer(async (req, res) => {
     // Accounts: signing up, in and out is open; everything else needs a signed-in student.
     if (url.pathname.startsWith("/api/account/")) {
       const a = url.pathname.slice(13);
-      if (req.method === "GET" && a === "info") return send(res, 200, ACC.info(req));
+      if (req.method === "GET" && a === "info") { const w = ACC.who(req); return send(res, 200, { ...ACC.info(req), hasCode: ACC.hasCode(req), admin: !!w && isAdmin(req, w) }); }
+      if (req.method === "GET" && a === "invite") { const w = ACC.who(req); if (!w || !isAdmin(req, w)) return send(res, 403, { error: "Only the owner can see the invite link." }); return send(res, 200, { code: String(getInviteCode() || "") }); }
       if (req.method === "POST") {
         const b = await readBody(req);
         const r = a === "signup" ? ACC.signup(req, res, b) : a === "login" ? ACC.login(req, res, b) : a === "logout" ? ACC.logout(req, res)
+          : a === "recover" ? ACC.recover(req, res, b) : a === "newcode" ? ACC.newCode(req, b)
           : a === "rename" ? ACC.rename(req, b) : a === "password" ? ACC.password(req, b) : a === "delete" ? ACC.remove(req, b)
           : a === "reset" && isAdmin(req, ACC.who(req)) && ACC.who(req) ? ACC.reset(b) : { error: "Not found" };
         return send(res, r.ok ? 200 : 400, r);
@@ -266,6 +273,43 @@ const server = http.createServer(async (req, res) => {
       }
       const p = path.normalize(path.join(LIB_DIR, rel)); if (!p.startsWith(LIB_DIR + path.sep) || !fs.existsSync(p)) return send(res, 404, { error: "Not found" });
       res.writeHead(200, { "Content-Type": "application/pdf" }); return fs.createReadStream(p).pipe(res);
+    }
+    if (url.pathname === "/api/pp/practice" && req.method === "POST") {   // real past-paper questions, ones the student hasn't seen first
+      const b = await readBody(req);
+      try { return send(res, 200, await practice(library, String(b.code || ""), safePattern(b.m), { kind: ["mcq", "written"].includes(b.kind) ? b.kind : "any", n: Math.max(1, Math.min(20, +b.n || 5)), seen: (Array.isArray(b.seen) ? b.seen : []).slice(-3000).map(String), ids: (Array.isArray(b.ids) ? b.ids : []).slice(0, 20).map(String) })); }
+      catch (e) { return send(res, 502, { error: "Couldn't get past papers: " + e.message }); }
+    }
+    if (url.pathname === "/api/pp/answer" && req.method === "POST") {
+      const b = await readBody(req), rel = String(b.rel || "");
+      if (!library.files[rel]) return send(res, 404, { error: "That paper is no longer loaded. Get new questions." });
+      return send(res, 200, await officialAnswer(library, String(b.code || ""), rel, String(b.num || "").replace(/\D/g, ""), msPart));
+    }
+    if (url.pathname === "/api/pp/papers" && req.method === "GET") {
+      try { return send(res, 200, { papers: await paperList(library, String(url.searchParams.get("code") || ""), safePattern(url.searchParams.get("m") || ".")) }); }
+      catch (e) { return send(res, 502, { error: "Couldn't reach the board's website: " + e.message }); }
+    }
+    if (url.pathname === "/api/pp/pair" && req.method === "POST") {   // load a question paper and its mark scheme now
+      const b = await readBody(req);
+      try { return send(res, 200, await loadPair(library, String(b.code || ""), String(b.name || ""))); }
+      catch (e) { return send(res, 502, { error: "Couldn't load that paper: " + e.message }); }
+    }
+    if (url.pathname === "/api/pp/view" && req.method === "GET") {   // an official PDF from the board's site, for the side-by-side practice room
+      const code = String(url.searchParams.get("code") || ""), name = String(url.searchParams.get("name") || "");
+      const local = Object.keys(library.files).find((r) => !library.files[r].url && path.basename(r) === name);
+      if (local) { const p = path.normalize(path.join(LIB_DIR, local)); if (p.startsWith(LIB_DIR + path.sep) && fs.existsSync(p)) { res.writeHead(200, { "Content-Type": "application/pdf" }); return fs.createReadStream(p).pipe(res); } }
+      try { const u = await officialUrl(code, name); if (!u) return send(res, 404, { error: "Not found" });
+        const r = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0 StudyMateAI" }, redirect: "manual", signal: AbortSignal.timeout(60000) }); if (r.status !== 200) throw new Error(String(r.status));
+        res.writeHead(200, { "Content-Type": "application/pdf", "Cache-Control": "private, max-age=3600", "Content-Disposition": "inline" }); return res.end(Buffer.from(await r.arrayBuffer())); }
+      catch (e) { return send(res, 502, { error: "Couldn't get the paper: " + e.message }); }
+    }
+    if (url.pathname === "/api/report") {   // "report a wrong question": any student can send, only the owner can read or clear
+      const list = store.get("reports.json") || [];
+      if (req.method === "POST") { const b = await readBody(req);
+        list.unshift({ id: Math.random().toString(36).slice(2, 10), d: Date.now(), by: me.user || me.id, subject: String(b.subject || "").slice(0, 80), where: String(b.where || "").slice(0, 60), source: String(b.source || "").slice(0, 160), question: String(b.question || "").slice(0, 1500), note: String(b.note || "").slice(0, 1000) });
+        store.set("reports.json", list.slice(0, 300)); return send(res, 200, { ok: true }); }
+      if (!isAdmin(req, me)) return send(res, 403, { error: "Only the owner of the app can do this." });
+      if (req.method === "GET") return send(res, 200, list);
+      if (req.method === "DELETE") { const id = url.searchParams.get("id"); store.set("reports.json", id ? list.filter((r) => r.id !== id) : []); return send(res, 200, { ok: true }); }
     }
     if (url.pathname === "/api/mix/ms" && req.method === "POST") { const b = await readBody(req); return send(res, 200, { papers: await marksReady(library, (b.rels || []).slice(0, 20).map(String)) }); }
     if (url.pathname === "/api/pp/pick" && req.method === "POST") {

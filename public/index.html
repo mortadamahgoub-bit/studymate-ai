@@ -207,24 +207,180 @@ body.locked .app{display:none}
  .subjbtn{font-size:15px}
 }
 @media print{.side,.topbar,.noprint,.banner,.focus,.toast,.composer{display:none!important}.app{display:block;height:auto}.maincol{overflow:visible}.pane{display:none!important}.pane.on{display:block!important}main{padding:0;max-width:none}}
+
+/* ================= Study mate AI look (3.5): warm dark / cream, gold accents, serif headings ================= */
+:root{color-scheme:dark;
+ --bg:light-dark(#faf7f0,#15130f);--side:light-dark(#f3eee3,#110f0c);--surface:light-dark(#fffdf8,#1b1915);--soft:light-dark(#f1ebdf,#24211b);
+ --ink:light-dark(#1d1a14,#f2ede3);--mute:light-dark(#6e6757,#a39b8b);--line:light-dark(#e6ddcb,#2f2b23);--hover:light-dark(#ece4d4,#25221c);
+ --accent:light-dark(#1d1a14,#f2ede3);--onaccent:light-dark(#fffdf8,#15130f);--gold:light-dark(#a8873f,#c9a55a);--gold2:light-dark(#8c6d2c,#e0c27e);--goldbg:light-dark(#f5ecd6,#2a2416);
+ --blue:var(--gold);--ok:light-dark(#2f8a5b,#5fbf8a);--bad:light-dark(#c7473f,#e5776f);--amber:light-dark(#d08a1c,#e0a548);--radius:16px}
+:root.light{color-scheme:light}
+body{background:var(--bg);background-image:linear-gradient(light-dark(#0000000a,#ffffff07) 1px,transparent 1px),linear-gradient(90deg,light-dark(#0000000a,#ffffff07) 1px,transparent 1px);background-size:40px 40px;background-attachment:fixed}
+.serif,.pane h2,.hero h2,.authcard h1,.brand b,#fcMode,.score{font-family:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;font-weight:600;letter-spacing:-.01em}
+.pane h2{font-size:34px}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);margin:6px 0 0}
+.side{background:var(--side);border-right:1px solid var(--line)}
+.brand b{font-size:19px}
+.logo{background:linear-gradient(135deg,var(--gold2),var(--gold))}.logo svg{stroke:#15130f}
+.navgroup>span{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+#tabs button{min-height:38px;font-size:14.5px}
+#tabs button[aria-selected=true]{background:var(--goldbg);color:var(--ink);font-weight:600}
+#tabs button[aria-selected=true] .ico{color:var(--gold)}
+button.gold,.gold:is(button){background:linear-gradient(135deg,var(--gold2),var(--gold));color:#15130f;font-weight:600}
+.ico.gold{color:var(--gold)}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mute)}
+.pill.gold{background:var(--goldbg);color:var(--gold2);border-color:transparent}
+.tile,.box,.q,.file{background:var(--surface);border:1px solid var(--line);border-radius:18px}
+.tile{padding:20px;margin:0 0 14px}
+.tile h3{margin:6px 0 4px;font-size:20px}
+.cardhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}
+.hmgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.hmgrid .tile{margin:0;display:flex;flex-direction:column;gap:6px}.hmgrid .tile button{align-self:flex-start;margin-top:auto}
+.hmmain{grid-column:span 3;background:linear-gradient(135deg,var(--goldbg),var(--surface) 70%)!important}
+.hmmain h3{font-size:24px}.hmmain .row{margin-top:8px}
+@media(max-width:800px){.hmgrid{grid-template-columns:minmax(0,1fr)}.hmmain{grid-column:auto}}
+.meter{height:8px;border-radius:8px;background:var(--soft);overflow:hidden;margin:6px 0}.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold2),var(--gold));border-radius:8px;transition:width .4s}
+.stepgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
+@media(max-width:800px){.stepgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.step{border:1px dashed var(--line);border-radius:16px;padding:14px;display:grid;gap:2px}.step b{color:var(--gold);font-size:12px}.step span{font-weight:600}.step small{color:var(--mute)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;background:var(--surface)}
+.seg button{background:transparent;color:var(--mute);min-height:32px;padding:4px 14px;font-weight:500;font-size:14px}
+.seg button.on{background:var(--goldbg);color:var(--ink)}
+.seg.small button{font-size:12px;padding:2px 10px;min-height:28px}
+.mcqrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
+.mcqrow .opt{text-align:center;font-weight:700;font-size:18px;margin:0;min-height:52px}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,var(--surface))}.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 16%,var(--surface))}
+.verdict{border-radius:14px;padding:12px 16px;margin:14px 0 8px;background:var(--soft);font-weight:500}
+.verdict.good{background:color-mix(in srgb,var(--ok) 15%,var(--surface));color:var(--ink)}.verdict.bad{background:color-mix(in srgb,var(--bad) 13%,var(--surface))}
+.verdict .score{font-size:26px;margin-right:8px}
+.points{display:grid;gap:6px;margin:8px 0}.pt{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--surface)}
+.pt>span{font-weight:700;width:16px}.pt.y>span{color:var(--ok)}.pt.n>span{color:var(--bad)}
+.fixbox{border-left:3px solid var(--gold);background:var(--goldbg);border-radius:0 12px 12px 0;padding:10px 14px;margin:10px 0}
+.msbox{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:8px 0;background:var(--surface)}.msbox summary{cursor:pointer;font-weight:600;font-size:14px}
+.msbox .rawq{font-size:13px;max-height:360px;overflow:auto}
+.ppq img.qshot{border:1px solid var(--line)}
+.tile.empty{text-align:center;padding:36px 20px}
+.report textarea{min-height:70px;margin-top:6px}
+.heat{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
+.heat .cell{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:6px;min-height:74px;text-align:left;border-radius:12px;padding:10px 12px;background:color-mix(in srgb,var(--c) 30%,var(--surface));border:1px solid color-mix(in srgb,var(--c) 55%,var(--line));color:var(--ink);font-weight:500;font-size:13px}
+.heat .cell b{font-size:16px}
+.heat.compact{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}.heat.compact .cell{min-height:58px;font-size:12px}
+.heatkey i{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 4px 0 10px;vertical-align:-1px}
+.sctable{width:100%;border-collapse:collapse;font-size:14px}.sctable td,.sctable th{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
+.room{display:grid;gap:12px;margin-top:12px}.room.side{grid-template-columns:1fr 1fr}.room.stack{grid-template-columns:1fr}
+.room iframe.pdf{height:80vh}.room.noms .rmms{display:none}.room.side.noms{grid-template-columns:1fr}
+main:has(#p-room.on){max-width:1400px}
+.focus{width:290px;border-radius:20px}.todo{justify-content:space-between}.todo span{flex:1}.todo .done{text-decoration:line-through;color:var(--mute)}.todo .iconbtn{min-height:24px;width:24px}
+#fcVol{min-height:auto;padding:0;border:0;background:transparent;accent-color:var(--gold)}
+body.online .pconly{display:none!important}
+body:not(.online) .onlyonline{display:none!important}
+.themebtn{display:flex;align-items:center;justify-content:space-between;width:100%;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:12px;min-height:38px;padding:4px 12px;font-size:13px;font-weight:500}
+.acct{border:1px solid var(--line);border-radius:14px;padding:8px 10px;background:var(--surface)}
+.avatar{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#15130f}
+.topbar{background:color-mix(in srgb,var(--bg) 85%,transparent)}
+.box2{border-radius:22px}
+.sendbtn{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#15130f}
+.msg.me{background:var(--goldbg)}
+.bar i{background:var(--gold)}
+
+.started{display:grid;grid-template-columns:1fr 1.2fr;gap:20px;align-items:center;background:linear-gradient(135deg,var(--goldbg),var(--surface) 60%)}
+.started h3{font-size:28px;margin:10px 0 6px}
+@media(max-width:800px){.started{grid-template-columns:1fr}}
+.gsteps{display:grid;gap:10px}
+.gstep{display:flex;align-items:center;gap:14px;text-align:left;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:12px 16px;font-weight:400;min-height:64px}
+.gstep b{font-family:"Iowan Old Style","Palatino Linotype",Georgia,serif;font-size:24px;color:var(--gold);width:24px;text-align:center}.gstep b.ok{color:var(--ok)}
+.gstep span{flex:1;display:grid}.gstep small{color:var(--mute)}.gstep i{font-style:normal;color:var(--gold)}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:4px 0 16px}
+.pills{display:flex;gap:6px;flex-wrap:wrap}.pills button{background:transparent;color:var(--mute);border:1px dashed var(--line);font-weight:500;min-height:36px}
+.pills button.on{border:1px solid var(--gold);color:var(--ink);background:var(--goldbg)}
+.sjgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.sj h3{font-size:20px;margin:12px 0 2px}.sj.cur{border-color:var(--gold)}
+.initials{width:44px;height:44px;border-radius:10px;background:var(--goldbg);color:var(--gold2);display:grid;place-items:center;font-size:20px}
+.linkbtn{background:transparent;color:var(--gold);padding:0;min-height:30px;font-weight:600}
+.pggrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.8fr);gap:14px;align-items:start}
+@media(max-width:900px){.pggrid{grid-template-columns:minmax(0,1fr)}}
+.pgleft .tile{margin-bottom:14px}.big{font-size:40px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:18px}.kpis b{display:block;font-size:30px}.kpis span{color:var(--mute);font-size:13px}
+main:has(#p-progress.on),main:has(#p-home.on){max-width:1120px}
+.ladder{float:right;display:flex;gap:8px;margin-top:10px}.ladder span{display:grid;justify-items:center;font-size:11px;color:var(--mute);gap:4px}
+.ladder i{font-style:normal;width:38px;height:44px;border-radius:6px;background:#f6f0e2;color:#b2432f;display:grid;place-items:center;font-family:"Segoe Print","Bradley Hand",cursive;font-weight:700;box-shadow:0 2px 6px #0004}
+.ladder span:nth-child(2) i{height:48px}.ladder span:nth-child(3) i{height:52px}.ladder span:nth-child(4) i{height:56px}.ladder span:nth-child(5) i{height:60px}.ladder .gold i{height:64px;background:linear-gradient(135deg,var(--gold2),var(--gold));color:#15130f}
+@media(max-width:700px){.ladder{float:none;margin-bottom:8px}}
+.themerow{display:flex;align-items:center;justify-content:space-between;padding:2px 6px 2px 10px;font-size:13px;color:var(--mute)}
+.themerow .iconbtn{border:1px solid var(--line);border-radius:50%;color:var(--ink)}
+
+.setup{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:900px){.setup{grid-template-columns:minmax(0,1fr)}}
+.steps h3{display:flex;align-items:center;gap:12px;font-size:17px;margin:0 0 12px}.steps h3 b{font-family:"Iowan Old Style",Georgia,serif;color:var(--gold);font-size:22px}
+.optgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.optgrid button{display:grid;text-align:left;gap:2px;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-weight:400}
+.optgrid button.on{border-color:var(--gold);background:var(--goldbg)}.optgrid small{color:var(--mute)}
+.summary{position:sticky;top:70px}.summary h3{font-size:24px;margin:0 0 10px}
+.sumrow{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:10px 0;font-size:14px}.sumrow span{color:var(--mute)}
+.unit{border:1px solid var(--line);border-radius:12px;margin-top:8px}.unit summary{padding:10px 14px;cursor:pointer;font-weight:600;display:flex;justify-content:space-between}
+.unit .tops{padding:4px 14px 12px;display:grid;gap:6px}
+.runbar{display:flex;align-items:center;gap:12px;margin:4px 0 12px}.runbar .meter{flex:1}.runbar b{font-variant-numeric:tabular-nums}
+main:has(#p-pp.on){max-width:1120px}
+
+/* Path to an A* */
+.path .ptsteps{display:grid;gap:8px;margin-top:10px}
+.ptstep{display:grid;grid-template-columns:34px 1fr auto;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:transparent;text-align:left;color:var(--ink);font:inherit;min-height:0}
+.ptstep b.n{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--gold);color:var(--gold);font-family:var(--serif,Georgia),serif}
+.ptstep.done b.n{background:var(--goldbg)}
+.ptstep.now{border-color:var(--gold);background:var(--goldbg)}
+.ptstep strong{display:block}.ptstep small{color:var(--mute)}
+.ptstep .go{white-space:nowrap}
+.ptgap{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px}
+.ptgap input{width:70px;min-height:30px;padding:2px 8px}
+
+/* Sign-in page (3.5) */
+.authwrap{display:grid;grid-template-columns:minmax(300px,400px) minmax(0,460px);gap:56px;align-items:center;max-width:960px;width:100%}
+.authbrand{display:flex;align-items:center;gap:10px;justify-content:center}.authbrand .logo{margin:0!important;width:40px;height:40px}.authbrand b{font-size:20px}
+.authside h2{font-size:32px;line-height:1.15;margin:6px 0 10px}.authside .sample{margin-top:18px}
+.authside .small,.small{font-size:13.5px}
+.pwbox{position:relative;display:block}.pwbox input{width:100%;padding-right:70px}
+.pweye{position:absolute;right:6px;top:50%;transform:translateY(-50%);min-height:34px;padding:0 10px;background:transparent;border:0;color:var(--gold);font-size:13px}
+.ferr{display:block;color:var(--bad,#e5484d);font-size:13px;min-height:0}.ferr:empty{display:none}
+.authcard input.bad{border-color:var(--bad,#e5484d)}
+.capsw{display:block;color:var(--gold);font-size:13px}
+.pwmeter{display:flex;align-items:center;gap:8px;margin-top:6px}.pwmeter i{flex:1;height:5px;border-radius:5px;background:var(--line);position:relative;overflow:hidden}
+.pwmeter i::after{content:"";position:absolute;inset:0;width:var(--w,0%);background:var(--mc,var(--gold));border-radius:5px}
+.pwmeter em{font-style:normal;font-size:12.5px;color:var(--mute);min-width:84px;text-align:right}
+.codebox{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:22px;letter-spacing:.08em;text-align:center;padding:14px;border:1px dashed var(--gold);border-radius:12px;background:var(--goldbg);user-select:all}
+@media (max-width:860px){.authwrap{grid-template-columns:1fr;gap:28px}.authside{order:2}.authside h2{font-size:24px}}
 </style>
 </head>
 <body>
 <div class="auth" id="authPage" hidden>
+ <div class="authwrap">
  <form class="authcard" id="authForm" novalidate>
-  <span class="logo big" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5z"/><path d="M6 10.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-5.5"/></svg></span>
+  <div class="authbrand"><span class="logo big" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5z"/><path d="M6 10.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-5.5"/></svg></span><b class="serif">Study mate AI</b></div>
   <h1 id="authTitle">Welcome back</h1>
-  <p class="muted" id="authSub">Sign in to Study mate AI to carry on studying.</p>
-  <label id="aNameL" hidden>Your name<input id="aName" autocomplete="name" maxlength="40" placeholder="e.g. Mortada"></label>
-  <label>Username<input id="aUser" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24" placeholder="e.g. mortada"></label>
-  <label>Password<input id="aPass" type="password" autocomplete="current-password" maxlength="200" placeholder="At least 6 characters"></label>
-  <label id="aInvL" hidden>Invite code<input id="aInv" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40" placeholder="Ask the owner of the app for it"></label>
+  <p class="muted" id="authSub">Sign in to carry on studying.</p>
+  <label id="aNameL" hidden>Your name<input id="aName" autocomplete="name" maxlength="40" placeholder="e.g. Mortada"><small class="ferr" data-f="name"></small></label>
+  <label>Username<input id="aUser" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24" placeholder="e.g. mortada"><small class="ferr" data-f="user"></small></label>
+  <label id="aCodeL" hidden>Recovery code<input id="aCode" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" placeholder="XXXX-XXXX-XXXX-XXXX"><small class="ferr" data-f="code"></small></label>
+  <label><span id="aPassT">Password</span><span class="pwbox"><input id="aPass" type="password" autocomplete="current-password" maxlength="200" placeholder="Your password"><button type="button" class="pweye" id="aEye" aria-label="Show password" aria-pressed="false">Show</button></span>
+   <small class="capsw" id="aCaps" hidden>Caps Lock is on.</small><span class="pwmeter" id="aMeter" hidden><i></i><em></em></span><small class="ferr" data-f="password"></small></label>
+  <label id="aInvL" hidden>Invite code<input id="aInv" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40" placeholder="From the invite link or the app's owner"><small class="ferr" data-f="invite"></small></label>
   <label id="aClaimL" hidden>Keep the progress already saved on this computer?<select id="aClaim"></select></label>
   <div class="err" id="authErr" role="alert"></div>
-  <button type="submit" id="authGo" class="authbtn">Sign in</button>
+  <button type="submit" id="authGo" class="authbtn gold">Sign in</button>
   <p class="authswitch"><span id="authQ">New here?</span> <button type="button" class="linkbtn" id="authSwitch">Create an account</button></p>
-  <p class="muted fine" id="authForgot">Forgot your password? On the computer that runs the app, open Settings and reset it there.</p>
+  <p class="authswitch" id="authForgot"><button type="button" class="linkbtn" id="authForgotBtn">Forgot your password?</button></p>
  </form>
+ <div class="authside" aria-hidden="true">
+  <p class="eyebrow">IGCSE and A Level · Cambridge and Edexcel</p>
+  <h2 class="serif">Real past-paper questions, marked like the real exam.</h2>
+  <p class="muted">Practise every day, see exactly where the marks went, and follow a path to the top grade.</p>
+  <div class="tile sample">
+   <div class="cardhead"><span class="pill gold">Example of a marked answer</span><b class="score serif">2/3</b></div>
+   <p class="small"><b>Q.</b> A ball of mass 0.20 kg hits a wall at 6.0 m/s and rebounds at 4.0 m/s. Calculate the change in momentum.</p>
+   <div class="points"><div class="pt y"><span>✓</span><div>Uses momentum = mass × velocity</div></div><div class="pt y"><span>✓</span><div>Takes the rebound as negative: 0.20 × (−4.0 − 6.0)</div></div><div class="pt n"><span>✗</span><div>Answer with unit<div class="muted">"2" was given with no unit</div></div></div></div>
+   <div class="fixbox"><b>One clear fix</b><div>You wrote "2": write 2.0 kg m/s (or N s) to get the last mark.</div></div>
+  </div>
+ </div>
+ </div>
 </div>
 <div class="app">
 <aside class="side" id="side" aria-label="Menu">
@@ -234,6 +390,8 @@ body.locked .app{display:none}
  <nav role="tablist" id="tabs" aria-label="Tools"></nav>
  <div class="navgroup" id="sideChatsBox"><span>Chats</span><div id="sideChats"></div></div>
  <div class="sidefoot">
+  <button type="button" class="footbtn wide" id="suggestBtn"><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg>Suggest something</button>
+  <div class="themerow"><span>Appearance</span><button type="button" class="iconbtn" id="themeBtn" aria-label="Switch light or dark"><span id="themeLbl">☀</span></button></div>
   <div class="acct"><span class="avatar" id="meAvatar">?</span><span class="grow" id="meName">Student</span><button type="button" class="iconbtn" id="logoutBtn" title="Log out" aria-label="Log out"><svg class="ico" viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l4-4-4-4M14 12H4"/></svg></button></div>
   <div class="footrow">
    <button id="pointsChip" type="button" class="footbtn" title="Your points, streak and badges">🔥 0 · 0 pts</button>
@@ -263,6 +421,113 @@ body.locked .app{display:none}
 
 <main>
  <div class="banner" id="keyBanner">Add your OpenRouter or Anthropic API key in <b>Settings</b> to start studying.</div>
+
+ <section class="pane" id="p-home">
+  <div class="paper">
+   <p class="eyebrow" id="hmDate"></p>
+   <h2 class="serif" id="hmHello">Welcome to Study mate AI</h2>
+   <p class="lead" id="hmSub">Real past-paper questions, marked against the official mark scheme.</p>
+   <div class="tile started" id="hmStart">
+    <div><span class="pill gold">Getting started</span><h3 class="serif">Three steps to your first marks.</h3><p class="muted">It takes about two minutes.</p></div>
+    <div class="gsteps">
+     <button type="button" class="gstep" data-go="subjects"><b id="gs1">1</b><span><strong>Pick your subject</strong><small id="gs1t">Choose your board, level and subject.</small></span></button>
+     <button type="button" class="gstep" data-go="pp:mcq"><b id="gs2">2</b><span><strong>Start your first session</strong><small>Real past-paper questions, about 5 minutes.</small></span><i>→</i></button>
+     <button type="button" class="gstep" data-go="progress"><b id="gs3">3</b><span><strong>See your progress</strong><small>Your topic coverage and mastery score fill in.</small></span></button>
+    </div>
+   </div>
+   <div class="tile path" id="hmPath">
+    <div class="cardhead"><span><span class="pill gold">Your path to <span id="ptGoal">A*</span></span></span><span class="muted" id="ptWhere"></span></div>
+    <h3 class="serif" id="ptHead">Here's what to do next.</h3>
+    <div class="ptsteps" id="ptSteps"></div>
+    <p class="muted small" id="ptNote"></p>
+   </div>
+   <div class="hmgrid">
+    <div class="tile hmmain">
+     <div class="cardhead"><span class="pill gold">Today's practice</span><span class="muted" id="hmCount"></span></div>
+     <h3 class="serif">Daily multiple choice</h3>
+     <p class="muted">Real questions from past papers. Ones you haven't seen come first, and you see why straight away.</p>
+     <div class="meter"><i id="hmMeter"></i></div>
+     <div class="row"><button type="button" class="gold" data-go="pp:mcq">Start practising</button><button type="button" class="ghost" data-go="pp:written">Written questions</button></div>
+    </div>
+    <div class="tile"><div class="cardhead"><svg class="ico gold" viewBox="0 0 24 24"><path d="M4 4h4M4 4v4M20 4h-4M20 4v4M4 20h4M4 20v-4M20 20h-4M20 20v-4M8 9h8M8 12h8M8 15h5"/></svg></div><h3 class="serif">Script checker</h3><p class="muted">Upload a whole handwritten past paper as photos or a PDF. Every question gets marked.</p><button type="button" class="ghost small" data-go="script">Check a script</button></div>
+    <div class="tile"><div class="cardhead"><svg class="ico gold" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg></div><h3 class="serif">Mock exam</h3><p class="muted">A timed paper in the official format, on screen or as a PDF.</p><button type="button" class="ghost small" data-go="mock">Sit a mock</button></div>
+    <div class="tile"><div class="cardhead"><svg class="ico gold" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></div><h3 class="serif">Ask the tutor</h3><p class="muted">Stuck on something? Ask in plain words, or send a photo.</p><div class="row"><input id="hmAsk" placeholder="Ask anything about your syllabus" style="flex:1"><button type="button" class="small" id="hmAskGo">Ask</button></div></div>
+   </div>
+   <div class="tile" style="margin-top:14px"><div class="cardhead"><h3 class="serif" style="margin:0">Your syllabus</h3><button type="button" class="ghost small" data-go="progress">See progress</button></div><div id="hmHeat"></div></div>
+   <div class="stepgrid">
+    <div class="step"><b>1</b><span>Practise every day</span><small>Multiple choice from real past papers.</small></div>
+    <div class="step"><b>2</b><span>See why</span><small>Explanations with examiner-report tips.</small></div>
+    <div class="step"><b>3</b><span>Get answers marked</span><small>Typed or photographed, point by point.</small></div>
+    <div class="step"><b>4</b><span>Check a whole paper</span><small>The script checker marks every question.</small></div>
+   </div>
+  </div>
+ </section>
+
+ <section class="pane" id="p-subjects">
+  <div class="paper">
+   <h2 class="serif">My subjects</h2>
+   <p class="lead">Choose the subject you're studying. Everything in Study mate AI follows this choice.</p>
+   <div class="filters"><span class="muted">Exam board</span><div class="pills" id="sjBoard"></div><span class="muted">Level</span><div class="pills" id="sjLevel"></div></div>
+   <div class="sjgrid" id="sjGrid"></div>
+  </div>
+ </section>
+
+ <section class="pane" id="p-pp">
+  <div class="paper">
+   <button type="button" class="linkbtn" id="ppChange">← Change subject</button>
+   <h2 class="serif" id="ppTitle">Practice</h2>
+   <p class="lead" id="ppLead">Set up your practice session</p>
+   <div id="ppSetup" class="setup">
+    <div class="steps">
+     <div class="tile"><h3><b>1</b>Format</h3><div class="optgrid" id="ppFormat">
+      <button type="button" data-v="mcq" class="on"><strong>Multiple choice</strong><small>Quick A to D questions, checked at once</small></button>
+      <button type="button" data-v="written"><strong>Structured (written)</strong><small>Exam-style answers marked against the mark scheme</small></button>
+      <button type="button" data-v="any"><strong>Mixed</strong><small>Multiple choice and written, like the real paper</small></button></div></div>
+     <div class="tile"><h3><b>2</b>Topics</h3><div class="seg" id="ppTopicMode"><button type="button" data-v="choose">Choose topics</button><button type="button" data-v="mix" class="on">Mix of all topics</button></div>
+      <div id="ppTopics" hidden></div>
+      <label style="margin-top:12px">Papers<select id="ppPaper"></select></label></div>
+     <div class="tile"><h3><b>3</b>Number of questions</h3><div class="pills" id="ppN"><button type="button" data-v="5">5</button><button type="button" data-v="10">10</button><button type="button" data-v="20" class="on">20</button><button type="button" data-v="30">30</button><button type="button" data-v="50">50</button></div></div>
+     <div class="tile"><h3><b>4</b>Time limit</h3><div class="pills" id="ppTime"><button type="button" data-v="0" class="on">None</button><button type="button" data-v="5">5 min</button><button type="button" data-v="10">10 min</button><button type="button" data-v="15">15 min</button><button type="button" data-v="20">20 min</button><button type="button" data-v="30">30 min</button><button type="button" data-v="45">45 min</button></div></div>
+     <div class="tile"><h3><b>5</b>Advanced</h3>
+      <label>Questions from<div class="pills" id="ppSrc"><button type="button" data-v="unseen" class="on">Unseen first</button><button type="button" data-v="unseenonly">Unseen only</button><button type="button" data-v="weak">My weak topics</button><button type="button" data-v="mistakes">My mistakes</button></div></label>
+      <label style="margin-top:10px">Explanations<div class="pills" id="ppExp"><button type="button" data-v="now" class="on">Straight away</button><button type="button" data-v="end">At the end</button></div></label>
+      <label class="tick" style="margin-top:12px"><input type="checkbox" id="ppExam"> Exam mode: 1 minute per mark, no explanations until the end, and it hands in when time runs out</label>
+     </div>
+    </div>
+    <div class="tile summary"><h3 class="serif">Your session</h3><div id="ppSum"></div><button type="button" class="gold" id="ppGo" style="width:100%">Start session</button><p class="muted" style="text-align:center">Your answers are saved as you go.</p><p class="muted" id="ppInfo"></p></div>
+   </div>
+   <div class="err" id="ppErr"></div>
+   <div id="ppBox"></div>
+  </div>
+ </section>
+
+ <section class="pane" id="p-script">
+  <div class="paper">
+   <h2 class="serif">Script checker</h2>
+   <p class="lead">Upload a whole handwritten past paper you did, as photos or a PDF. Every question is marked against the official mark scheme, with a total, a topic breakdown and where the marks were lost.</p>
+   <div class="tile">
+    <div class="row">
+     <label style="flex:2">Which paper did you do?<select id="scPaper"><option value="">Find it from my answers</option></select></label>
+     <button type="button" class="ghost" id="scUpload">Add photos or a PDF</button>
+     <button type="button" class="gold" id="scGo" disabled>Mark my script</button>
+    </div>
+    <div class="thumbs" id="scThumbs" style="margin-top:10px"></div><div class="muted" id="scFiles"></div>
+    <input type="file" id="scFile" accept="image/png,image/jpeg,image/webp,application/pdf" multiple hidden>
+   </div>
+   <div class="err" id="scErr"></div>
+   <div id="scOut"></div>
+  </div>
+ </section>
+
+ <section class="pane" id="p-room">
+  <div class="paper wide">
+   <h2 class="serif">Practice room</h2>
+   <p class="lead">A question paper and its mark scheme side by side. Works best on a laptop.</p>
+   <div class="row"><label style="flex:2">Paper<select id="rmPaper"></select></label><div class="seg" id="rmLayout"><button type="button" data-v="side" class="on">Side by side</button><button type="button" data-v="stack">Top and bottom</button></div><button type="button" class="ghost small" id="rmMs">Hide mark scheme</button></div>
+   <div class="err" id="rmErr"></div>
+   <div class="room side" id="rmBox"></div>
+  </div>
+ </section>
 
  <section class="pane chatpane" id="p-ask">
   <div class="thread">
@@ -376,6 +641,7 @@ body.locked .app{display:none}
 
  <section class="pane" id="p-cards">
   <div class="paper">
+   <div class="ladder" aria-label="How often cards come back"><span><i>1</i>1 day</span><span><i>3</i>3 days</span><span><i>7</i>7 days</span><span><i>14</i>14 days</span><span><i>30</i>30 days</span><span class="gold"><i>★</i>Learned</span></div>
    <h2>Flashcards</h2>
    <p class="lead">Spaced repetition: each card comes back just before you'd forget it. Questions you get wrong elsewhere are added here automatically.</p>
    <div class="stat" id="deckStats"></div>
@@ -547,8 +813,18 @@ body.locked .app{display:none}
 
  <section class="pane" id="p-progress">
   <div class="paper">
-   <h2>Progress</h2>
-   <p class="lead">Every marked answer is tracked by syllabus topic, so you can see your scores over time and your weakest topics.</p>
+   <h2>Your progress</h2>
+   <p class="lead">How you're doing, topic by topic.</p>
+   <div class="pggrid">
+    <div class="pgleft">
+     <div class="tile"><div class="cardhead"><b>Today's questions</b><span class="muted">Resets at midnight</span></div><div><span class="big serif" id="pgToday">0</span> <span class="muted" id="pgTodayT">/ 20 today</span></div><div class="meter"><i id="pgTodayM"></i></div></div>
+     <div class="tile kpis"><div><b class="serif" id="kAcc">0%</b><span>Overall accuracy</span></div><div><b class="serif" id="kAtt">0</b><span>Questions attempted</span></div><div><b class="serif" id="kCov">0%</b><span>Topic coverage</span></div><div><b class="serif" id="kMas">0 / 100</b><span>Mastery score</span></div></div>
+    </div>
+    <div class="tile pgright">
+     <div class="seg" id="pgTabs"><button type="button" data-v="heat" class="on">Syllabus heatmap</button><button type="button" data-v="written">Written practice history</button><button type="button" data-v="scripts">Exam scripts</button></div>
+     <div id="pgTabBox"></div>
+    </div>
+   </div>
    <div class="row noprint"><button type="button" class="ghost" id="pgReport">Weekly report for a parent or teacher</button></div>
    <div id="pgBox"></div>
    <h3>Points and badges</h3><div id="pgBadges"></div>
@@ -559,8 +835,15 @@ body.locked .app{display:none}
   <div class="paper">
    <h2>Library</h2>
    <p class="lead">Everything in your Library folder is read by the tutor: past papers, mark schemes, examiner reports, syllabuses, books you own and your notes. Add PDFs to this folder (sub-folders are fine) and they're picked up automatically:</p>
-   <p><code class="path" id="libDir">…</code></p>
-   <div class="box">
+   <p class="pconly"><code class="path" id="libDir">…</code></p>
+   <div class="box onlyonline" id="olBox">
+    <h3 style="margin-top:0">Official papers for this subject</h3>
+    <p class="muted">The newest papers and mark schemes load by themselves, so the AI tutor and quizzes can use them. Add any other paper below. Papers are read from the board's website and kept for a while.</p>
+    <div class="row"><label style="flex:1">Find a paper<input id="olQ" placeholder="e.g. 2022 or January or paper 2"></label><button type="button" class="ghost" id="olNewest">Add the newest 6</button></div>
+    <div class="muted" id="olStatus" style="margin-top:8px"></div>
+    <div class="files" id="olList" style="margin-top:8px"></div>
+   </div>
+   <div class="box pconly">
     <h3 style="margin-top:0">Get official papers</h3>
     <p class="muted">Downloads the free past papers, mark schemes, examiner reports and syllabuses that Pearson Edexcel and Cambridge publish on their own websites. Cambridge's public pages only carry the latest exam series plus specimen papers; older Cambridge papers need a school login, so add those yourself if your school gives you them.</p>
     <div id="dlSubjects" class="grid2"></div>
@@ -571,7 +854,7 @@ body.locked .app{display:none}
     </div>
     <div id="dlStatus" style="margin-top:10px"></div>
    </div>
-   <div class="row"><button class="ghost" id="libScan" type="button">Rescan now</button><span class="muted" id="libStatus"></span></div>
+   <div class="row pconly"><button class="ghost" id="libScan" type="button">Rescan now</button><span class="muted" id="libStatus"></span></div>
    <div class="row" style="margin-top:16px">
     <label style="flex:1">Search your Library<input id="libQ" placeholder="e.g. enthalpy change of neutralisation"></label>
     <button id="libGo" type="button">Search</button>
@@ -620,7 +903,7 @@ body.locked .app{display:none}
  </div>
  <h3>Your account</h3>
  <p class="muted" id="accInfo"></p>
- <div class="row"><button type="button" class="ghost small" id="accRen">Change my name</button><button type="button" class="ghost small" id="accPw">Change password</button><button type="button" class="ghost small" id="accOut">Log out</button><button type="button" class="ghost small" id="accDel">Delete my account</button></div>
+ <div class="row"><button type="button" class="ghost small" id="accRen">Change my name</button><button type="button" class="ghost small" id="accPw">Change password</button><button type="button" class="ghost small" id="accCode">Recovery code</button><button type="button" class="ghost small" id="accInvite" hidden>Copy invite link</button><button type="button" class="ghost small" id="accOut">Log out</button><button type="button" class="ghost small" id="accDel">Delete my account</button></div>
  <div id="accForm"></div>
  <div id="accReset" hidden>
   <h3>Reset a student's password</h3>
@@ -636,10 +919,16 @@ body.locked .app{display:none}
 
 
 <div id="focusBox" class="focus" hidden>
- <div class="row" style="justify-content:space-between;align-items:center"><b id="fcMode">Focus</b><button type="button" class="ghost small" id="fcClose" aria-label="Hide timer">×</button></div>
+ <div class="row" style="justify-content:space-between;align-items:center"><b class="serif" id="fcMode">Focus</b><button type="button" class="ghost small" id="fcClose" aria-label="Hide focus room">×</button></div>
+ <div class="seg small" id="fcModes"><button type="button" data-m="focus" class="on">Focus 25</button><button type="button" data-m="break">Short 5</button><button type="button" data-m="long">Long 15</button></div>
  <div id="fcClock">25:00</div>
- <div class="row"><button type="button" id="fcStart">Start</button><button type="button" class="ghost" id="fcReset">Reset</button></div>
+ <div class="row"><button type="button" class="gold" id="fcStart">Start</button><button type="button" class="ghost" id="fcReset">Reset</button></div>
  <div class="muted" id="fcToday"></div>
+ <label style="margin-top:10px">Background sound<select id="fcSound"><option value="">Off</option><option value="rain">Rain</option><option value="brown">Deep hum</option><option value="waves">Ocean waves</option><option value="white">White noise</option></select></label>
+ <input type="range" id="fcVol" min="0" max="100" value="40" aria-label="Sound volume">
+ <b style="display:block;margin-top:10px;font-size:13px">This session's to-do list</b>
+ <div id="fcTodo"></div>
+ <div class="row" style="flex-wrap:nowrap"><input id="fcTodoIn" placeholder="Add a task, e.g. 10 MCQs on moles"><button type="button" class="small" id="fcTodoAdd">Add</button></div>
 </div>
 <div id="toast" class="toast" hidden></div>
 

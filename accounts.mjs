@@ -30,7 +30,16 @@ export function createAccounts(store, getInvite, secure) {
     res.setHeader("Set-Cookie", `${COOKIE}=${t}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${DAYS * 86400}${secure ? "; Secure" : ""}`);
   }
   function endSessions(id, keepToken) { const keep = keepToken && th(keepToken); for (const [t, s] of Object.entries(sessions)) if (s.id === id && t !== keep) delete sessions[t]; saveSessions(); }
-  const checkPw = (pw) => (String(pw || "").length < 6 ? "Use a password with at least 6 characters." : String(pw).length > 200 ? "That password is too long." : null);
+  // New and changed passwords need 8 characters. Older accounts with shorter passwords can still sign in.
+  const checkPw = (pw) => (String(pw || "").length < 8 ? "Use a password with at least 8 characters." : String(pw).length > 200 ? "That password is too long." : null);
+  // Recovery codes: shown once, stored only as a salted hash, and each one works once.
+  const ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const normCode = (c) => String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  function newCode(p) {
+    const raw = Array.from(crypto.randomBytes(16), (b) => ABC[b % 32]).join("");
+    p.rsalt = crypto.randomBytes(16).toString("hex"); p.rhash = hash(raw, p.rsalt);
+    return raw.match(/.{4}/g).join("-");
+  }
   // Online, every request comes through the host's proxy, which adds the real address as the last X-Forwarded-For entry.
   const ipOf = (req) => (secure ? String(req.headers["x-forwarded-for"] || "").split(",").pop().trim() : "") || req.socket.remoteAddress || "?";
   const limited = (key, max, ms) => { const f = fails.get(key); return !!f && f.n >= max && Date.now() - f.t < ms; };
@@ -47,17 +56,17 @@ export function createAccounts(store, getInvite, secure) {
     },
     signup(req, res, b) {
       const name = String(b.name || "").trim().slice(0, 40), user = String(b.user || "").trim().toLowerCase();
-      if (!name) return { error: "Type your name." };
-      if (!USER_RE.test(user)) return { error: "Usernames are 3 to 24 letters or numbers (dots, dashes and _ are fine, no spaces)." };
-      const e = checkPw(b.password); if (e) return { error: e };
+      if (!name) return { error: "Type your name.", field: "name" };
+      if (!USER_RE.test(user)) return { error: "Usernames are 3 to 24 letters or numbers (dots, dashes and _ are fine, no spaces).", field: "user" };
+      const e = checkPw(b.password); if (e) return { error: e, field: "password" };
       if (!isLocal(req)) {             // from a phone or the internet: needs the invite code set on the PC
         if (tooMany(req)) return { error: "Too many wrong tries. Wait 10 minutes and try again." };
         const inv = String(getInvite() || ""), g = String(b.invite || "").trim();
-        if (!inv) return { error: "New sign-ups are closed. Ask the owner of the app for an invite code." };
-        if (g.length !== inv.length || !crypto.timingSafeEqual(Buffer.from(g), Buffer.from(inv))) { failed(req); return { error: "That invite code is wrong." }; }
+        if (!inv) return { error: "New sign-ups are closed. Ask the owner of the app for an invite code.", field: "invite" };
+        if (g.length !== inv.length || !crypto.timingSafeEqual(Buffer.from(g), Buffer.from(inv))) { failed(req); return { error: "That invite code is wrong.", field: "invite" }; }
       }
       const l = readList();
-      if (l.some((p) => p.user === user)) return { error: "That username is taken. Try another." };
+      if (l.some((p) => p.user === user)) return { error: "That username is taken. Try another.", field: "user" };
       let p;
       if (b.claim) {
         if (!isLocal(req)) return { error: "Keeping old progress can only be done on the computer that runs the app." };
@@ -65,15 +74,16 @@ export function createAccounts(store, getInvite, secure) {
       } else { p = { id: "s" + crypto.randomBytes(5).toString("hex") }; l.push(p); }
       const salt = crypto.randomBytes(16).toString("hex");
       Object.assign(p, { name, user, salt, hash: hash(b.password, salt) });
+      const code = newCode(p);
       writeList(l); startSession(res, p.id);
-      return { ok: true, user: pub(p) };
+      return { ok: true, user: pub(p), code };
     },
     login(req, res, b) {
       const user = String(b.user || "").trim().toLowerCase();
       if (tooMany(req, user)) return { error: "Too many wrong tries. Wait 15 minutes and try again." };
       const p = readList().find((x) => x.user === user && x.hash);
       const ok = p && crypto.timingSafeEqual(Buffer.from(hash(b.password || "", p.salt), "hex"), Buffer.from(p.hash, "hex"));
-      if (!ok) { failed(req, user); return { error: "Wrong username or password." }; }
+      if (!ok) { failed(req, user); return { error: "Wrong username or password.", field: "password" }; }
       fails.delete("user:" + user); startSession(res, p.id);
       return { ok: true, user: pub(p) };
     },
@@ -86,11 +96,33 @@ export function createAccounts(store, getInvite, secure) {
       const me = who(req); if (!me) return { error: "Sign in first." };
       const l = readList(), p = l.find((x) => x.id === me.id);
       if (tooMany(req, p.user)) return { error: "Too many wrong tries. Wait 15 minutes and try again." };
-      if (hash(b.old || "", p.salt) !== p.hash) { failed(req, p.user); return { error: "Your current password is wrong." }; }
+      if (hash(b.old || "", p.salt) !== p.hash) { failed(req, p.user); return { error: "Your current password is wrong.", field: "old" }; }
       const e = checkPw(b.password); if (e) return { error: e };
       p.salt = crypto.randomBytes(16).toString("hex"); p.hash = hash(b.password, p.salt); writeList(l); endSessions(p.id, tokenOf(req));
       return { ok: true };
     },
+    // Forgot password: username + recovery code + new password. Counts as a sign-in attempt for the rate limits.
+    recover(req, res, b) {
+      const user = String(b.user || "").trim().toLowerCase();
+      if (tooMany(req, user)) return { error: "Too many wrong tries. Wait 15 minutes and try again." };
+      const e = checkPw(b.password); if (e) return { error: e, field: "password" };
+      const l = readList(), p = l.find((x) => x.user === user && x.hash), g = normCode(b.code);
+      const ok = p && p.rhash && g.length === 16 && crypto.timingSafeEqual(Buffer.from(hash(g, p.rsalt), "hex"), Buffer.from(p.rhash, "hex"));
+      if (!ok) { failed(req, user); return { error: "That username and recovery code don't match.", field: "code" }; }
+      p.salt = crypto.randomBytes(16).toString("hex"); p.hash = hash(b.password, p.salt);
+      const code = newCode(p);                        // the old code is used up
+      writeList(l); endSessions(p.id); fails.delete("user:" + user); startSession(res, p.id);
+      return { ok: true, user: pub(p), code };
+    },
+    // Signed in: get a (new) recovery code. Needs the password, and replaces any old code.
+    newCode(req, b) {
+      const me = who(req); if (!me) return { error: "Sign in first." };
+      const l = readList(), p = l.find((x) => x.id === me.id);
+      if (tooMany(req, p.user)) return { error: "Too many wrong tries. Wait 15 minutes and try again." };
+      if (hash(b.password || "", p.salt) !== p.hash) { failed(req, p.user); return { error: "Wrong password.", field: "password" }; }
+      const code = newCode(p); writeList(l); return { ok: true, code };
+    },
+    hasCode(req) { const me = who(req); const p = me && readList().find((x) => x.id === me.id); return !!p?.rhash; },
     // On the PC only: list everyone, and reset a forgotten password.
     list() { return readList().map(pub); },
     reset(b) {
