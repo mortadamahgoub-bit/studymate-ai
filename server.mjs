@@ -257,7 +257,7 @@ const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", "
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, "http://localhost");
-    res.setHeader("X-Content-Type-Options", "nosniff"); res.setHeader("X-Frame-Options", "DENY"); res.setHeader("Referrer-Policy", "no-referrer");
+    res.setHeader("X-Content-Type-Options", "nosniff"); res.setHeader("X-Frame-Options", "SAMEORIGIN"); res.setHeader("Content-Security-Policy", "frame-ancestors 'self'");   // the app may show its own papers in frames; other sites still can't embed it res.setHeader("Referrer-Policy", "no-referrer");
     if (ONLINE) res.setHeader("Strict-Transport-Security", "max-age=31536000");
     // Only the app's own pages may change things (stops other websites from calling the app in the background).
     if (req.method !== "GET" && req.headers.origin) { let ok = false; try { ok = new URL(req.headers.origin).host === req.headers.host; } catch {} if (!ok) return send(res, 403, { error: "Not allowed" }); }
@@ -403,10 +403,12 @@ const server = http.createServer(async (req, res) => {
       const code = String(url.searchParams.get("code") || ""), name = String(url.searchParams.get("name") || "");
       const local = Object.keys(library.files).find((r) => !library.files[r].url && path.basename(r) === name);
       if (local) { const p = path.normalize(path.join(LIB_DIR, local)); if (p.startsWith(LIB_DIR + path.sep) && fs.existsSync(p)) { res.writeHead(200, { "Content-Type": "application/pdf" }); return fs.createReadStream(p).pipe(res); } }
-      try { const u = await officialUrl(code, name); if (!u) return send(res, 404, { error: "Not found" });
+      // Shown inside the frame, so failures are a short readable page rather than raw JSON.
+      const oops = (why) => { res.writeHead(502, { "Content-Type": "text/html; charset=utf-8" }); return res.end(`<!doctype html><meta charset="utf-8"><body style="font:15px system-ui,sans-serif;color:#555;display:grid;place-items:center;height:90vh;margin:0;text-align:center;padding:0 20px"><div><p><b>This paper couldn't be shown.</b></p><p>${why} Pick another paper, or open it on the exam board's website.</p></div>`); };
+      try { const u = await officialUrl(code, name); if (!u) return oops("It isn't on the exam board's public website (it may be locked or not released yet).");
         const r = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0 StudyMateAI" }, redirect: "manual", signal: AbortSignal.timeout(60000) }); if (r.status !== 200) throw new Error(String(r.status));
         res.writeHead(200, { "Content-Type": "application/pdf", "Cache-Control": "private, max-age=3600", "Content-Disposition": "inline" }); return res.end(Buffer.from(await r.arrayBuffer())); }
-      catch (e) { return send(res, 502, { error: "Couldn't get the paper: " + e.message }); }
+      catch (e) { return oops(/^(30[1278]|401|403)$/.test(e.message) ? "The exam board keeps this paper locked (it needs a school login)." : "The exam board's website didn't send it (" + String(e.message).replace(/[<>&]/g, "") + ")."); }
     }
     if (url.pathname === "/api/report") {   // "report a wrong question": any student can send, only the owner can read or clear
       const list = store.get("reports.json") || [];
