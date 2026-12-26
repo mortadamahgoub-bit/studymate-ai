@@ -1,6 +1,6 @@
 {
-  "version": "3.10.0",
-  "notes": "Users page protection: the owner opens it with a separate page password (30 minutes per device, reset with the recovery code). Roles: the owner can make someone an admin, who opens the page with their normal sign-in and manages students only. Log of every change.",
+  "version": "3.11.0",
+  "notes": "Only the owner and admins make accounts now (from the Users page), with a temporary password the student changes at first sign-in. Each account can end after a number of days from first sign-in, or on a set date; ended accounts can't sign in or use the AI until extended. Self sign-up and invite links are off.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -13,7 +13,7 @@
     },
     {
       "path": "accounts.mjs",
-      "sha256": "954f4f930af71725a4ad5d2e18043fdfc036ec20ea106f4bc3410939bfbe1679"
+      "sha256": "f535107a569c711f42b854e11d6b27ab5a4fc53cd57900f1bd526f18dff6e41c"
     },
     {
       "path": "downloader.mjs",
@@ -41,7 +41,7 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "e75ad0d0657569c9c64b28909d086fb71394dcd47eef09586b62ea6727a8cfb9"
+      "sha256": "9fb0413c007fcc8fe0a98f068cba11e81240a09098c88beab7e26d44e78904ef"
     },
     {
       "path": "public/icons/apple-touch-icon.png",
@@ -61,7 +61,7 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "3c306ff9d24f3f28f195c63671250f1c3fb970de7b2377b5555ec98763e0dc22"
+      "sha256": "6d04e4d317a165d8cff6498764ff8abf94aa87e460bcc7d2547d78b9d53950f1"
     },
     {
       "path": "public/manifest.webmanifest",
@@ -237,7 +237,7 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "fc6466fa79fc007d7cda0d0922e4f2c58b1e508c70c7d298102646eb5cc902bc"
+      "sha256": "f131eca3d98ac9afd010af0e4afcebf3b61bcce541ffd95c06c95197c30f64da"
     },
     {
       "path": "store.mjs",

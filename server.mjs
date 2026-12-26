@@ -279,6 +279,8 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/file/")) {
       me = ACC.who(req);
       if (!me) return url.pathname === "/api/status" ? send(res, 200, { needLogin: true }) : send(res, 401, { error: "Sign in first.", needLogin: true });
+      // A new account has to choose its own password before anything else works.
+      if (me.mustChange && url.pathname !== "/api/status") return send(res, 403, { error: "Choose your own password first.", mustChange: true });
     }
     if (!X.isLocal(req) && /^\/api\/(key|lan|update)/.test(url.pathname)) return send(res, 403, { error: "This setting can only be changed on the computer running the app." });
     // The Users page and everything on it. The lock endpoints are open to the owner so they can unlock.
@@ -308,6 +310,15 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { ...p, used: usage().n[id] || 0, limit: limitFor(id), own: Number.isFinite(LIM().per?.[id]) ? LIM().per[id] : null, ...studentSummary(id) });
     }
     if (url.pathname === "/api/users/planlink" && req.method === "POST") { const b = await readBody(req), t = ACC.planToken(b.plan); return t ? send(res, 200, { token: t }) : send(res, 400, { error: "Pick at least one board and level." }); }
+    if (url.pathname === "/api/users/create" && req.method === "POST") {
+      const b = await readBody(req), r = ACC.create(b);
+      if (r.ok) {
+        const v = b.limit === "" || b.limit == null ? null : Math.max(0, Math.min(2000, Math.round(Number(b.limit))));
+        if (v != null && Number.isFinite(v)) { const l = LIM(); l.per = l.per || {}; l.per[r.id] = v; store.set("limits.json", l); }
+        audit(me, `made an account (${r.lenDays ? r.lenDays + " days from first sign-in" : r.ends ? "ends " + new Date(r.ends).toISOString().slice(0, 10) : "no end date"}) for`, "@" + r.user);
+      }
+      return send(res, r.ok ? 200 : 400, r);
+    }
     if (url.pathname === "/api/users/action" && req.method === "POST") {
       const b = await readBody(req), id = String(b.id || ""), self = !!me && id === me.id, target = ACC.admin().find((x) => x.id === id);
       if (!target) return send(res, 404, { error: "No such student." });
@@ -319,11 +330,12 @@ const server = http.createServer(async (req, res) => {
       else if (b.action === "resume") r = ACC.setPaused(id, false);
       else if (b.action === "signout") r = self ? { error: "Use Log out for your own account." } : ACC.signOutAll(id);
       else if (b.action === "delete") r = self ? { error: "You can't delete your own account here." } : b.confirm !== "DELETE" ? { error: 'Type DELETE to confirm.' } : ACC.removeById(id);
-      else if (b.action === "password") r = ACC.reset({ id, password: b.password });
+      else if (b.action === "password") r = ACC.reset({ id, password: b.password, temp: !self });
+      else if (b.action === "extend") r = ACC.extend(id, b.days);
       else if (b.action === "plan") r = ACC.setPlan(id, b.plan);
       else if (b.action === "limit") { const l = LIM(); l.per = l.per || {}; const v = b.value === "" || b.value == null ? null : Math.max(0, Math.min(2000, Math.round(Number(b.value)))); if (v == null || !Number.isFinite(v)) delete l.per[id]; else l.per[id] = v; store.set("limits.json", l); r = { ok: true }; }
       else r = { error: "Unknown action." };
-      if (r.ok) audit(me, { role: b.role === "admin" ? "made admin" : "made student", pause: "paused", resume: "resumed", signout: "signed out everywhere", delete: "deleted the account of", password: "reset the password of", limit: `set the daily limit (${b.value === "" || b.value == null ? "default" : b.value}) for`, plan: "changed the study plan of" }[b.action] || b.action, "@" + target.user);
+      if (r.ok) audit(me, { role: b.role === "admin" ? "made admin" : "made student", pause: "paused", resume: "resumed", signout: "signed out everywhere", delete: "deleted the account of", password: "reset the password of", limit: `set the daily limit (${b.value === "" || b.value == null ? "default" : b.value}) for`, plan: "changed the study plan of", extend: Number(b.days) ? `added ${Math.round(Number(b.days))} days for` : "removed the end date of" }[b.action] || b.action, "@" + target.user);
       return send(res, r.ok ? 200 : 400, r);
     }
     if (url.pathname === "/api/limits") {

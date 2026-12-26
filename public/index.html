@@ -387,6 +387,7 @@ body:not(.owner) #tabs [data-k=users]{display:none}
 button.danger{color:var(--bad);border-color:rgba(229,72,77,.5)}
 .privnote{font-size:12.5px;color:var(--mute);text-align:center;margin:0}
 .planpick{display:flex;flex-wrap:wrap;gap:4px 14px}.planpick .tick{font-size:13.5px}
+.nuend{display:flex;flex-direction:column;gap:6px;margin:10px 0 4px}.nuend label{display:flex;align-items:center;gap:8px;flex-direction:row;margin:0;font-size:14px}.nuend input[type=radio]{width:16px;height:16px;flex:none;margin:0}.nuend #nuDays{width:80px}.nuend #nuDate{width:170px}
 </style>
 </head>
 <body>
@@ -765,7 +766,16 @@ button.danger{color:var(--bad);border-color:rgba(229,72,77,.5)}
    <div class="stat" id="usStats"></div>
    <div class="grid2">
     <div class="tile"><h3 class="serif" style="margin-top:0">Daily AI limit</h3><div class="row"><label style="flex:1">Default for every student<input id="usDef" type="number" min="0" max="2000"></label><button type="button" class="small" id="usDefSave">Save</button></div><p class="muted small" id="usDefNote"></p></div>
-    <div class="tile"><h3 class="serif" style="margin-top:0">Invites</h3><div class="row"><label style="flex:1">Invite code<input id="usInv" autocomplete="off" maxlength="40"></label><button type="button" class="small" id="usInvSave">Save</button><button type="button" class="ghost small" id="usInvCopy">Copy invite link</button></div><p class="muted small" id="usInvNote"></p><button type="button" class="ghost small" id="usInvPlan">Invite link with a study plan…</button><div id="usInvPlanBox" hidden style="margin-top:8px"></div></div>
+    <div class="tile" id="usNewBox"><h3 class="serif" style="margin-top:0">Make a student account</h3><p class="muted small" style="margin-top:0">Only you and admins can make accounts. Students can't sign up by themselves.</p>
+     <div class="grid2"><label>Name<input id="nuName" maxlength="40" autocomplete="off"></label><label>Username<input id="nuUser" maxlength="24" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="3 to 24 letters or numbers"></label>
+     <label>Daily AI limit<input id="nuLim" type="number" min="0" max="2000" placeholder="Default"></label><span></span></div>
+     <div class="nuend"><b class="small">Account ends</b>
+      <label><input type="radio" name="nuEnd" value="days" checked><input id="nuDays" type="number" min="0" max="3650" value="30"> days after their first sign-in</label>
+      <label><input type="radio" name="nuEnd" value="date">on a set date <input id="nuDate" type="date"></label>
+      <small class="muted">0 days means no end date. Access lasts until the end of the last day.</small></div>
+     <div class="row" style="margin-top:6px"><button type="button" class="ghost small" id="nuPlanBtn">Study plan: everything</button></div><div id="nuPlanBox" hidden style="margin-top:8px"></div>
+     <div class="err" id="nuErr"></div><div class="row" style="margin-top:8px"><button type="button" class="gold small" id="nuGo">Make the account</button></div><div id="nuDone"></div></div>
+    <div class="tile" hidden><h3 class="serif" style="margin-top:0">Invites</h3><div class="row"><label style="flex:1">Invite code<input id="usInv" autocomplete="off" maxlength="40"></label><button type="button" class="small" id="usInvSave">Save</button><button type="button" class="ghost small" id="usInvCopy">Copy invite link</button></div><p class="muted small" id="usInvNote"></p><button type="button" class="ghost small" id="usInvPlan">Invite link with a study plan…</button><div id="usInvPlanBox" hidden style="margin-top:8px"></div></div>
    </div>
    <div class="tile usone" id="usOne" hidden></div>
    <label style="margin-top:14px">Search<input id="usQ" placeholder="Name or username"></label>

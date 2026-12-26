@@ -15,7 +15,14 @@ export function createAccounts(store, getInvite, secure) {
   const fails = new Map();
 
   const hash = (pw, salt) => crypto.scryptSync(String(pw), salt, 32).toString("hex");
-  const pub = (p) => ({ id: p.id, name: p.name, user: p.user || null, plan: p.plan || null, role: p.role === "admin" ? "admin" : "student" });
+  const OWNER = String(process.env.ADMIN_USER || "").trim().toLowerCase();
+  // Accounts made on the Users page can have an end date. Admins and the owner never run out.
+  const endsOf = (p) => (p.ends && p.role !== "admin" && !(OWNER && p.user === OWNER) ? p.ends : null);
+  const ended = (p) => { const e = endsOf(p); return !!e && Date.now() >= e; };
+  const day = (t) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  const pub = (p) => ({ id: p.id, name: p.name, user: p.user || null, plan: p.plan || null, role: p.role === "admin" ? "admin" : "student", ends: endsOf(p), lenDays: p.lenDays && !p.ends ? p.lenDays : null, started: p.started || null, mustChange: !!p.mustChange });
+  // End of the day that is `days` after `t`, in the owner's time zone (tz = minutes from getTimezoneOffset).
+  const endAfter = (t, days, tz) => { const off = (Number(tz) || 0) * 60000, D = 86400000; return Math.floor((t - off) / D) * D + days * D + D - 1 + off; };
   // A study plan limits a student to some boards/levels (and optionally subjects). Checked strictly, since it comes from the owner's page or a signed invite link.
   const CODE_RE = /^[A-Za-z0-9]{3,6}$/;
   function cleanPlan(v) {
@@ -39,7 +46,7 @@ export function createAccounts(store, getInvite, secure) {
     const t = tokenOf(req), s = t && sessions[th(t)];
     if (!s || s.exp < Date.now()) return null;
     const p = readList().find((x) => x.id === s.id && x.hash);
-    if (!p || p.paused) return null;
+    if (!p || p.paused || ended(p)) return null;
     if (!p.seen || Date.now() - p.seen > 10 * 60000) { const l = readList(), q = l.find((x) => x.id === p.id); q.seen = Date.now(); writeList(l); }   // "last active", saved at most every 10 minutes
     return pub(p);
   }
@@ -71,14 +78,17 @@ export function createAccounts(store, getInvite, secure) {
     // What the sign-in page needs to know. Students without a password yet (from before accounts) can only be claimed on the PC.
     info(req) {
       const l = readList(), local = isLocal(req);
-      return { user: who(req), hasAccounts: l.some((p) => p.hash), unclaimed: local ? l.filter((p) => !p.hash).map(pub) : [], local, inviteNeeded: !local, online: !!secure };
+      const t = tokenOf(req), s = t && sessions[th(t)], mine = s && l.find((x) => x.id === s.id && x.hash);
+      return { user: who(req), hasAccounts: l.some((p) => p.hash), unclaimed: local ? l.filter((p) => !p.hash).map(pub) : [], local, inviteNeeded: !local, online: !!secure,
+        signupOpen: local || (!!OWNER && !l.some((p) => p.user === OWNER && p.hash)), ended: mine && ended(mine) ? day(endsOf(mine)) : null };
     },
     signup(req, res, b) {
       const name = String(b.name || "").trim().slice(0, 40), user = String(b.user || "").trim().toLowerCase();
       if (!name) return { error: "Type your name.", field: "name" };
       if (!USER_RE.test(user)) return { error: "Usernames are 3 to 24 letters or numbers (dots, dashes and _ are fine, no spaces).", field: "user" };
       const e = checkPw(b.password); if (e) return { error: e, field: "password" };
-      if (!isLocal(req)) {             // from a phone or the internet: needs the invite code set on the PC
+      if (!isLocal(req)) {             // from a phone or the internet: only the owner's own first account (with the invite code). Students get accounts from the Users page.
+        if (!OWNER || user !== OWNER || readList().some((p) => p.user === OWNER && p.hash)) return { error: "You can't make an account yourself. Ask the owner of the app or an admin to make one for you." };
         if (tooMany(req)) return { error: "Too many wrong tries. Wait 10 minutes and try again." };
         const inv = String(getInvite() || ""), g = String(b.invite || "").trim();
         if (!inv) return { error: "New sign-ups are closed. Ask the owner of the app for an invite code.", field: "invite" };
@@ -105,6 +115,8 @@ export function createAccounts(store, getInvite, secure) {
       const ok = p && crypto.timingSafeEqual(Buffer.from(hash(b.password || "", p.salt), "hex"), Buffer.from(p.hash, "hex"));
       if (!ok) { failed(req, user); return { error: "Wrong username or password.", field: "password" }; }
       if (p.paused) return { error: "Your access is paused. Ask the owner of the app.", field: "password" };
+      if (!p.started) { const l = readList(), q = l.find((x) => x.id === p.id); q.started = Date.now(); if (q.lenDays && !q.ends) { q.ends = endAfter(q.started, q.lenDays, q.tz); delete q.lenDays; } writeList(l); Object.assign(p, q); }
+      if (ended(p)) return { error: `Your account ended on ${day(endsOf(p))}. Ask the owner of the app or an admin to extend it. Your progress is kept.`, field: "password", ended: true };
       fails.delete("user:" + user); startSession(res, p.id);
       return { ok: true, user: pub(p) };
     },
@@ -119,7 +131,8 @@ export function createAccounts(store, getInvite, secure) {
       if (tooMany(req, p.user)) return { error: "Too many wrong tries. Wait 15 minutes and try again." };
       if (hash(b.old || "", p.salt) !== p.hash) { failed(req, p.user); return { error: "Your current password is wrong.", field: "old" }; }
       const e = checkPw(b.password); if (e) return { error: e };
-      p.salt = crypto.randomBytes(16).toString("hex"); p.hash = hash(b.password, p.salt); writeList(l); endSessions(p.id, tokenOf(req));
+      if (b.password === b.old) return { error: "Choose a new password, not the one you were given.", field: "password" };
+      p.salt = crypto.randomBytes(16).toString("hex"); p.hash = hash(b.password, p.salt); delete p.mustChange; writeList(l); endSessions(p.id, tokenOf(req));
       return { ok: true };
     },
     // Forgot password: username + recovery code + new password. Counts as a sign-in attempt for the rate limits.
@@ -145,7 +158,7 @@ export function createAccounts(store, getInvite, secure) {
     },
     hasCode(req) { const me = who(req); const p = me && readList().find((x) => x.id === me.id); return !!p?.rhash; },
     // Owner only (checked in server.mjs): details for the Users page. Never includes password hashes or recovery codes.
-    admin() { return readList().filter((p) => p.hash).map((p) => ({ ...pub(p), joined: p.joined || null, seen: p.seen || null, paused: !!p.paused, hasCode: !!p.rhash, sessions: Object.values(sessions).filter((x) => x.id === p.id && x.exp > Date.now()).length })); },
+    admin() { return readList().filter((p) => p.hash).map((p) => ({ ...pub(p), ended: ended(p), joined: p.joined || null, seen: p.seen || null, paused: !!p.paused, hasCode: !!p.rhash, sessions: Object.values(sessions).filter((x) => x.id === p.id && x.exp > Date.now()).length })); },
     setPaused(id, on) { const l = readList(), p = l.find((x) => x.id === id && x.hash); if (!p) return { error: "No such account." }; p.paused = !!on; writeList(l); if (on) endSessions(id); return { ok: true }; },
     setPlan(id, plan) { const l = readList(), p = l.find((x) => x.id === id && x.hash); if (!p) return { error: "No such account." }; const c = cleanPlan(plan); if (c) p.plan = c; else delete p.plan; writeList(l); return { ok: true, plan: c }; },
     planToken: (plan) => (cleanPlan(plan) ? planToken(plan) : ""),
@@ -183,13 +196,37 @@ export function createAccounts(store, getInvite, secure) {
       const s = sessions[th(tokenOf(req))]; s.unlock = Date.now() + 30 * 60000; saveSessions();
       return { ok: true, code };
     },
+    // Owner and admins make student accounts. The temporary password is shown once; the student must change it at first sign-in.
+    create(b) {
+      const name = String(b.name || "").trim().slice(0, 40), user = String(b.user || "").trim().toLowerCase();
+      if (!name) return { error: "Type the student's name.", field: "name" };
+      if (!USER_RE.test(user)) return { error: "Usernames are 3 to 24 letters or numbers (dots, dashes and _ are fine, no spaces).", field: "user" };
+      const days = b.days === "" || b.days == null ? 30 : Math.round(Number(b.days)), endAt = Number(b.endAt) || 0;
+      if (endAt) { if (endAt < Date.now() || endAt > Date.now() + 3650 * 86400000) return { error: "Pick an end date in the future.", field: "days" }; }
+      else if (!Number.isFinite(days) || days < 0 || days > 3650) return { error: "Length is 1 to 3650 days, or 0 for no end date.", field: "days" };
+      const l = readList(); if (l.some((p) => p.user === user)) return { error: "That username is taken. Try another.", field: "user" };
+      const temp = Array.from(crypto.randomBytes(10), (x) => ABC[x % 32]).join("").toLowerCase();
+      const salt = crypto.randomBytes(16).toString("hex"), p = { id: "s" + crypto.randomBytes(5).toString("hex"), name, user, salt, hash: hash(temp, salt), joined: Date.now(), mustChange: true };
+      if (endAt) p.ends = endAt; else if (days) { p.lenDays = days; p.tz = Math.max(-900, Math.min(900, Number(b.tz) || 0)); }   // days count from the first sign-in
+      const plan = cleanPlan(b.plan); if (plan) p.plan = plan;
+      l.push(p); writeList(l); return { ok: true, id: p.id, user, password: temp, ends: p.ends || null, lenDays: p.lenDays || null };
+    },
+    // Extend by some days (from today if it already ended), or clear the end date with days = 0.
+    extend(id, days) {
+      const l = readList(), p = l.find((x) => x.id === id && x.hash); if (!p) return { error: "No such account." };
+      const d = Math.round(Number(days)); if (!Number.isFinite(d) || d < 0 || d > 3650) return { error: "Pick 1 to 3650 days." };
+      if (!d) { delete p.ends; delete p.lenDays; }
+      else if (p.lenDays && !p.ends) p.lenDays += d;                       // not signed in yet: a longer length
+      else p.ends = p.ends && p.ends > Date.now() ? p.ends + d * 86400000 : endAfter(Date.now(), d, p.tz);
+      writeList(l); return { ok: true, ends: p.ends || null };
+    },
     setRole(id, role) { const l = readList(), p = l.find((x) => x.id === id && x.hash); if (!p) return { error: "No such account." }; if (role === "admin") p.role = "admin"; else delete p.role; writeList(l); return { ok: true }; },
     // On the PC only: list everyone, and reset a forgotten password.
     list() { return readList().map(pub); },
     reset(b) {
       const l = readList(), p = l.find((x) => x.id === b.id && x.hash); if (!p) return { error: "No such account." };
       const e = checkPw(b.password); if (e) return { error: e };
-      p.salt = crypto.randomBytes(16).toString("hex"); p.hash = hash(b.password, p.salt); writeList(l); endSessions(p.id);
+      p.salt = crypto.randomBytes(16).toString("hex"); p.hash = hash(b.password, p.salt); if (b.temp) p.mustChange = true; writeList(l); endSessions(p.id);
       return { ok: true };
     },
     remove(req, b) {

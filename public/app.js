@@ -1869,6 +1869,8 @@ function setAuthMode(m) {
   $("authGo").textContent = up ? "Create account" : rec ? "Reset password" : "Sign in";
   $("authQ").textContent = up ? "Already have an account?" : rec ? "Remembered it?" : "New here?"; $("authSwitch").textContent = up || rec ? "Sign in" : "Create an account";
   $("authForgot").hidden = m !== "login"; $("aPriv").hidden = !up; clearErrs(); drawMeter();
+  if (!authInfo?.signupOpen && m === "login") { $("authQ").textContent = "No account? Ask the owner of the app or an admin to make one for you."; $("authSwitch").hidden = true; } else $("authSwitch").hidden = false;
+  if (m === "login" && authInfo?.ended) $("authErr").textContent = `Your account ended on ${authInfo.ended}. Ask the owner of the app or an admin to extend it. Your progress is kept.`;
   (up ? $("aName") : $("aUser")).focus();
 }
 function showAuth(info) {
@@ -1879,7 +1881,7 @@ function showAuth(info) {
   const pt = new URLSearchParams(location.search).get("plan"); if (pt) authPlan = pt.slice(0, 2000);
   if (inv) { $("aInv").value = inv.slice(0, 40); history.replaceState(null, "", location.pathname); }
   $("aPlanNote").hidden = !authPlan; if (authPlan) { try { const pl = JSON.parse(atob(authPlan.split(".")[0].replace(/-/g, "+").replace(/_/g, "/"))); $("aPlanNote").textContent = "Your invite sets you up for " + planLabel(pl) + "."; } catch { $("aPlanNote").hidden = true; } }
-  setAuthMode(inv ? "signup" : authInfo.hasAccounts ? "login" : "signup");
+  setAuthMode(authInfo.signupOpen && (inv || !authInfo.hasAccounts) ? "signup" : "login");
 }
 $("authSwitch").addEventListener("click", () => setAuthMode(authMode === "login" ? "signup" : "login"));
 $("authForgotBtn").addEventListener("click", () => setAuthMode("recover"));
@@ -1897,7 +1899,7 @@ function showCode(code, then) {
   $("rcOk").addEventListener("change", () => ($("rcGo").disabled = !$("rcOk").checked)); $("rcGo").addEventListener("click", then);
 }
 $("authForm").addEventListener("submit", async (e) => {
-  e.preventDefault(); clearErrs();
+  e.preventDefault(); if ($("fpGo")) return; clearErrs();
   const body = { user: $("aUser").value, password: $("aPass").value };
   if (!body.user.trim()) return showErr({ error: "Type your username.", field: "user" });
   if (!body.password) return showErr({ error: authMode === "login" ? "Type your password." : "Choose a password.", field: "password" });
@@ -1911,6 +1913,25 @@ $("authForm").addEventListener("submit", async (e) => {
   localStorage.setItem("sm:profile", JSON.stringify(r.user.id));
   if (r.code) showCode(r.code, () => location.reload()); else location.reload();
 });
+// A new account (or one whose password was reset by the owner or an admin) chooses its own password first.
+function firstPassword(u) {
+  $("authPage").hidden = false; document.body.classList.add("locked");
+  $("authForm").innerHTML = `<div class="authbrand"><span class="logo big" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5z"/><path d="M6 10.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-5.5"/></svg></span><b class="serif">Study mate AI</b></div>
+    <h1>Choose your own password</h1><p class="muted">Hi ${esc(u.name)}. You signed in with a temporary password. Pick your own now, so only you know it.</p>
+    <label>Temporary password<input type="password" id="fpOld" autocomplete="current-password"></label>
+    <label>New password<input type="password" id="fpNew" autocomplete="new-password" placeholder="At least 8 characters"></label>
+    <label>New password again<input type="password" id="fpNew2" autocomplete="new-password"></label>
+    <div class="err" id="fpErr" role="alert"></div><button type="submit" class="authbtn gold" id="fpGo">Save my password</button>
+    <p class="authswitch"><button type="button" class="linkbtn" id="fpOut">Log out</button></p>`;
+  $("fpOut").addEventListener("click", logout); $("fpOld").focus();
+  $("authForm").onsubmit = async (e) => {
+    e.preventDefault(); e.stopImmediatePropagation(); const n = $("fpNew").value;
+    if (n.length < 8) return ($("fpErr").textContent = "Use at least 8 characters.");
+    if (n !== $("fpNew2").value) return ($("fpErr").textContent = "The two new passwords don't match.");
+    const r = await post("/api/account/password", { old: $("fpOld").value, password: n }); if (!r.ok) return ($("fpErr").textContent = r.error || "Couldn't save.");
+    const c = await post("/api/account/newcode", { password: n }); if (c.code) showCode(c.code, () => location.reload()); else location.reload();
+  };
+}
 async function logout() { await post("/api/account/logout").catch(() => {}); location.reload(); }
 $("accCode").addEventListener("click", () => accForm(`<p class="muted" style="margin-top:0">A recovery code lets you reset a forgotten password yourself. Getting a new one cancels the old one.</p><label>Your password<input id="afPw" type="password" autocomplete="current-password"></label>`, async () => {
   const r = await post("/api/account/newcode", { password: $("afPw").value }); if (r.ok) { $("accForm").innerHTML = ""; $("accForm").insertAdjacentHTML("beforeend", `<div class="box" style="margin:0"><p>Your new recovery code. Save it somewhere safe: it won't be shown again.</p><div class="codebox">${esc(r.code)}</div></div>`); return { ok: false, keep: true }; } return r; }));
@@ -1918,7 +1939,7 @@ $("accInvite").addEventListener("click", async () => { const r = await (await fe
 $("logoutBtn").addEventListener("click", logout); $("accOut").addEventListener("click", logout);
 function renderMe() {
   $("meName").textContent = me.name; $("meAvatar").textContent = (me.name.trim()[0] || "?").toUpperCase(); $("meName").title = "@" + me.user;
-  $("accInfo").innerHTML = `Signed in as <b>${esc(me.name)}</b> (username <b>${esc(me.user)}</b>).`;
+  $("accInfo").innerHTML = `Signed in as <b>${esc(me.name)}</b> (username <b>${esc(me.user)}</b>).` + (me.ends ? ` Your account runs until <b>${dstr(me.ends)}</b> (${Math.max(0, Math.ceil((me.ends - Date.now()) / DAY))} days left).` : "");
 }
 function accForm(html, go) {
   $("accForm").innerHTML = `<div class="box" style="margin:0">${html}<div class="err" id="afErr"></div><div class="row" style="margin-top:10px"><button type="button" id="afGo">Save</button><button type="button" class="ghost" id="afNo">Cancel</button></div></div>`;
@@ -2659,10 +2680,11 @@ async function renderUsers() {
   $("usStats").innerHTML = `<div><b>${usersData.users.length}</b>students</div><div><b>${usersData.users.filter((u) => u.seen && Date.now() - u.seen < 7 * DAY).length}</b>active this week</div><div><b>${today}</b>AI requests today</div><div><b>${usersData.users.filter((u) => u.paused).length}</b>paused</div>`;
   drawUsers();
 }
+const endsLabel = (u) => (u.lenDays ? `<span class="muted">${u.lenDays} days after first sign-in</span>` : !u.ends ? '<span class="muted">No end</span>' : u.ended ? '<span class="pill">Ended</span>' : `${Math.ceil((u.ends - Date.now()) / DAY)} days left`);
 function drawUsers() {
   const q = $("usQ").value.trim().toLowerCase(), list = usersData.users.filter((u) => !q || (u.name + " " + u.user).toLowerCase().includes(q)).sort((a, b) => (b.seen || 0) - (a.seen || 0));
-  $("usList").innerHTML = list.length ? `<table class="sctable ustable"><tr><th>Student</th><th>Joined</th><th>Last active</th><th>AI today</th><th></th></tr>${list.map((u) => `<tr class="${u.paused ? "paused" : ""}">
-    <td><b>${esc(u.name)}</b>${u.owner ? ' <span class="pill gold">Owner</span>' : u.role === "admin" ? ' <span class="pill gold">Admin</span>' : ""}${u.paused ? ' <span class="pill">Paused</span>' : ""}<div class="muted">@${esc(u.user)}${u.plan ? " · " + esc(planLabel(u.plan)) : ""}</div></td><td>${dstr(u.joined)}</td><td>${ago(u.seen)}</td>
+  $("usList").innerHTML = list.length ? `<table class="sctable ustable"><tr><th>Student</th><th>Joined</th><th>Ends</th><th>Last active</th><th>AI today</th><th></th></tr>${list.map((u) => `<tr class="${u.paused ? "paused" : ""}">
+    <td><b>${esc(u.name)}</b>${u.owner ? ' <span class="pill gold">Owner</span>' : u.role === "admin" ? ' <span class="pill gold">Admin</span>' : ""}${u.paused ? ' <span class="pill">Paused</span>' : ""}<div class="muted">@${esc(u.user)}${u.plan ? " · " + esc(planLabel(u.plan)) : ""}</div></td><td>${dstr(u.joined)}</td><td>${endsLabel(u)}</td><td>${ago(u.seen)}</td>
     <td>${u.used} of ${u.limit}${u.own != null ? ' <span class="muted">(own)</span>' : ""}</td><td><button type="button" class="ghost small" data-us="${esc(u.id)}">Open</button></td></tr>`).join("")}</table>` : '<p class="muted">No students match.</p>';
 }
 async function openUser(id) {
@@ -2681,6 +2703,8 @@ async function openUser(id) {
     <h4>Manage</h4>
     <div><b>Study plan:</b> ${esc(planLabel(u.plan))}</div><div id="usPlan" style="margin:6px 0 12px"></div>
     <div class="row"><label style="width:200px">Daily AI limit<input type="number" min="0" max="2000" id="usLim" value="${u.own ?? ""}" placeholder="Default (${usersData.def})"></label><button type="button" class="small" data-act="limit">Save limit</button></div>
+    ${u.role === "admin" || u.owner ? "" : `<div class="row" style="margin-top:10px"><span><b>Account:</b> ${u.started ? "started " + dstr(u.started) : "not signed in yet"} · ${u.lenDays ? `ends ${u.lenDays} days after first sign-in` : u.ends ? (u.ended ? "ended " : "ends ") + dstr(u.ends) + (u.ended ? " (they can't sign in or use the AI; progress is kept)" : ` (${Math.ceil((u.ends - Date.now()) / DAY)} days left)`) : "no end date"}</span>
+      <button type="button" class="small" data-act="extend" data-days="30">Add 30 days</button><button type="button" class="ghost small" data-act="extend" data-days="ask">Add days…</button>${u.ends || u.lenDays ? '<button type="button" class="ghost small" data-act="extend" data-days="0">Remove end date</button>' : ""}</div>`}
     <div class="row" style="margin-top:10px"><label style="width:200px">New password<input type="password" id="usPw" autocomplete="new-password" placeholder="At least 8 characters"></label><button type="button" class="ghost small" data-act="password">Reset password</button></div>
     ${usersData.role === "owner" && u.id !== usersData.me && !u.owner ? `<div class="row" style="margin-top:10px"><span><b>Role:</b> ${u.role === "admin" ? "Admin (can open this page and manage students, without the page password)" : "Student"}</span><button type="button" class="ghost small" data-act="role" data-role="${u.role === "admin" ? "student" : "admin"}">${u.role === "admin" ? "Remove admin" : "Make admin"}</button></div>` : ""}
     ${u.id === usersData.me || u.owner || (usersData.role === "admin" && u.role === "admin") ? `<p class="muted">${u.id === usersData.me ? "This is your own account, so it can't be paused, signed out or deleted from here." : "Only the owner can manage this account."}</p>` : `<div class="row" style="margin-top:10px">
@@ -2695,12 +2719,13 @@ async function openUser(id) {
     const act = b.dataset.act, body = { id: u.id, action: act, role: b.dataset.role };
     if (act === "role" && b.dataset.role === "admin" && !confirm(`Make ${u.name} an admin? They'll be able to open this page without the page password and manage students (not you or other admins).`)) return;
     if (act === "limit") body.value = $("usLim").value;
+    if (act === "extend") { body.days = b.dataset.days === "ask" ? prompt("How many days to add?", "30") : b.dataset.days; if (body.days == null || body.days === "") return; }
     if (act === "password") { body.password = $("usPw").value; if (body.password.length < 8) { $("usErr").textContent = "Use at least 8 characters."; return; } }
     if (act === "delete") { body.confirm = prompt(`This deletes ${u.name}'s account (@${u.user}). They won't be able to sign in. Type DELETE to confirm.`) || ""; if (!body.confirm) return; }
     if (act === "pause" && !confirm(`Pause ${u.name}? They're signed out and can't sign in until you resume them.`)) return;
     const r = await post("/api/users/action", body);
     if (!r.ok) { $("usErr").textContent = r.error || "Couldn't do that."; return; }
-    toast({ role: b.dataset.role === "admin" ? "They're an admin now." : "Admin removed. It applies straight away.", limit: "Limit saved.", password: "Password reset. Tell the student their new password.", pause: "Access paused.", resume: "Access resumed.", signout: "Signed out on every device.", delete: "Account deleted." }[act]);
+    toast({ role: b.dataset.role === "admin" ? "They're an admin now." : "Admin removed. It applies straight away.", limit: "Limit saved.", password: "Password reset. Tell the student: they'll choose their own when they sign in.", extend: body.days === "0" ? "End date removed." : `Added ${body.days} days. Access works straight away.`, pause: "Access paused.", resume: "Access resumed.", signout: "Signed out on every device.", delete: "Account deleted." }[act]);
     await renderUsers(); if (act === "delete") $("usOne").hidden = true; else openUser(u.id);
   }));
 }
@@ -2719,6 +2744,29 @@ $("usInvPlan").addEventListener("click", () => {
   }, "Copy invite link with this plan");
 });
 $("usInvCopy").addEventListener("click", () => { const c = $("usInv").value.trim(); if (!c) return toast("Set an invite code first."); const link = location.origin + "/?invite=" + encodeURIComponent(c); navigator.clipboard?.writeText(link).then(() => toast("Invite link copied. Send it only to students you trust."), () => toast("Invite link: " + link)); });
+let nuPlan = null;
+$("nuDate").addEventListener("input", () => (document.querySelector('input[name=nuEnd][value=date]').checked = true));
+$("nuDays").addEventListener("input", () => (document.querySelector('input[name=nuEnd][value=days]').checked = true));
+$("nuPlanBtn").addEventListener("click", () => {
+  const box = $("nuPlanBox"); if (!box.hidden) { box.hidden = true; return; } box.hidden = false;
+  planEditor(box, nuPlan, (plan) => { nuPlan = plan; box.hidden = true; $("nuPlanBtn").textContent = "Study plan: " + (plan ? planLabel(plan) : "everything"); }, "Use this plan");
+});
+$("nuGo").addEventListener("click", async () => {
+  $("nuErr").textContent = ""; $("nuDone").innerHTML = "";
+  const byDate = document.querySelector('input[name=nuEnd]:checked').value === "date", dv = $("nuDate").value;
+  if (byDate && !dv) { $("nuErr").textContent = "Pick the end date."; return; }
+  const endAt = byDate ? (([y, m, d]) => new Date(y, m - 1, d, 23, 59, 59, 999).getTime())(dv.split("-").map(Number)) : 0;
+  const r = await post("/api/users/create", { name: $("nuName").value, user: $("nuUser").value, days: $("nuDays").value, endAt, tz: new Date().getTimezoneOffset(), limit: $("nuLim").value, plan: nuPlan });
+  if (!r.ok) { $("nuErr").textContent = r.error || "Couldn't make the account."; return; }
+  const link = location.origin + "/";
+  $("nuDone").innerHTML = `<div class="box" style="margin:10px 0 0"><p style="margin-top:0"><b>Account made.</b> Send these to the student. The password is shown only now, and they'll choose their own when they first sign in.${r.ends ? ` The account works until <b>${dstr(r.ends)}</b>.` : r.lenDays ? ` The account works for <b>${r.lenDays} days</b>, counted from their first sign-in.` : ""}</p>
+    <div class="codebox" id="nuText">Website: ${esc(link)}\nUsername: ${esc(r.user)}\nTemporary password: ${esc(r.password)}</div><div class="row"><button type="button" class="ghost small" id="nuCopy">Copy</button></div></div>`;
+  const txt = `Website: ${link}\nUsername: ${r.user}\nTemporary password: ${r.password}`;
+  $("nuText").textContent = txt; $("nuText").style.whiteSpace = "pre-line";
+  $("nuCopy").addEventListener("click", () => navigator.clipboard?.writeText(txt).then(() => toast("Copied.")));
+  $("nuName").value = $("nuUser").value = $("nuLim").value = ""; $("nuDays").value = 30; $("nuDate").value = ""; nuPlan = null; $("nuPlanBtn").textContent = "Study plan: everything";
+  renderUsers();
+});
 // The owner's lock screen: create the page password the first time, unlock it, or reset it with the recovery code.
 async function showUsersLock(mode) {
   const st = await (await fetch("/api/users/lock")).json().catch(() => ({}));
@@ -2794,7 +2842,9 @@ function planEditor(box, plan, onSave, saveLabel) {
   let info = null; try { info = await (await fetch("/api/account/info")).json(); } catch {}
   if (!info?.user) { showAuth(info); return; }
   if (info.user.id !== PROFILE) { localStorage.setItem("sm:profile", JSON.stringify(info.user.id)); location.reload(); return; }
-  me = info.user; profiles = [me]; renderMe(); if (!info.admin && me.plan) applyPlan(me.plan); $("accInvite").hidden = !info.admin; $("accTest").hidden = !info.admin; document.body.classList.toggle("owner", !!info.staff);
+  if (info.user.mustChange) { firstPassword(info.user); return; }
+  me = info.user; profiles = [me]; renderMe();
+  if (me.ends) { const left = Math.ceil((me.ends - Date.now()) / DAY); if (left <= 5) setTimeout(() => toast(`Your account ends in ${left} day${left === 1 ? "" : "s"} (${dstr(me.ends)}). Ask the owner or an admin if you need more time.`, 9000), 1500); } if (!info.admin && me.plan) applyPlan(me.plan); $("accInvite").hidden = true; $("accTest").hidden = !info.admin; document.body.classList.toggle("owner", !!info.staff);
   if (!info.hasCode) setTimeout(() => toast("Tip: get a recovery code in Settings, in case you forget your password."), 4000);
   await loadSaved(); migrateSeen(); renderCountdown(); loadChat(); checkStatus(); updatePoints(); booted = true;
   show(local.get("tab", "home"));
