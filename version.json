@@ -1,6 +1,6 @@
 {
-  "version": "3.5.0",
-  "notes": "New look and flow like Paperlords AI: Dashboard with a path to an A*, Practice sessions (format, topics, number, time limit, exam mode, explanations now or at the end), Script checker, Practice room, My subjects, Progress with syllabus heatmap, flashcard ladder, light/dark. New sign-in page with show password, Caps Lock warning, invite links, recovery codes and 8-character passwords. Cambridge maths past papers now split into questions.",
+  "version": "3.6.0",
+  "notes": "Test the marking (owner), best free model for each job, calculation checks, tutor remembers your weak topics and mistakes, install on your phone, exam timetable with calendar file, grade calculator, tidier question pictures.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -29,7 +29,7 @@
     },
     {
       "path": "openrouter.mjs",
-      "sha256": "f98e10d40457fa20d96b159bcdcc09818a6c8304ad288eec872465d40ab0595e"
+      "sha256": "14b1b7688fbf27715a92d3ca94dd685ce81f0aed36e8345f6115309b30aefa98"
     },
     {
       "path": "package.json",
@@ -41,15 +41,39 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "4c398946d33b93f9cbdec2da8abd45451f5bdd2500dee76d788e9e1f460c0dae"
+      "sha256": "d26272f7484c99ec948d50bcab3c8d514bd58e2dcd55b6c2b11f5b439902393e"
+    },
+    {
+      "path": "public/icons/apple-touch-icon.png",
+      "sha256": "dfae7ca5081f7fa8fbad6db174c238c445b144c3ab15a14aabfb83842002b796"
+    },
+    {
+      "path": "public/icons/icon-192.png",
+      "sha256": "21cc52e9228d457f4adda7e6ba7b0ce91ef8e62dce6cfd730b639cfba471a3e8"
+    },
+    {
+      "path": "public/icons/icon-512.png",
+      "sha256": "fcee6cb6c5a88717dca8e2c4383417c59d53f785f114e7169386d4c3630b14bf"
+    },
+    {
+      "path": "public/icons/maskable-512.png",
+      "sha256": "bb5c420c753849ef90ff766d5c5b197a836af2aa79c65636534039514b512f2a"
     },
     {
       "path": "public/index.html",
-      "sha256": "3bc7e6164ca4954ec65d1142f27024576a1db2c2f1f80d8a6318123250e8ded3"
+      "sha256": "bd6581cfdd92ee2c46e187ecad67f0457359918ed74cb3ca09e44865a640281b"
+    },
+    {
+      "path": "public/manifest.webmanifest",
+      "sha256": "069d2e1e397f887096483d9a3a8904a947d796592471ee60659a9f5918b32522"
     },
     {
       "path": "public/papers.js",
       "sha256": "18e2d471587c79efc89ed6b397f3a4befb980cb335e681fe10c32507c3817d25"
+    },
+    {
+      "path": "public/sw.js",
+      "sha256": "9a8c18427b24944f5057a3a3a3eb27cdbee9c7e7dda23306dbd6c369ab5a7e79"
     },
     {
       "path": "public/vendor/katex/LICENSE",
@@ -213,7 +237,7 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "0fa07f945778b65c0a490b049e20cfe96088db2509d076e0adb340337cbca3ca"
+      "sha256": "2aca9c47ba1f69912e89c3969e4da5422690bf6ef93eb9b0e2bb3b89b1a9a870"
     },
     {
       "path": "store.mjs",

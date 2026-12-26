@@ -124,7 +124,21 @@ ${ps.length ? `The exam papers are: ${ps.map((p) => `${p.p} (${fmtMin(p.min)}, $
 Format: short paragraphs, numbered steps for working, bold for key terms. Use Markdown tables only when comparing things. When useful, end with one line starting "Exam tip:".
 Write all maths, chemical equations and units in LaTeX between \\( and \\) inline, or \\[ and \\] for display. Never use $ signs for maths (they mean money).
 If you are not sure about a syllabus detail, such as whether a topic is on the current specification, say so instead of guessing.
-${FIGURES}${extra ? "\n" + extra : ""}`;
+${FIGURES}${extra ? "\n" + extra : ""}${extra.includes("strict senior examiner") ? "" : studentMemory()}`;
+}
+// What the tutor remembers about this student in this subject, added to every tutoring request (never to marking, which stays blind).
+function studentMemory() {
+  try {
+    const k = ctx().key, rs = (saved.progress || []).filter((r) => r.k === k && r.src !== "cards" && !/^MOCK:/.test(r.t)), by = {};
+    for (const r of rs.slice(-400)) { const t = (by[r.t] ||= { s: 0, m: 0, n: 0 }); t.s += r.s; t.m += r.m; t.n++; }
+    const tops = Object.entries(by).filter(([, v]) => v.m && v.n >= 2).map(([t, v]) => [t, Math.round((v.s / v.m) * 100), v.n]);
+    const weak = tops.filter((t) => t[1] < 70).sort((a, b) => a[1] - b[1]).slice(0, 5), strong = tops.filter((t) => t[1] >= 85).sort((a, b) => b[2] - a[2]).slice(0, 3);
+    const mis = (saved.mistakes || []).filter((m) => m.k === k && !m.fixed).slice(-5);
+    const mock = (saved.progress || []).filter((r) => r.k === k && /^MOCK:/.test(r.t)).sort((a, b) => b.d - a.d)[0];
+    if (!weak.length && !mis.length && !mock && !strong.length) return "";
+    return `\n\nWhat you know about this student (from their own marked work in this app; use it quietly to tailor help, link explanations to their weak spots and warn about mistakes they have made before; don't list it back unless asked):
+${weak.length ? `- Weakest topics: ${weak.map(([t, p, n]) => `${t} (${p}% from ${n} answers)`).join("; ")}\n` : ""}${strong.length ? `- Strong topics: ${strong.map(([t, p]) => `${t} (${p}%)`).join("; ")}\n` : ""}${mis.length ? `- Recent mistakes not yet fixed: ${mis.map((m) => `${m.topic}: ${String(m.explanation || m.question).replace(/\s+/g, " ").slice(0, 120)}`).join(" | ")}\n` : ""}${mock ? `- Latest mock: ${mock.s}/${mock.m} (${Math.round((mock.s / mock.m) * 100)}%)${mock.g ? `, estimated grade ${mock.g}` : ""}.\n` : ""}- Their goal is the top grade (${/International GCSE/.test(ctx().level) ? "9" : "A*"}).`;
+  } catch { return ""; }
 }
 const EXAMINER = `You are now a strict senior examiner for this board. Mark exactly as the board's mark schemes do, with no benefit of the doubt:
 - Award a mark only when its marking point is clearly and correctly present in the student's answer. Vague, incomplete, implied or "nearly there" answers score 0 for that point. Never round up.
@@ -296,7 +310,7 @@ function renderChat() {
   $("hero").hidden = chat.length > 0; $("heroSub").textContent = `${ctx().label}. Ask anything, or add a photo or a PDF.`;
   $("log").innerHTML = chat.map((m, i) => m.role === "user"
     ? `<div class="msg me">${(m.docs || []).map(docChip).join("")}${Array.isArray(m.imgs) ? m.imgs.map((i) => `<img src="${i.url}" alt="Your photo">`).join("") : m.imgs ? `<span style="opacity:.8">[${m.imgs} photo]</span><br>` : ""}${esc(m.text).replace(/\n/g, "<br>")}</div>`
-    : `<div class="msg ai md" data-i="${i}">${md(m.text)}${srcHTML(m.src)}${m.text && !m.text.startsWith("⚠️") ? `<div class="acts noprint">${speakBtn()}<button type="button" class="ghost small dcq">Double-check</button></div>` : ""}${m.dc ? `<div class="fb md">${md(m.dc)}</div>` : ""}</div>`).join("");
+    : `<div class="msg ai md" data-i="${i}">${md(m.text)}${m.text ? calcNote(m.text + "\n") : ""}${srcHTML(m.src)}${m.text && !m.text.startsWith("⚠️") ? `<div class="acts noprint">${speakBtn()}<button type="button" class="ghost small dcq">Double-check</button></div>` : ""}${m.dc ? `<div class="fb md">${md(m.dc)}</div>` : ""}</div>`).join("");
 }
 async function ask() {
   if (askDocs.some((d) => d.loading)) { $("askDocs").insertAdjacentHTML("beforeend", '<span class="muted">Wait for the file to finish reading…</span>'); return; }
@@ -342,8 +356,8 @@ const loadPdfjs = async () => (pdfjs ||= await import("/vendor/pdfjs.mjs"));
 // Past-paper questions are shown as pictures cut from the original paper, so powers, fractions, roots, symbols,
 // diagrams and tables look exactly as printed. The text copy is only a fallback.
 const ppDocs = new Map(), shotCache = new Map();
-async function questionShots(q) {
-  const key = q.rel + "#" + q.num + "#" + q.page;
+async function questionShots(q, keepSpace = false) {
+  const key = q.rel + "#" + q.num + "#" + q.page + (keepSpace ? "#print" : "");
   if (shotCache.has(key)) return shotCache.get(key);
   const job = (async () => {
     const lib = await loadPdfjs();
@@ -371,12 +385,22 @@ async function questionShots(q) {
       if (pg === last) {
         const end = items.filter((t) => totalRe.test(t.s) && t.y > top + 20).sort((a, b) => a.y - b.y)[0];
         if (end) bot = Math.min(vp.height, end.y + 14);
+        else {   // no printed total (e.g. Cambridge maths): stop where the next question starts
+          const nx = String(+q.num + 1), nxt = items.filter((t) => (t.s === nx || t.s.startsWith(nx + " ")) && t.x < vp.width * 0.2 && t.y > top + 30).sort((a, b) => a.y - b.y)[0];
+          if (nxt) bot = Math.min(bot, nxt.y - nxt.h - 6);
+        }
       }
       // Trim blank space at the bottom, but keep the printed answer lines.
       const inside = items.filter((t) => t.y > top + 4 && t.y < bot - 4 && t.x > vp.width * 0.08 && t.x < vp.width * 0.88 && !/^(DO NOT WRITE|Turn over|\*?P\d{4,}|\d+)$/i.test(t.s));
       if (!inside.length) continue;
       // Cut the wide page margins too, so the print is as large as possible.
-      const x0 = Math.round(cv.width * 0.045), cw = cv.width - 2 * x0, h = Math.max(40, Math.round(bot - top)), c2 = document.createElement("canvas"); c2.width = cw; c2.height = h;
+      const x0 = Math.round(cv.width * 0.045), cw = cv.width - 2 * x0;
+      // Cut off empty answer space at the bottom (keep a little margin).
+      let h = Math.max(40, Math.round(bot - top));
+      if (!keepSpace) try { const px = cx.getImageData(x0, Math.round(top), cw, h).data; let last = 0;
+        for (let y = h - 1; y >= 0 && !last; y -= 2) for (let x = 0; x < cw; x += 3) { const i = (y * cw + x) * 4; if (px[i] < 200 || px[i + 1] < 200 || px[i + 2] < 200) { last = y; break; } }
+        if (last) h = Math.min(h, Math.max(40, last + 24)); } catch {}
+      const c2 = document.createElement("canvas"); c2.width = cw; c2.height = h;
       c2.getContext("2d").drawImage(cv, x0, Math.round(top), cw, h, 0, 0, cw, h);
       out.push({ src: c2.toDataURL("image/png"), w: cw, h });
     }
@@ -687,7 +711,7 @@ async function printExam(m, id) {
   const shots = [];
   // KaTeX's styles go inline (fonts with full addresses) so maths prints properly without waiting for another file.
   const katexCss = await fetch("/vendor/katex/katex.min.css").then((r) => r.text()).then((t) => t.replace(/url\((['"]?)fonts\//g, `url($1${location.origin}/vendor/katex/fonts/`)).catch(() => "");
-  for (const q of m.qs) shots.push(q.raw ? await questionShots(q).catch(() => null) : null);
+  for (const q of m.qs) shots.push(q.raw ? await questionShots(q, true).catch(() => null) : null);
   const f = fmtOf(m.p), total = m.qs.reduce((a, q) => a + q.marks, 0), c = ctx();
   const lines = (n) => Array.from({ length: Math.min(24, Math.max(2, n * 2)) }, () => '<div class="ln"></div>').join("");
   const body = m.qs.map((q, i) => shots[i]?.length ? `<section class="q"><div class="keep"><div class="qh"><b>Question ${i + 1}</b><span class="src">${esc(q.source)}</span><span class="mk">[${q.marks} mark${q.marks > 1 ? "s" : ""}]</span></div>${shotsHTML(shots[i].slice(0, 1), "Question " + (i + 1))}</div>${shotsHTML(shots[i].slice(1), "Question " + (i + 1))}</section>` : `<section class="q"><div class="qh"><b>Question ${i + 1}</b>${q.source && q.source !== "AI exam" ? `<span class="src">${esc(q.source)}</span>` : ""}<span class="mk">[${q.marks} mark${q.marks > 1 ? "s" : ""}]</span></div>
@@ -875,6 +899,7 @@ End with a line "Topic: <syllabus topic>".`;
   try {
     const t = await streamChat({ effort: "high", library: q ? libReq(q, ["Mark scheme", "Examiner report", "Question paper"], { tips: true }) : null, onSources: (s) => { mSrc = s; }, system: system(EXAMINER),
       messages: [{ role: "user", content: mImgs.length ? [...imgBlocks(mImgs), { type: "text", text }] : text }], onText: (t) => { out.innerHTML = md(t) + srcHTML(mSrc); } });
+    out.insertAdjacentHTML("beforeend", calcNote(t + "\n"));
     mLast = { question: q, answer: a, marks, imgs: mImgs.slice(), text: t };
     $("mOut").insertAdjacentHTML("beforeend", `<div class="row noprint" style="margin-top:10px"><button type="button" class="ghost small" id="mModel">Compare with a model answer</button>${speakBtn()}</div><div id="mModelOut"></div>`);
     if (settings.doubleCheck) { $("mOut").insertAdjacentHTML("beforeend", '<p class="muted" id="mDC"><span class="spin"></span>A second AI is checking the mark…</p>');
@@ -1064,7 +1089,7 @@ function renderExams() {
   $("exList").innerHTML = list.length ? list.map((x) => { const d = Math.ceil((new Date(x.date + "T09:00") - Date.now()) / DAY);
     return `<div class="file"><div><b>${esc(x.label)}</b><span class="muted">${esc(x.paper)} · ${new Date(x.date + "T12:00").toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" })} · ${d > 0 ? d + " days to go" : d === 0 ? "today" : "done"}</span></div><button class="ghost small" type="button" data-ex="${x.id}">Remove</button></div>`; }).join("")
     : '<p class="muted">No exams added yet.</p>';
-  renderCountdown();
+  renderCountdown(); try { renderTimetable(); renderGradeCalc(); } catch {}
 }
 function renderCountdown() {
   const next = saved.exams.filter((x) => new Date(x.date + "T23:59") >= Date.now()).sort((a, b) => a.date.localeCompare(b.date))[0];
@@ -1076,7 +1101,7 @@ function renderCountdown() {
 $("exAdd").addEventListener("click", () => {
   const date = $("exDate").value; if (!date) { $("exDate").focus(); return; }
   const p = papers()[+$("exPaper").value];
-  saved.exams.push({ id: Math.random().toString(36).slice(2), k: ctx().key, label: ctx().label, paper: p ? p.p : "Exam", date }); persist("exams"); renderExams();
+  saved.exams.push({ id: Math.random().toString(36).slice(2), k: ctx().key, label: ctx().label, paper: p ? p.p : "Exam", date, sess: $("exSess").value }); persist("exams"); renderExams();
 });
 $("exList").addEventListener("click", (e) => { const b = e.target.closest("[data-ex]"); if (!b) return; saved.exams = saved.exams.filter((x) => x.id !== b.dataset.ex); persist("exams"); renderExams(); });
 $("countdown").addEventListener("click", () => show("plan"));
@@ -1212,6 +1237,7 @@ function applyOnline() {
   document.body.classList.add("online");
   preloadOnline();
 }
+if (!settings.auto36 && (!settings.model || settings.model === "z-ai/glm-5.3:free")) { settings.model = "auto"; settings.auto36 = true; local.set("settings", settings); }   // 3.6: the old default becomes "best model for each job"
 function useModel() { return settings.custom?.trim() || (svc.models.some((m) => m.id === settings.model) ? settings.model : svc.default); }
 function fillModels() {
   $("sModel").innerHTML = svc.models.length ? svc.models.map((m) => `<option value="${esc(m.id)}">${esc(m.label)}</option>`).join("") : '<option value="">Add a key first</option>';
@@ -2142,7 +2168,7 @@ function markedHTML(d, max) {
     <div class="points">${d.points.map((p) => `<div class="pt ${p.got ? "y" : "n"}"><span>${p.got ? "✓" : "✗"}</span><div>${mdInline(p.point)}${p.note ? `<div class="muted">${mdInline(p.note)}</div>` : ""}</div></div>`).join("")}</div>
     <div class="fixbox"><b>One clear fix</b><div class="md">${md(d.fix)}</div></div>
     ${d.examiner ? `<div class="md muted"><b>Examiner tip.</b> ${mdInline(d.examiner)}</div>` : ""}
-    <details class="msbox"><summary>Model answer</summary><div class="md">${md(d.model)}</div></details>`;
+    <details class="msbox"><summary>Model answer</summary><div class="md">${md(d.model)}</div></details>${calcNote([d.model, d.fix, ...d.points.map((p) => p.note)].join("\n") + "\n")}`;
 }
 // End of session: score, then every question with its answer and explanation.
 async function endSession() {
@@ -2386,7 +2412,9 @@ $("suggestBtn").addEventListener("click", () => { closeSide(); const pane = docu
 
 // ================= Path to an A* (or a 9): one next step at a time, built from the student's own results =================
 const goalGrade = () => /International GCSE/.test(ctx().level) ? "9" : "A*";
-const BOUNDARY_URL = () => /Pearson/.test(ctx().board) ? "https://qualifications.pearson.com/en/support/support-topics/results-certification/grade-boundaries.html" : "https://www.cambridgeinternational.org/programmes-and-qualifications/grade-threshold-tables/";
+const BOUNDARY_URL = () => /Pearson/.test(ctx().board) ? "https://qualifications.pearson.com/en/support/support-topics/results-certification/grade-boundaries.html"
+  : /IGCSE/.test(ctx().level) ? "https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-upper-secondary/cambridge-igcse/grade-threshold-tables/"
+  : "https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-advanced/cambridge-international-as-and-a-levels/grade-threshold-tables/";
 function startSession(opts) { Object.assign(ses, { format: "any", topicMode: "mix", n: 10, time: 0, src: "unseen", exp: "now", exam: false, minMarks: 0 }, opts); saveSes(); if (run) ppReset(); show("pp"); $("ppGo").click(); }
 function pathSteps() {
   const k = ctx().key, mine = saved.progress.filter((r) => r.k === k && r.src !== "cards"), pp = mine.filter((r) => r.src === "pp" || r.src === "quiz");
@@ -2416,11 +2444,151 @@ function renderPath() {
   $("ptTarget").addEventListener("change", (e) => { local.set("target:" + k, e.target.value); renderPath(); });
 }
 
+// ================= Check calculations with code =================
+// Finds worked lines like "0.20 × (−4.0 − 6.0) = −2.0" in an answer, works them out exactly, and flags any that are wrong.
+function calcEval(src) {
+  let s = src.replace(/\\left|\\right|\\,|\\;|\\!|\s+/g, "").replace(/\\(times|cdot)/g, "*").replace(/[×·⋅]/g, "*").replace(/\\div|÷/g, "/").replace(/[−–]/g, "-")
+    .replace(/\\pi|π/g, "(pi)").replace(/\\sqrt\{([^{}]+)\}/g, "sqrt($1)").replace(/√\(?([\d.]+)\)?/g, "sqrt($1)").replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, "(($1)/($2))")
+    .replace(/\^\{([^{}]+)\}/g, "^($1)").replace(/[{}]/g, "").replace(/²/g, "^2").replace(/³/g, "^3").replace(/\\(sin|cos|tan|ln|log)/g, "$1")
+    .replace(/(\d+\.?\d*)\*10\^\(?(-?\d+)\)?/g, "($1e$2)");   // "500 × 10^-9" is one number
+  if (!/^[\d.+\-*/^()a-z,]+$/.test(s) || /[a-z]/.test(s.replace(/sqrt|sin|cos|tan|ln|log|pi|e(?=[\d+-])/g, ""))) return null;
+  let i = 0; const peek = () => s[i];
+  const num = () => { const m = s.slice(i).match(/^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/); if (!m) throw 0; i += m[0].length; return parseFloat(m[0]); };
+  const prim = () => {
+    if (peek() === "(") { i++; const v = add(); if (s[i++] !== ")") throw 0; return v; }
+    if (peek() === "-") { i++; return -pow(); } if (peek() === "+") { i++; return pow(); }
+    const f = s.slice(i).match(/^(sqrt|sin|cos|tan|ln|log|pi)/);
+    if (f) { i += f[0].length; if (f[1] === "pi") return Math.PI; const a = prim(); const deg = (x) => (x * Math.PI) / 180;
+      return { sqrt: Math.sqrt, sin: (x) => Math.sin(deg(x)), cos: (x) => Math.cos(deg(x)), tan: (x) => Math.tan(deg(x)), ln: Math.log, log: Math.log10 }[f[1]](a); }
+    return num();
+  };
+  const pow = () => { const b = prim(); if (peek() === "^") { i++; return Math.pow(b, pow()); } return b; };
+  const mul = () => { let v = pow(); while (peek() === "*" || peek() === "/" || peek() === "(") { const o = peek() === "(" ? "*" : s[i++]; const r = pow(); v = o === "*" ? v * r : v / r; } return v; };
+  const add = () => { let v = mul(); while (peek() === "+" || peek() === "-") { const o = s[i++]; const r = mul(); v = o === "+" ? v + r : v - r; } return v; };
+  try { const v = add(); return i === s.length && Number.isFinite(v) ? v : null; } catch { return null; }
+}
+function calcCheck(text) {
+  const lines = String(text || "").split("\n"); lines.pop();      // the last line may still be arriving
+  const out = { n: 0, bad: [] }, seen = new Set();
+  for (const line of lines) {
+    const clean = line.replace(/\\\(|\\\)|\\\[|\\\]|\$/g, " ").replace(/\*\*/g, "");
+    for (const m of clean.matchAll(/([0-9.(\\√π][0-9.+\-−–×÷*/^()\s{}\\a-z²³√π·,]*?[0-9)}²³])\s*=\s*([−–-]?\d[\d,]*\.?\d*)(?:\s*[×x*]\s*10\^?\{?([−–-]?\d+)\}?)?/g)) {
+      const expr = m[1].trim(); if (!/[+\-−–×÷*/^√]|\\(times|div|frac|sqrt)|sqrt|sin|cos|tan/.test(expr.replace(/^[−–-]/, "")) || seen.has(expr)) continue;
+      if (/\d\s*-\s*\d+\s*-\s*\d{2,}/.test(expr) && !/[×÷*/^]/.test(expr)) continue;   // looks like a date or a range
+      const v = calcEval(expr); if (v == null) continue; seen.add(expr);
+      const ans = parseFloat(m[2].replace(/,/g, "").replace(/[−–]/, "-")) * (m[3] ? Math.pow(10, +m[3].replace(/[−–]/, "-")) : 1);
+      const dp = (m[2].split(".")[1] || "").length, tol = Math.max(Math.abs(v) * 0.006, m[3] ? 0 : 0.5 * Math.pow(10, -dp) + 1e-9);
+      out.n++; if (Math.abs(v - ans) > tol && Math.abs(Math.abs(v) - Math.abs(ans)) > tol) out.bad.push({ expr, said: m[2] + (m[3] ? " × 10^" + m[3] : ""), got: +v.toPrecision(5) });
+    }
+  }
+  return out;
+}
+function calcNote(text) {
+  const c = calcCheck(text); if (!c.n) return "";
+  return c.bad.length ? `<div class="calcnote bad">⚠ Calculation check: ${c.bad.slice(0, 3).map((b) => `<b>${esc(b.expr)}</b> works out to <b>${b.got}</b>, not ${esc(b.said)}`).join("; ")}. Check this step before you trust the answer.</div>`
+    : `<div class="calcnote">✓ ${c.n} calculation${c.n > 1 ? "s" : ""} checked by the app</div>`;
+}
+
+// ================= Install on a phone or computer (works like an app) =================
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("/sw.js").catch(() => {});
+let installEvt = null;
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; $("accInstall").hidden = false; });
+$("accInstall").addEventListener("click", async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; $("accInstall").hidden = true; });
+if (/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone && !local.get("iosTip", false)) setTimeout(() => { if (document.body.classList.contains("locked")) return; toast("Tip: tap Share, then Add to Home Screen, to use Study mate AI like an app."); local.set("iosTip", true); }, 9000);
+
+// ================= Owner only: test the marking against official mark schemes =================
+// For a few real past-paper questions it marks (1) the official mark-scheme answer, which should get full marks,
+// (2) a blank answer, which should get 0, and (3) the official answer again, to see if the marking is consistent.
+async function markOnly(q, answer) {
+  const a = await ppOfficial(q);
+  const d = await getJSON({ system: system(EXAMINER), schema: MARK_SCHEMA, effort: "medium", prompt:
+    `Mark this answer to a real past-paper question (${q.label}, ${q.marks} marks).\n\nQuestion (text read from the paper, symbols may be imperfect):\n${q.text}\n\nOfficial mark scheme extract:\n${a.ms || "(not available)"}\n\nStudent's answer:\n${answer}\n\n${MARK_RULES}` });
+  return Math.min(d.awarded, q.marks);
+}
+$("accTest").addEventListener("click", async () => {
+  const box = $("accTestOut"); box.innerHTML = `<div class="box" style="margin:0"><p>This marks 4 real ${esc(ctx().label)} questions 3 times each: the official answer (should get full marks), a blank answer (should get 0), and the official answer again (should get the same mark). It uses about 12 of today's AI requests.</p><div class="row"><button type="button" class="small" id="mtGo">Run the test</button><button type="button" class="ghost small" id="mtNo">Cancel</button></div><div id="mtRes"></div></div>`;
+  $("mtNo").addEventListener("click", () => (box.innerHTML = ""));
+  $("mtGo").addEventListener("click", async () => {
+    const res = $("mtRes"); busy($("mtGo"), true, "Testing…");
+    try {
+      const r = await fetch("/api/pp/practice", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: ctx().code, m: allPattern(), kind: "written", n: 10, seen: [] }) });
+      const j = await r.json(); if (!r.ok) throw new Error(j.error);
+      const qs = []; for (const q of j.questions) { if (qs.length >= 4) break; try { const a = await ppOfficial(q); if (a.ms && a.ms.length > 80) { q.msText = a.ms; qs.push(q); } } catch {} }
+      if (!qs.length) throw new Error("Couldn't find written questions with a mark scheme for this subject.");
+      const rows = []; let ok = 0, n = 0;
+      for (const q of qs) {
+        res.innerHTML = `<p class="muted"><span class="spin"></span>Marking ${esc(q.label)}…</p>` + table(rows);
+        const model = `(The official answer, written as a student would)\n${q.msText.slice(0, 3000)}`;
+        const full = await markOnly(q, model).catch(() => null), blank = await markOnly(q, "I don't know.").catch(() => null), again = await markOnly(q, model).catch(() => null);
+        const checks = [full === q.marks, blank === 0, full != null && full === again]; ok += checks.filter(Boolean).length; n += 3;
+        rows.push({ q, full, blank, again, checks });
+      }
+      res.innerHTML = `<p><b>${ok} of ${n} checks passed (${Math.round((ok / n) * 100)}%).</b> ${ok === n ? "The marking agreed with the official mark schemes every time." : "Where it didn't, look at the question: the mark scheme extract may have been read badly, or the model was too harsh or too generous."}</p>` + table(rows) +
+        `<p class="muted">This is a quick check with known answers, not a full study. Run it again another day or on another subject for a bigger picture.</p>`;
+      local.set("markTest", { d: Date.now(), ok, n, subject: ctx().label });
+    } catch (e) { res.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+    busy($("mtGo"), false);
+  });
+  function table(rows) { const c = (v, good) => `<td class="${good ? "" : "err"}">${v ?? "error"}</td>`; return rows.length ? `<table class="sctable"><tr><th>Question</th><th>Official answer</th><th>Blank</th><th>Again</th></tr>${rows.map((r) => `<tr><td>${esc(r.q.label)}</td>${c(`${r.full}/${r.q.marks}`, r.checks[0])}${c(`${r.blank}/${r.q.marks}`, r.checks[1])}${c(`${r.again}/${r.q.marks}`, r.checks[2])}</tr>`).join("")}</table>` : ""; }
+});
+
+// ================= Exam timetable (all subjects) and grade calculator =================
+const TIMETABLE_URL = () => /Pearson/.test(ctx().board) ? "https://qualifications.pearson.com/en/support/support-topics/exams/exam-timetables.html" : "https://www.cambridgeinternational.org/timetables";
+function renderTimetable() {
+  $("ttOfficial").href = TIMETABLE_URL();
+  const list = saved.exams.filter((x) => new Date(x.date + "T23:59") >= Date.now() - 2 * DAY).sort((a, b) => (a.date + (a.sess || "AM")).localeCompare(b.date + (b.sess || "AM")));
+  $("ttIcs").hidden = !list.length;
+  if (!list.length) { $("ttList").innerHTML = '<p class="muted">Add your exams above and they appear here, in date order, with any clashes marked.</p>'; return; }
+  const wk = (d) => { const x = new Date(d + "T12:00"); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; }, groups = {};
+  for (const x of list) (groups[wk(x.date).toISOString().slice(0, 10)] ||= []).push(x);
+  const clash = (x) => list.filter((y) => y.date === x.date && (y.sess || "AM") === (x.sess || "AM")).length > 1, sameDay = (x) => list.filter((y) => y.date === x.date).length;
+  $("ttList").innerHTML = Object.entries(groups).map(([w, xs]) => `<div class="ttweek"><h4>Week of ${new Date(w + "T12:00").toLocaleDateString(undefined, { day: "numeric", month: "long" })}</h4>${xs.map((x, i) => {
+    const prev = list[list.indexOf(x) - 1], gap = prev ? Math.round((new Date(x.date) - new Date(prev.date)) / DAY) : null;
+    return `<div class="ttrow ${clash(x) ? "clash" : ""}"><span>${new Date(x.date + "T12:00").toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })} · ${x.sess === "PM" ? "Afternoon" : "Morning"}</span><span><b>${esc(x.label)}</b> <span class="muted">${esc(x.paper)}</span>${clash(x) ? " <b>· Clash: ask your exams officer</b>" : sameDay(x) > 1 ? ' <span class="muted">· two exams this day</span>' : ""}</span><span class="muted">${gap != null && gap > 0 ? gap + " day" + (gap > 1 ? "s" : "") + " after the last" : ""}</span></div>`; }).join("")}</div>`).join("");
+}
+$("ttIcs").addEventListener("click", () => {
+  const pad = (d) => d.replace(/-/g, ""), now = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
+  const ev = saved.exams.map((x) => { const t = x.sess === "PM" ? ["T130000", "T160000"] : ["T090000", "T120000"];
+    return `BEGIN:VEVENT\r\nUID:${x.id}@studymate\r\nDTSTAMP:${now}\r\nDTSTART:${pad(x.date)}${t[0]}\r\nDTEND:${pad(x.date)}${t[1]}\r\nSUMMARY:${(x.label + " " + x.paper).replace(/[,;\\]/g, " ")}\r\nDESCRIPTION:Check the exact start time on your statement of entry.\r\nBEGIN:VALARM\r\nTRIGGER:-P1D\r\nACTION:DISPLAY\r\nDESCRIPTION:Exam tomorrow\r\nEND:VALARM\r\nEND:VEVENT`; }).join("\r\n");
+  const blob = new Blob([`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Study mate AI//Exams//EN\r\n${ev}\r\nEND:VCALENDAR\r\n`], { type: "text/calendar" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "my-exams.ics"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  toast("Calendar file downloaded. Open it to add your exams, with a reminder the day before. Morning and afternoon times are approximate.");
+});
+const gradeScale = () => /International GCSE/.test(ctx().level) ? ["9", "8", "7", "6", "5", "4"] : /IGCSE/.test(ctx().level) ? ["A*", "A", "B", "C", "D", "E"] : ["A*", "A", "B", "C", "D", "E"];
+function renderGradeCalc() {
+  const k = ctx().key, ps = papers().length ? papers() : [{ p: "Whole exam", marks: 100 }], st = local.get("gc:" + k, { marks: {}, max: {}, bounds: {} });
+  $("gcLink").href = BOUNDARY_URL();
+  const lastMock = (p) => saved.progress.filter((r) => r.k === k && r.t === "MOCK: " + p.p).sort((a, b) => b.d - a.d)[0];
+  $("gcPapers").innerHTML = `<div class="gcrow muted"><span>Paper</span><span>Your mark</span><span>Out of</span></div>` + ps.map((p, i) => { const m = st.marks[i] ?? lastMock(p)?.s ?? "";
+    return `<div class="gcrow"><span>${esc(p.p)}</span><input type="number" min="0" data-gm="${i}" value="${esc(String(m))}"><input type="number" min="1" data-gx="${i}" value="${esc(String(st.max[i] ?? p.marks ?? ""))}"></div>`; }).join("");
+  const tot = ps.reduce((a, p, i) => a + (+(st.max[i] ?? p.marks) || 0), 0);
+  $("gcBounds").innerHTML = `<p class="muted" style="margin:12px 0 0">Lowest total mark for each grade (out of ${tot}). In the boundary table, use the row for your option or paper combination.</p><div class="gcb">${gradeScale().map((g) => `<label>${g}<input type="number" min="0" data-gb="${g}" value="${esc(String(st.bounds[g] ?? ""))}"></label>`).join("")}</div>`;
+  gcCalc();
+}
+function gcCalc() {
+  const k = ctx().key, ps = papers().length ? papers() : [{ p: "Whole exam", marks: 100 }], st = { marks: {}, max: {}, bounds: {} };
+  $("gcPapers").querySelectorAll("[data-gm]").forEach((i) => { if (i.value !== "") st.marks[i.dataset.gm] = +i.value; });
+  $("gcPapers").querySelectorAll("[data-gx]").forEach((i) => { if (i.value !== "") st.max[i.dataset.gx] = +i.value; });
+  $("gcBounds").querySelectorAll("[data-gb]").forEach((i) => { if (i.value !== "") st.bounds[i.dataset.gb] = +i.value; });
+  local.set("gc:" + k, st);
+  const done = Object.keys(st.marks).length, total = Object.values(st.marks).reduce((a, b) => a + b, 0), max = ps.reduce((a, p, i) => a + (st.max[i] || 0), 0);
+  const sc = gradeScale().filter((g) => st.bounds[g] != null);
+  if (!done) { $("gcOut").innerHTML = ""; return; }
+  let html = `<p style="margin-top:12px"><b class="score serif">${total}/${max}</b> <span class="muted">(${Math.round((total / Math.max(1, max)) * 100)}%${done < ps.length ? `, ${done} of ${ps.length} papers filled in` : ""})</span></p>`;
+  if (sc.length) {
+    const got = sc.find((g) => total >= st.bounds[g]), idx = got ? sc.indexOf(got) : sc.length, next = idx > 0 ? sc[idx - 1] : null;
+    html += `<div class="verdict ${got === sc[0] ? "good" : ""}">${got ? `That's grade <b>${got}</b> with these boundaries.` : `That's below ${sc.at(-1)} with these boundaries.`}${next ? ` You need <b>${st.bounds[next] - total}</b> more mark${st.bounds[next] - total > 1 ? "s" : ""} for ${next}.` : ""}</div>`;
+    if (/Pearson/.test(ctx().board) && !/International GCSE/.test(ctx().level)) html += `<p class="muted">Pearson A Level grades are worked out from UMS points across units, so treat this raw-mark result as a guide.</p>`;
+  } else html += '<p class="muted">Add the grade boundaries to see your grade.</p>';
+  $("gcOut").innerHTML = html + '<p class="muted">An estimate from the numbers you typed, not an official result.</p>';
+}
+$("gcBox").addEventListener("input", (e) => { if (e.target.matches("input")) gcCalc(); });
+
 (async () => {
   let info = null; try { info = await (await fetch("/api/account/info")).json(); } catch {}
   if (!info?.user) { showAuth(info); return; }
   if (info.user.id !== PROFILE) { localStorage.setItem("sm:profile", JSON.stringify(info.user.id)); location.reload(); return; }
-  me = info.user; profiles = [me]; renderMe(); $("accInvite").hidden = !info.admin;
+  me = info.user; profiles = [me]; renderMe(); $("accInvite").hidden = !info.admin; $("accTest").hidden = !info.admin;
   if (!info.hasCode) setTimeout(() => toast("Tip: get a recovery code in Settings, in case you forget your password."), 4000);
   await loadSaved(); renderCountdown(); loadChat(); checkStatus(); updatePoints(); booted = true;
   show(local.get("tab", "home"));

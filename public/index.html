@@ -2,7 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#14120f">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Study mate">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Study mate AI</title>
 <link rel="stylesheet" href="/vendor/katex/katex.min.css">
 <style>
@@ -348,6 +356,29 @@ main:has(#p-pp.on){max-width:1120px}
 .pwmeter em{font-style:normal;font-size:12.5px;color:var(--mute);min-width:84px;text-align:right}
 .codebox{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:22px;letter-spacing:.08em;text-align:center;padding:14px;border:1px dashed var(--gold);border-radius:12px;background:var(--goldbg);user-select:all}
 @media (max-width:860px){.authwrap{grid-template-columns:1fr;gap:28px}.authside{order:2}.authside h2{font-size:24px}}
+.calcnote{font-size:12.5px;color:var(--mute);margin-top:8px}.calcnote.bad{color:var(--ink);background:rgba(229,72,77,.12);border:1px solid rgba(229,72,77,.4);border-radius:10px;padding:8px 10px}
+
+/* Phones (3.6) */
+.toast{border-radius:14px;max-width:min(92vw,520px);width:max-content;text-align:center;line-height:1.4}
+@media (max-width:700px){
+ .pane h2,.paper>h2{font-size:28px;line-height:1.15}
+ .summary{position:sticky;top:auto;bottom:0;z-index:6;padding:12px 14px;border-radius:16px 16px 0 0;margin:0 -4px;box-shadow:0 -8px 30px #0006}
+ .summary h3,.summary #ppSum,.summary #ppInfo,.summary .muted{display:none}
+ .ptstep{grid-template-columns:30px 1fr;padding:12px}.ptstep .go,.ptstep>.muted{grid-column:2;justify-self:start}
+ .mcqrow .opt{min-height:52px;font-size:18px}
+ .runbar{flex-wrap:wrap}
+ .pills button,.seg button{min-height:42px}
+ input,select,textarea{font-size:16px}
+ main,.paper{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+ .authside .sample{display:none}
+}
+.installbar{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.btnlink{display:inline-flex;align-items:center;padding:0 12px;min-height:34px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;font-size:13.5px}
+.ttweek{margin-top:12px}.ttweek h4{margin:0 0 6px;font-size:13px;color:var(--gold);text-transform:uppercase;letter-spacing:.06em}
+.ttrow{display:grid;grid-template-columns:120px 1fr auto;gap:10px;padding:8px 0;border-top:1px solid var(--line);align-items:center}.ttrow.clash{color:var(--bad)}
+.gcrow{display:grid;grid-template-columns:1fr 90px 70px;gap:10px;align-items:center;margin:6px 0}.gcrow input{min-height:36px}
+.gcb{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.gcb label{width:78px;font-size:12.5px}.gcb input{min-height:34px}
+@media(max-width:700px){.ttrow{grid-template-columns:1fr auto}.ttrow>span:first-child{grid-column:1/-1;font-weight:600}}
 </style>
 </head>
 <body>
@@ -723,8 +754,21 @@ main:has(#p-pp.on){max-width:1120px}
     <div class="row" style="margin-top:10px">
      <label style="flex:2">Paper (for the subject selected above)<select id="exPaper"></select></label>
      <label style="flex:1">Date<input id="exDate" type="date"></label>
+     <label style="flex:1">Time<select id="exSess"><option value="AM">Morning</option><option value="PM">Afternoon</option></select></label>
      <button class="ghost" id="exAdd" type="button">Add exam</button>
     </div>
+   </div>
+   <div class="box" id="ttBox">
+    <div class="cardhead"><h3 style="margin:0">My exam timetable</h3><span class="row"><button type="button" class="ghost small" id="ttIcs">Add to my calendar</button><a class="ghost small btnlink" id="ttOfficial" target="_blank" rel="noopener">Official timetable</a></span></div>
+    <p class="muted">All your exams, every subject, week by week. Copy the dates from the board's official timetable, because they change every year.</p>
+    <div id="ttList"></div>
+   </div>
+   <div class="box" id="gcBox">
+    <h3 style="margin-top:0">Grade calculator</h3>
+    <p class="muted">Type your marks for each paper and the grade boundaries for that exam series, copied from the <a id="gcLink" target="_blank" rel="noopener">board's published grade boundaries</a>. Your marks from mocks in the app are filled in when there are some.</p>
+    <div id="gcPapers"></div>
+    <div id="gcBounds"></div>
+    <div id="gcOut"></div>
    </div>
    <div class="grid2">
     <label>Hours a week for this subject<input id="pHours" type="number" min="1" max="40" value="5"></label>
@@ -903,8 +947,9 @@ main:has(#p-pp.on){max-width:1120px}
  </div>
  <h3>Your account</h3>
  <p class="muted" id="accInfo"></p>
- <div class="row"><button type="button" class="ghost small" id="accRen">Change my name</button><button type="button" class="ghost small" id="accPw">Change password</button><button type="button" class="ghost small" id="accCode">Recovery code</button><button type="button" class="ghost small" id="accInvite" hidden>Copy invite link</button><button type="button" class="ghost small" id="accOut">Log out</button><button type="button" class="ghost small" id="accDel">Delete my account</button></div>
+ <div class="row"><button type="button" class="ghost small" id="accRen">Change my name</button><button type="button" class="ghost small" id="accPw">Change password</button><button type="button" class="ghost small" id="accInstall" hidden>Install the app</button><button type="button" class="ghost small" id="accCode">Recovery code</button><button type="button" class="ghost small" id="accInvite" hidden>Copy invite link</button><button type="button" class="ghost small" id="accTest" hidden>Test the marking</button><button type="button" class="ghost small" id="accOut">Log out</button><button type="button" class="ghost small" id="accDel">Delete my account</button></div>
  <div id="accForm"></div>
+ <div id="accTestOut" style="margin-top:10px"></div>
  <div id="accReset" hidden>
   <h3>Reset a student's password</h3>
   <p class="muted">For a student who forgot theirs. Only possible on this computer.</p>

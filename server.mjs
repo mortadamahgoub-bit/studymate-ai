@@ -183,7 +183,7 @@ async function json(req, res) {
   const b = await readBody(req);
   if (route(b.model) === "openrouter") {
     const extra = libraryContext(b.library).text + paperContext(b.fromFile) + papersContext(b.files, b.msOnly, b.msq);
-    try { return send(res, 200, { data: await OR.getJSON(orKey(), { model: b.model, system: String(b.system || "") + extra, messages: b.messages || [], schema: b.schema }) }); }
+    try { return send(res, 200, { data: await OR.getJSON(orKey(), { model: b.model, system: String(b.system || "") + extra, messages: b.messages || [], schema: b.schema, job: b.effort === "low" ? "fast" : "strong" }) }); }
     catch (e) { return send(res, 502, { error: OR.orErrText(e) }); }
   }
   if (!client) return send(res, 400, { error: "No API key yet. Open Settings to add one." });
@@ -218,7 +218,7 @@ async function orChat(req, res, b) {
   }
 }
 
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".json": "application/json" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".json": "application/json", ".webmanifest": "application/manifest+json" };
 
 const server = http.createServer(async (req, res) => {
   try {

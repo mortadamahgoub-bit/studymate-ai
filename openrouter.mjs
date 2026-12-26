@@ -5,26 +5,45 @@ export const OR_URL = process.env.OPENROUTER_URL || "https://openrouter.ai/api/v
 
 // Free models (checked December 2026). vision = can read photos.
 export const OR_MODELS = [
+  { id: "auto", label: "Best free model for each job (recommended)", vision: true },
   { id: "z-ai/glm-5.3:free", label: "GLM 5.3 (free, strong all-rounder)", vision: false },
   { id: "nvidia/nemotron-3-ultra-550b-a55b:free", label: "Nemotron 3 Ultra (free, strong reasoning)", vision: false },
   { id: "google/gemma-4-31b-it:free", label: "Gemma 4 31B (free, reads photos)", vision: true },
   { id: "nvidia/nemotron-3.5-super-vl:free", label: "Nemotron 3.5 Super VL (free, reads photos)", vision: true },
   { id: "openrouter/free", label: "Auto: any free model that's available (reads photos)", vision: true },
 ];
-export const OR_DEFAULT = OR_MODELS[0].id;
+export const OR_DEFAULT = "auto";
 const TEXT_BACKUPS = ["z-ai/glm-5.3:free", "nvidia/nemotron-3-ultra-550b-a55b:free", "openrouter/free"];
 const VISION_BACKUPS = ["google/gemma-4-31b-it:free", "nvidia/nemotron-3.5-super-vl:free", "openrouter/free"];
 
 const hasImages = (messages) => messages.some((m) => Array.isArray(m.content) && m.content.some((c) => c.type === "image"));
 const knownVision = (id) => OR_MODELS.find((m) => m.id === id)?.vision;
 
+// "auto" picks by job: quick chat answers, careful marking and maths, or reading photos.
+// Each list is tried in order; OpenRouter moves to the next one if a model is busy or down.
+const JOBS = {
+  chat: ["z-ai/glm-5.3:free", "nvidia/nemotron-3-ultra-550b-a55b:free", "openrouter/free"],
+  fast: ["z-ai/glm-5.3:free", "openrouter/free", "nvidia/nemotron-3-ultra-550b-a55b:free"],
+  strong: ["nvidia/nemotron-3-ultra-550b-a55b:free", "z-ai/glm-5.3:free", "openrouter/free"],
+  vision: VISION_BACKUPS,
+};
+// Free models come and go, so the list of ones OpenRouter offers right now is checked twice a day.
+let live = null, liveAt = 0;
+export async function refreshFree() {
+  if (Date.now() - liveAt < 12 * 3600000) return; liveAt = Date.now();
+  try { const r = await fetch(OR_URL + "/models", { signal: AbortSignal.timeout(15000) }); const j = await r.json(); const ids = (j.data || []).map((m) => m.id); if (ids.length) live = new Set(ids); } catch {}
+}
+const offered = (id) => !live || id === "openrouter/free" || live.has(id);
+
 // The model to ask first, plus up to two backups OpenRouter tries if that one is busy or down.
-export function modelList(model, messages) {
+export function modelList(model, messages, job = "chat") {
+  refreshFree();
   const img = hasImages(messages);
-  let first = model && model.includes("/") ? model : OR_DEFAULT;
+  if (!model || model === "auto" || !model.includes("/")) return [...new Set([...(JOBS[img ? "vision" : job] || JOBS.chat).filter(offered), "openrouter/free"])].slice(0, 3);
+  let first = model;
   if (img && knownVision(first) === false) first = VISION_BACKUPS[0];
   const backups = first.endsWith(":free") || first === "openrouter/free" ? (img ? VISION_BACKUPS : TEXT_BACKUPS) : [];
-  return [first, ...backups.filter((m) => m !== first)].slice(0, 3);
+  return [first, ...backups.filter((m) => m !== first && offered(m))].slice(0, 3);
 }
 
 // Anthropic-style messages -> OpenAI-style messages.
@@ -66,8 +85,8 @@ async function post(key, body, signal) {
 }
 
 // Streams the answer; onText gets each piece. Returns { finish }.
-export async function streamChat(key, { model, system, messages, signal, onText }) {
-  const r = await post(key, { models: modelList(model, messages), messages: toOpenAI(system, messages), stream: true }, signal);
+export async function streamChat(key, { model, system, messages, signal, onText, job = "chat" }) {
+  const r = await post(key, { models: modelList(model, messages, job), messages: toOpenAI(system, messages), stream: true }, signal);
   const dec = new TextDecoder(); let buf = "", finish = null, any = false;
   for await (const chunk of r.body) {
     buf += dec.decode(chunk, { stream: true });
@@ -113,9 +132,9 @@ export function coerce(v, s) {
 }
 
 // Structured answer: asks for JSON that follows the schema. Tries strict JSON mode first, then plain JSON.
-export async function getJSON(key, { model, system, messages, schema, signal }) {
+export async function getJSON(key, { model, system, messages, schema, signal, job = "strong" }) {
   const sys = (system || "") + `\n\nReply with ONLY a JSON object (no other text, no code fences) that follows this JSON Schema exactly:\n${JSON.stringify(schema)}`;
-  const base = { models: modelList(model, messages), messages: toOpenAI(sys, messages) };
+  const base = { models: modelList(model, messages, job), messages: toOpenAI(sys, messages) };
   let r;
   try {
     r = await post(key, { ...base, response_format: { type: "json_schema", json_schema: { name: "answer", strict: true, schema } } }, signal);
