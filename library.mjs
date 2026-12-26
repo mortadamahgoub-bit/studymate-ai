@@ -168,7 +168,17 @@ export class Library {
     return s.slice(0, max);
   }
   // Find the mark scheme that goes with a question paper (Cambridge _qp_ to _ms_, Edexcel que to rms/msc).
+  // Edexcel pairs are matched by exam series, and once the mark scheme's text is read, its front page must name the same series and paper.
   markSchemeFor(rel) {
+    const base0 = path.basename(rel);
+    if (/[-_]que[-_]\d{8}/i.test(base0)) {
+      const ms = pearsonMs(base0, Object.keys(this.files)); if (!ms) return null;
+      const pages = this.files[ms]?.pages; if (pages?.length && !msConfirms(base0, pages.slice(0, 2).join("\n"))) return null;
+      return ms;
+    }
+    return this.markSchemeForOld(rel);
+  }
+  markSchemeForOld(rel) {
     const base = path.basename(rel).toLowerCase(), dir = path.dirname(rel);
     // Cambridge: 0620_s24_qp_42 -> 0620_s24_ms_42
     if (base.includes("_qp_")) { const want = base.replace("_qp_", "_ms_"); return Object.keys(this.files).find((r) => path.basename(r).toLowerCase() === want) || null; }
@@ -190,3 +200,38 @@ export class Library {
   }
 
 }
+
+// ---- Edexcel exam series from file dates ----
+// Question papers are dated on the exam day (January, May/June, October/November series).
+// Mark schemes are dated when published: January series in Feb to May, June series in Jul to Oct, October series in Nov to January of the next year.
+const SER = (y, m) => y * 100 + m;
+function queSeries(d) { const y = +d.slice(0, 4), m = +d.slice(4, 6); return m <= 3 ? SER(y, 1) : m <= 8 ? SER(y, 6) : SER(y, 10); }
+function msSeries(d) { const y = +d.slice(0, 4), m = +d.slice(4, 6); return m === 1 ? SER(y - 1, 10) : m <= 5 ? SER(y, 1) : m <= 10 ? SER(y, 6) : SER(y, 10); }
+const pre = (s) => s.toLowerCase().replace(/_/g, "-");
+// The mark scheme for an Edexcel question paper: same paper code (dashes or underscores), same exam series.
+export function pearsonMs(queName, names) {
+  const m = pre(path.basename(queName)).match(/^(.*?-)que-(\d{8})/); if (!m) return null;
+  const want = queSeries(m[2]), mine = names.map((r) => [r, pre(path.basename(r))]).filter(([, b]) => b.startsWith(m[1]));
+  const qSer = new Set(mine.map(([, b]) => b.match(/^(.*?-)que-(\d{8})/)).filter((x) => x && x[1] === m[1]).map((x) => queSeries(x[2])));
+  const bySer = new Map();
+  for (const [r, b] of mine) { const x = b.match(/^(.*?-)(rms|msc|ms)-(\d{8})/); if (!x || x[1] !== m[1]) continue; const k = msSeries(x[3]); if (!bySer.has(k)) bySer.set(k, []); bySer.get(k).push([+x[3], r]); }
+  for (const l of bySer.values()) l.sort((p, q) => p[0] - q[0]);
+  const next = (s) => { const y = Math.floor(s / 100), mo = s % 100; return mo === 1 ? SER(y, 6) : mo === 6 ? SER(y, 10) : SER(y + 1, 1); };
+  const own = bySer.get(want) || [];
+  // A late mark scheme (2020-21 November series came out in February/March) lands in the next series' window:
+  // take the earliest one there when this series has none and the next series either had no exam or has a second mark scheme.
+  if (!own.length) { const n = bySer.get(next(want)) || []; if (n.length && (!qSer.has(next(want)) || n.length > 1)) return n[0][1]; return null; }
+  if (!qSer.has(want)) return null;
+  const prevHasNone = (() => { const y = Math.floor(want / 100), mo = want % 100, pv = mo === 1 ? SER(y - 1, 10) : mo === 6 ? SER(y, 1) : SER(y, 6); return qSer.has(pv) && !(bySer.get(pv) || []).length; })();
+  return (prevHasNone && own.length > 1 ? own[1] : own[0])[1];
+}
+// Does the mark scheme's front page name this paper's series and code? (false when it names another series, or can't be read)
+export function msConfirms(queName, firstText) {
+  const m = pre(path.basename(queName)).match(/^(.*?)-que-(\d{8})/); if (!m) return true;
+  const s = queSeries(m[2]), y = Math.floor(s / 100), mo = s % 100, t = String(firstText || "").slice(0, 3000);
+  const words = mo === 1 ? "January" : mo === 6 ? "(?:June|Summer|May)" : "(?:October|November|Autumn)";
+  if (!new RegExp(words + "\\s*" + y, "i").test(t)) return false;
+  const code = m[1].split("-")[0].replace(/[^a-z0-9]/g, ""), flat = t.replace(/\s+/g, "").toLowerCase();
+  return flat.includes(code);
+}
+

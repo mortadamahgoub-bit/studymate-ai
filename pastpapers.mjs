@@ -4,7 +4,7 @@
 import path from "node:path";
 import { extractText } from "unpdf";
 import { CATALOG, cambridgeItems, pearsonItems } from "./downloader.mjs";
-import { describe } from "./library.mjs";
+import { describe, pearsonMs, msConfirms } from "./library.mjs";
 
 const UA = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) StudyMateAI/1.0" };
 const lists = new Map();            // subject code -> { t, items }
@@ -24,10 +24,7 @@ async function listFor(code) {
 function msFor(name, items) {
   const b = name.toLowerCase();
   if (b.includes("_qp_")) return items.find((x) => x.name.toLowerCase() === b.replace("_qp_", "_ms_")) || null;
-  const m = b.match(/^(.*?[-_])que[-_](\d{8})/); if (!m) return null;
-  let best = null, gap = Infinity;
-  for (const x of items) { const y = x.name.toLowerCase().match(/^(.*?[-_])(rms|msc|ms)[-_](\d{8})/); if (!y || y[1] !== m[1]) continue; const g = +y[3] - +m[2]; if (g >= 0 && g < 10000 && g < gap) { best = x; gap = g; } }
-  return best;
+  const n = pearsonMs(name, items.map((x) => x.name)); return n ? items.find((x) => x.name === n) : null;
 }
 async function readPdf(url, max) {
   const r = await fetch(url, { headers: UA, redirect: "manual", signal: AbortSignal.timeout(60000) });
@@ -52,6 +49,7 @@ export async function pickPapers(code, pattern, n = 3) {
       const id = "pp:" + q.name, mid = "pp:" + ms.name;
       if (!texts.has(id)) remember(id, await readPdf(q.url, 60000));
       if (!texts.has(mid)) remember(mid, await readPdf(ms.url, 40000));
+      if (!msConfirms(q.name, texts.get(mid))) continue;   // the mark scheme must name the same series and paper
       if (texts.get(id).length < 500) continue; // scanned paper with no text
       out.push({ id, name: q.name, ms: ms.name, url: q.url });
     } catch { /* locked or broken: try the next one */ }
@@ -320,7 +318,7 @@ export async function loadPair(library, code, name) {
   if (local) return { qp: local, ms: library.markSchemeFor(local) || "" };
   const items = await listFor(code), q = items.find((x) => x.name === name); if (!q) throw new Error("That paper isn't on the board's website.");
   const ms = msFor(q.name, items), [qp, msr] = await Promise.all([ensure(library, code, q), ms ? ensure(library, code, ms) : ""]);
-  return { qp, ms: msr };
+  return { qp, ms: msr && library.markSchemeFor(qp) === msr ? msr : "" };   // only if its front page confirms the series
 }
 // The official PDF itself (only files listed on the board's site), for viewing side by side.
 export async function officialUrl(code, name) { const items = await listFor(code); return items.find((x) => x.name === name)?.url || ""; }

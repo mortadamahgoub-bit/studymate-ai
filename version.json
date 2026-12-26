@@ -1,6 +1,6 @@
 {
-  "version": "3.11.1",
-  "notes": "Practice room fix: papers and mark schemes show again (the app's own frames were blocked). Locked papers now show a clear message.",
+  "version": "3.11.2",
+  "notes": "Fix: Edexcel question papers are now paired with the mark scheme from the same exam series (January papers were getting the October mark scheme). Each pair is also checked against the mark scheme's front page before it's used for marking.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -25,7 +25,7 @@
     },
     {
       "path": "library.mjs",
-      "sha256": "4187c3cd085553cd0050542c47a474fd0b248fe8800a2d80137f27af15dad0ce"
+      "sha256": "656a98483fa3effa1b1de23388cf3a83fb87dd90a3cafcc7e14a4c2897562b63"
     },
     {
       "path": "openrouter.mjs",
@@ -37,7 +37,7 @@
     },
     {
       "path": "pastpapers.mjs",
-      "sha256": "eb7e02fd48f8f0662cd276b8e2aec34add05622811db145586ac323b514dbe6f"
+      "sha256": "9c7877bfe726310eca11e1edc9afb38d0f9c836f2fcaa519aebed423968da4ba"
     },
     {
       "path": "public/app.js",
