@@ -1,6 +1,6 @@
 {
-  "version": "3.13.1",
-  "notes": "Papers the exam board keeps locked are hidden everywhere (Practice room, Practice, mixes, mocks, Script checker, Library). Checked in the background and rechecked daily, so papers come back by themselves once the board unlocks them.",
+  "version": "3.13.2",
+  "notes": "Practice room: readable paper names (series, unit name and code), a version filter (R papers, version A, Cambridge variants), and a note on what paper codes mean and which regions sit which version, from the boards' own documents.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -41,7 +41,7 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "011cd4bc61bb3065fbe52d4ce95ddaf54f14fe52f561d7e46a21a5a16d716b01"
+      "sha256": "c8b5b6bf669b28057ec1783796fad168397b1f977b62874fab847ad7f7a3282f"
     },
     {
       "path": "public/icons/apple-touch-icon.png",
@@ -61,7 +61,7 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "a9d8cb1c908d88ba8044af9bd255e1767c3e65bef5dffbc33efd400809ff5947"
+      "sha256": "7f9fabf5df1deb8b5de0e19d2725b96fe53ddc749835bf504d043e85f64f1690"
     },
     {
       "path": "public/manifest.webmanifest",

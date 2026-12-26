@@ -567,6 +567,8 @@ button.danger{color:var(--bad);border-color:rgba(229,72,77,.5)}
    <h2 class="serif">Practice room</h2>
    <p class="lead">A question paper and its mark scheme side by side. Works best on a laptop.</p>
    <div class="row"><label style="flex:2">Paper<select id="rmPaper"></select></label><div class="seg" id="rmLayout"><button type="button" data-v="side" class="on">Side by side</button><button type="button" data-v="stack">Top and bottom</button></div><button type="button" class="ghost small" id="rmMs">Hide mark scheme</button></div>
+   <div class="row" style="margin-top:6px"><label style="max-width:260px">Version<select id="rmVer"><option value="">All versions</option></select></label></div>
+   <details class="tile" id="rmNote" style="margin-top:8px"><summary><b>What do the paper codes and versions mean?</b></summary><div id="rmNoteBox"></div></details>
    <div class="err" id="rmErr"></div>
    <div class="room side" id="rmBox"></div>
   </div>

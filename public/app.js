@@ -2400,14 +2400,47 @@ function reportBox(box, info) {
 
 // ================= Script checker: mark a whole handwritten past paper =================
 const sc = { imgs: [], texts: [], papers: [] };
+// ---- Paper codes and versions (from the boards' own documents) ----
+function paperVersion(name) {
+  const n = String(name).toLowerCase().replace(/_/g, "-");
+  let m = n.match(/^\d{4}-[msw]\d\d-qp-\d(\d)/); if (m) return { v: "v" + m[1], label: "Variant " + m[1] };
+  m = n.match(/^[a-z0-9]+-([a-z0-9]+)-que-/);
+  if (m && /r$/.test(m[1])) return { v: "R", label: "R paper (regional)" };
+  if (m && /\da$/.test(m[1])) return { v: "A", label: "Version A" };
+  return { v: "std", label: /^\d{4}-/.test(n) ? "" : "Standard version" };
+}
+const unitOf = (name) => papers().find((p) => { try { return new RegExp(p.m, "i").test(name); } catch { return false; } })?.p || "";
+function paperOption(p) {
+  const v = paperVersion(p.name), cm = p.name.match(/^(\d{4})_[msw]\d\d_qp_(\d\d)/i), code = cm ? cm[1] + "/" + cm[2] : p.name.replace(/\.pdf$/i, "").replace(/[-_](que|qp)[-_].*$/i, "").replace(/[-_]/g, "/").toUpperCase(), u = unitOf(p.name);
+  return `<option value="${esc(p.name)}" data-v="${v.v}">${esc(p.label)}${u ? " · " + esc(u.replace(/\s*\([A-Z0-9]+\)$/, "")) : ""} · ${esc(code)}${v.label && v.v !== "std" ? " · " + esc(v.label) : ""}${p.ms ? "" : " (no mark scheme)"}</option>`;
+}
+function fillRoomPapers() {
+  const vs = [...new Set(sc.papers.map((p) => paperVersion(p.name).v))], f = vs.includes($("rmVer").value) ? $("rmVer").value : "", list = sc.papers.filter((p) => !f || paperVersion(p.name).v === f), name = { std: "Standard version", R: "R papers (regional)", A: "Version A", v1: "Variant 1", v2: "Variant 2", v3: "Variant 3" };
+  $("rmVer").innerHTML = '<option value="">All versions</option>' + vs.sort().map((v) => `<option value="${v}" ${v === f ? "selected" : ""}>${name[v] || v}</option>`).join("");
+  $("rmVer").parentElement.hidden = vs.length < 2;
+  const cur = $("rmPaper").value;
+  $("rmPaper").innerHTML = list.length ? list.map(paperOption).join("") : '<option value="">No papers found for this subject</option>';
+  if (list.some((p) => p.name === cur)) $("rmPaper").value = cur;
+}
+function drawRoomNote() {
+  const c = ctx(), ps = papers(), cam = /cambridge/i.test(c.board), igcse = /igcse/i.test(c.key);
+  const units = ps.length ? `<h4>The papers in ${esc(c.label || c.subject)}</h4><ul>${ps.map((p) => `<li>${esc(p.p)}${p.min ? ` <span class="muted">· ${p.min} min, ${p.marks} marks</span>` : ""}</li>`).join("")}</ul>` : "";
+  const ver = cam
+    ? `<h4>Variants (the last digit, e.g. 41, 42, 43)</h4><p>Cambridge writes up to three versions of each paper for the same series, called variants. They cover the same syllabus and have their own mark schemes. Which variant a school sits depends on its <b>administrative zone</b> (its time zone group) and that series' timetable. For example, the June 2027 timetable for zone 4 lists Physics (Extended) as 0625/42.</p><p>Cambridge doesn't publish a fixed country list for variants, so check your zone with <a href="https://www.cambridgeinternational.org/adminzone" target="_blank" rel="noopener">Cambridge's zone finder</a> and your zone's timetable, or ask your school. You can practise with any variant.</p>`
+    : igcse
+    ? `<h4>R papers (regional)</h4><p>Some International GCSE papers have an <b>R</b> version, e.g. 4PH1 1PR instead of 1P. Pearson's Information Manual says centres in these countries must use the R papers: Australia, Azerbaijan, Brunei, Cambodia, China, Hong Kong, India, Indonesia, Japan, Korea, Laos, Macau, Malaysia, Mongolia, Myanmar, New Zealand, <b>Oman</b>, Pakistan, Philippines, Singapore, Taiwan, Thailand, <b>United Arab Emirates</b> and Vietnam.</p><p><b>Middle East:</b> students in the UAE and Oman sit the R papers. Other Middle East countries (for example Saudi Arabia, Qatar, Kuwait, Bahrain, Egypt and Jordan) aren't on Pearson's list, so they sit the standard papers. R papers are offered in the June series only. Check with your school, because the list can change each year.</p><p class="muted small">Source: <a href="https://qualifications.pearson.com/content/dam/pdf/Support/Information-manual/6-international-gcse-2026-2027.pdf" target="_blank" rel="noopener">Pearson Information Manual 2026/27, International GCSE, section 2.6</a> (the 2025/26 manual has the same list).</p>`
+    : `<h4>Version A (e.g. WPH11/01A)</h4><p>For some units, Pearson has published two versions of the same exam: <b>01</b> and <b>01A</b>. This started with Maths in summer 2025 and the sciences in October 2025. They cover the same specification, and each has its own mark scheme. Pearson's public documents (the Information Manual and timetables) don't say which centres sit which version, so ask your school which one you're entered for. You can practise with both.</p><p class="muted small">Sources checked: <a href="https://qualifications.pearson.com/content/dam/pdf/Support/Information-manual/4-international-a-level-2026-2027.pdf" target="_blank" rel="noopener">Pearson Information Manual 2026/27, International A Level</a>, and Pearson's IAL timetables.</p>`;
+  $("rmNoteBox").innerHTML = units + `<h4>Reading a code</h4><p>${cam ? "<b>0625/42</b>: syllabus 0625, paper 4, variant 2. File names add the series: s = May/June, w = Oct/Nov, m = February/March." : igcse ? "<b>4PH1 1P</b>: specification 4PH1 (Physics), paper 1P. A paper ending in R, such as 1PR, is the regional version of the same paper." : "<b>WPH11/01</b>: unit WPH11 (W = International A Level, PH = Physics, the last digit = the unit number, so WPH11 is Unit 1), paper 01. <b>01A</b> is the second version of that paper."}</p>` + ver;
+}
+$("rmVer").addEventListener("change", () => { fillRoomPapers(); drawRoom(); });
 async function fillScript() {
   const sel = [$("scPaper"), $("rmPaper")];
   sel.forEach((s) => { if (!s.options.length || s.dataset.k !== ctx().key) s.innerHTML = '<option value="">Loading papers…</option>'; });
   try {
     if (sc.key !== ctx().key) { const r = await fetch(`/api/pp/papers?code=${encodeURIComponent(ctx().code || "")}&m=${encodeURIComponent(allPattern())}`); const j = await r.json(); if (!r.ok) throw new Error(j.error); sc.papers = j.papers; sc.key = ctx().key; }
-    const opts = sc.papers.map((p) => `<option value="${esc(p.name)}">${esc(p.label)} · ${esc(p.name.replace(/\.pdf$/i, ""))}${p.ms ? "" : " (no mark scheme)"}</option>`).join("");
+    const opts = sc.papers.map((p) => paperOption(p)).join("");
     $("scPaper").innerHTML = '<option value="">Find it from my answers</option>' + opts; $("scPaper").dataset.k = ctx().key;
-    $("rmPaper").innerHTML = sc.papers.length ? opts : '<option value="">No papers found for this subject</option>'; $("rmPaper").dataset.k = ctx().key;
+    $("rmPaper").dataset.k = ctx().key; fillRoomPapers(); drawRoomNote();
   } catch (e) { sel.forEach((s) => (s.innerHTML = '<option value="">Couldn\'t load the list of papers</option>')); }
 }
 function scDraw() { thumbs($("scThumbs"), sc.imgs); $("scFiles").textContent = sc.texts.length ? `${sc.texts.length} typed PDF${sc.texts.length > 1 ? "s" : ""} added.` : ""; $("scGo").disabled = !sc.imgs.length && !sc.texts.length; }
