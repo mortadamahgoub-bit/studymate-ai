@@ -10,7 +10,7 @@ import { Library, matches } from "./library.mjs";
 import * as X from "./extras.mjs";
 import { createAccounts } from "./accounts.mjs";
 import { openStore } from "./store.mjs";
-import { pickPapers, ppContext, listOfficial, loadOfficial, loadStatus, buildMix, marksReady, practice, officialAnswer, paperList, loadPair, officialUrl } from "./pastpapers.mjs";
+import { pickPapers, ppContext, listOfficial, loadOfficial, loadStatus, buildMix, marksReady, practice, officialAnswer, paperList, loadPair, officialUrl, initPaperChecks } from "./pastpapers.mjs";
 import { Downloader, CATALOG } from "./downloader.mjs";
 import * as OR from "./openrouter.mjs";
 
@@ -59,6 +59,7 @@ const store = await openStore(DATA_DIR);
 const ONLINE = store.online;   // running on an online host (Render + Neon) instead of the student's PC
 const getInviteCode = () => process.env.INVITE_CODE || store.get("settings.json")?.invite || "";
 const ACC = createAccounts(store, getInviteCode, ONLINE);
+initPaperChecks(store);   // hide papers the boards keep locked
 // The owner: whoever sits at the PC, or online the account named in ADMIN_USER. They can reset passwords and set the invite code.
 const isAdmin = (req, me) => X.isLocal(req) || (!!process.env.ADMIN_USER && me?.user === process.env.ADMIN_USER.trim().toLowerCase());   // the owner
 const isOwnerAcct = (p) => !!process.env.ADMIN_USER && p?.user === process.env.ADMIN_USER.trim().toLowerCase();

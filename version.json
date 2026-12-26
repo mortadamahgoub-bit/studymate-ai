@@ -1,6 +1,6 @@
 {
-  "version": "3.13.0",
-  "notes": "New Review page: a daily and weekly review of your studying (questions, accuracy, marks gained and lost, topics, mistakes, mocks, goals), with earlier days and weeks and print or save as PDF. No AI requests.",
+  "version": "3.13.1",
+  "notes": "Papers the exam board keeps locked are hidden everywhere (Practice room, Practice, mixes, mocks, Script checker, Library). Checked in the background and rechecked daily, so papers come back by themselves once the board unlocks them.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -37,7 +37,7 @@
     },
     {
       "path": "pastpapers.mjs",
-      "sha256": "9c7877bfe726310eca11e1edc9afb38d0f9c836f2fcaa519aebed423968da4ba"
+      "sha256": "c001da040c3a4eefac7759b9e2518e7e74cb4da81371230a086472275a6223ae"
     },
     {
       "path": "public/app.js",
@@ -237,7 +237,7 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "1febf1cd01082d3422e97e3c012a767a5ae0c90c6a7add9774b77111e22418c7"
+      "sha256": "7da4bea06d1941b69c1131973a200926d5d41545b70b663597769d4df232193b"
     },
     {
       "path": "store.mjs",

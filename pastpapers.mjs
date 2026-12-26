@@ -11,7 +11,28 @@ const lists = new Map();            // subject code -> { t, items }
 const texts = new Map();            // "pp:<name>" -> text (most recent 40 kept)
 const LIST_MS = 12 * 3600000;
 
-async function listFor(code) {
+// ---- Locked papers: the boards keep their newest papers behind a school login. Each paper and mark scheme is checked
+// in the background (a light HEAD request, a few at a time) and the result saved. Only files confirmed locked are hidden;
+// a network error changes nothing. Locked files are checked again daily and open ones weekly, so unlocked papers come back by themselves.
+let stStore = null, status = {}, running = false, saveT = null; const inflight = new Set();
+const isLocked = (url) => status[url]?.s === "locked";
+const saveStatus = () => { clearTimeout(saveT); saveT = setTimeout(() => stStore?.set("ppstatus.json", status), 5000); };
+async function probe(url) {
+  try { const r = await fetch(url, { method: "HEAD", headers: UA, redirect: "manual", signal: AbortSignal.timeout(20000) });
+    return r.status === 200 ? "open" : [301, 302, 303, 307, 308, 401, 403, 404, 410].includes(r.status) ? "locked" : null; } catch { return null; }
+}
+const due = (x) => { const e = status[x.url]; return !e || Date.now() - e.t > (e.s === "locked" ? 24 : 7 * 24) * 3600000; };
+const checkable = (x) => /^(Question paper|Mark scheme)$/.test(describe(x.name).type || "");
+async function checkItems(items) {
+  const todo = items.filter((x) => checkable(x) && due(x)); let i = 0;
+  await Promise.all(Array.from({ length: 3 }, async () => { while (i < todo.length) { const x = todo[i++]; if (inflight.has(x.url)) continue; inflight.add(x.url); const s = await probe(x.url); inflight.delete(x.url); if (s) { status[x.url] = { s, t: Date.now() }; saveStatus(); } await new Promise((r) => setTimeout(r, 150)); } }));
+}
+export async function checkAllPapers() { if (running) return; running = true; try { for (const s of CATALOG) { try { await checkItems(await rawList(s.code)); } catch {} } } finally { running = false; } }
+export function initPaperChecks(store) { stStore = store; status = store.get("ppstatus.json") || {}; setTimeout(checkAllPapers, 30000); setInterval(checkAllPapers, 6 * 3600000).unref?.(); }
+export async function lockStats(code) { const raw = await rawList(code), c = raw.filter(checkable), q = c.filter((x) => describe(x.name).type === "Question paper");
+  return { papers: q.length, lockedPapers: q.filter((x) => isLocked(x.url)).length, unchecked: c.filter((x) => !status[x.url]).length, markSchemes: c.length - q.length, lockedMs: c.filter((x) => describe(x.name).type === "Mark scheme" && isLocked(x.url)).length }; }
+async function listFor(code) { const raw = await rawList(code); checkItems(raw).catch(() => {}); return raw.filter((x) => !isLocked(x.url)); }
+async function rawList(code) {
   const s = CATALOG.find((x) => x.code.toLowerCase() === String(code).toLowerCase());
   if (!s) throw new Error("Past papers for this subject aren't available yet.");
   const hit = lists.get(s.code);
