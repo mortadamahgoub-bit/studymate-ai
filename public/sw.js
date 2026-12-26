@@ -1,6 +1,6 @@
 // Study mate AI service worker: lets phones install the app and shows a friendly page when offline.
 // Pages and scripts always come from the network first (so updates show at once); nothing from /api/ is ever stored.
-const CACHE = "sm-shell-v1", SHELL = ["/", "/app.js", "/papers.js", "/manifest.webmanifest", "/icons/icon-192.png"];
+const CACHE = "sm-shell-v2", SHELL = ["/", "/app.js", "/papers.js", "/topics.js", "/manifest.webmanifest", "/icons/icon-192.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", (e) => {

@@ -58,6 +58,14 @@ async function readPdf(url, max) {
 function remember(id, text) { texts.delete(id); texts.set(id, text); while (texts.size > 40) texts.delete(texts.keys().next().value); }
 
 // Pick up to n random question papers matching the paper's file-name pattern, with their mark schemes.
+// A student's preferred paper version (Pearson International GCSE R papers, offered in some countries, or the standard
+// papers) comes first; the other versions are still used after it, never hidden.
+const isRPaper = (n) => { const m = String(n).toLowerCase().replace(/_/g, "-").match(/^[a-z0-9]+-([a-z0-9]+)-que-/); return !!(m && /r$/.test(m[1])); };
+export function preferFirst(list, prefer, nameOf = (x) => x.name) {
+  if (prefer !== "R" && prefer !== "std") return list;
+  const want = (x) => isRPaper(nameOf(x)) === (prefer === "R");
+  return [...list.filter(want), ...list.filter((x) => !want(x))];
+}
 export async function pickPapers(code, pattern, n = 3) {
   const items = await listFor(code), re = new RegExp(pattern, "i");
   const qps = items.filter((x) => re.test(x.name)).sort(() => Math.random() - 0.5);
@@ -196,15 +204,15 @@ export function splitQuestions(pages) {
 // Only the question papers are needed to start; their mark schemes load in the background while the student works.
 const msPending = new Map();                             // question paper rel -> promise of its mark scheme
 async function pool(list, n, fn) { const out = []; let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < list.length) { const k = i++; out[k] = await fn(list[k]); } })); return out; }
-export async function buildMix(library, code, pattern, target, nPapers = 8, mcq = 0, seen = []) {
+export async function buildMix(library, code, pattern, target, nPapers = 8, mcq = 0, seen = [], prefer = "") {
   const skip = new Set(seen);
   const re = new RegExp(pattern, "i");
-  let rels = Object.keys(library.files).filter((r) => re.test(path.basename(r)) && (library.files[r].url ? true : library.markSchemeFor(r))).sort(() => Math.random() - 0.5).slice(0, nPapers);
+  let rels = preferFirst(Object.keys(library.files).filter((r) => re.test(path.basename(r)) && (library.files[r].url ? true : library.markSchemeFor(r))).sort(() => Math.random() - 0.5), prefer, (r) => path.basename(r)).slice(0, nPapers);
   const local = rels.filter((r) => !library.files[r].url).length;
   rels = rels.filter((r) => !library.files[r].url);       // fresh online picks every time, so repeat mocks differ
   if (rels.length < nPapers) {
     const items = await listFor(code).catch(() => []);
-    const qps = items.filter((x) => re.test(x.name) && msFor(x.name, items)).sort(() => Math.random() - 0.5).slice(0, nPapers - rels.length);
+    const qps = preferFirst(items.filter((x) => re.test(x.name) && msFor(x.name, items)).sort(() => Math.random() - 0.5), prefer).slice(0, nPapers - rels.length);
     const got = await pool(qps, 4, async (q) => {
       const rel = `Online/${code}/${q.name}`, ms = msFor(q.name, items), mrel = `Online/${code}/${ms.name}`;
       try {
@@ -271,7 +279,7 @@ async function ensure(library, code, item) {
 }
 const isMcq = (q) => q.marks === 1 && /(^|\n)\s*A\s+\S[\s\S]*\n\s*B\s+\S[\s\S]*\n\s*C\s+\S/.test(q.text);
 // A few random question papers (with mark schemes) for this paper, split into questions; seen ones are skipped.
-export async function practice(library, code, pattern, { kind = "any", n = 5, seen = [], ids = [] } = {}) {
+export async function practice(library, code, pattern, { kind = "any", n = 5, seen = [], ids = [], prefer = "" } = {}) {
   const re = new RegExp(pattern, "i"), skip = new Set(seen);
   if (ids.length) {   // specific questions again (the student's past mistakes)
     const items = await listFor(code).catch(() => []), want = new Map();
@@ -284,16 +292,16 @@ export async function practice(library, code, pattern, { kind = "any", n = 5, se
     }
     return { questions: finishQs(out), exhausted: false };
   }
-  const local = Object.keys(library.files).filter((r) => !library.files[r].url && re.test(path.basename(r)) && library.markSchemeFor(r));
+  const local = preferFirst(Object.keys(library.files).filter((r) => !library.files[r].url && re.test(path.basename(r)) && library.markSchemeFor(r)), prefer, (r) => path.basename(r));
   const items = await listFor(code).catch(() => []);
-  const online = items.filter((x) => re.test(x.name) && msFor(x.name, items)).sort(() => Math.random() - 0.5);
+  const online = preferFirst(items.filter((x) => re.test(x.name) && msFor(x.name, items)).sort(() => Math.random() - 0.5), prefer);
   const out = [], tried = new Set();
   const take = (rel) => {
     const qs = splitQuestions(library.files[rel]?.pages || []).map((q) => ({ ...q, rel, name: path.basename(rel), id: path.basename(rel) + "#" + q.num }))
       .filter((q) => !skip.has(q.id) && (kind === "any" || (kind === "mcq") === isMcq(q)));
     for (const q of qs.sort(() => Math.random() - 0.5).slice(0, Math.max(2, Math.ceil(n / 3)))) if (out.length < n) out.push(q);
   };
-  for (const rel of local.sort(() => Math.random() - 0.5)) { if (out.length >= n) break; take(rel); }
+  for (const rel of preferFirst([...local].sort(() => Math.random() - 0.5), prefer, (r) => path.basename(r))) { if (out.length >= n) break; take(rel); }
   for (let i = 0; i < online.length && out.length < n && tried.size < 8; i += 4) {
     const batch = online.slice(i, i + 4); batch.forEach((b) => tried.add(b.name));
     const rels = await pool(batch, 4, async (q) => { try { const rel = await ensure(library, code, q); const ms = msFor(q.name, items);

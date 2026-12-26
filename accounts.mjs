@@ -35,7 +35,9 @@ export function createAccounts(store, getInvite, secure) {
     // Optional per-subject settings: which units/papers (by their short name, e.g. "Unit 1" or "Paper 4"), a target grade, and the exam series.
     const units = {}; for (const [c, l] of Object.entries(v.units && typeof v.units === "object" ? v.units : {}).slice(0, 60)) if (codes.includes(c) && Array.isArray(l)) { const u = l.map(String).filter((x) => /^[A-Za-z0-9 ]{1,20}$/.test(x)).slice(0, 20); if (u.length) units[c] = u; }
     const targets = {}; for (const [c, g] of Object.entries(v.targets && typeof v.targets === "object" ? v.targets : {}).slice(0, 60)) if (codes.includes(c) && /^(A\*|A|B|C|D|E|[1-9])$/.test(String(g))) targets[c] = String(g);
-    if (Object.keys(units).length) out.units = units; if (Object.keys(targets).length) out.targets = targets;
+    // Optional paper version per Pearson International GCSE subject: "R" (regional papers, offered in some countries) or "std". Shown first, never hiding the others.
+    const versions = {}; for (const [c, x] of Object.entries(v.versions && typeof v.versions === "object" ? v.versions : {}).slice(0, 60)) if (codes.includes(c) && (x === "R" || x === "std")) versions[c] = x;
+    if (Object.keys(units).length) out.units = units; if (Object.keys(targets).length) out.targets = targets; if (Object.keys(versions).length) out.versions = versions;
     if (/^20\d\d-(01|03|05|06|10|11)$/.test(String(v.series || ""))) out.series = String(v.series);
     return out;
   }

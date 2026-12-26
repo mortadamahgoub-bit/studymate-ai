@@ -95,6 +95,14 @@ function overLimit(me) {
   for (const d of Object.keys(mine)) if (d < new Date(Date.now() - 31 * 86400000).toISOString().slice(0, 10)) delete mine[d];
   store.set("usagehist.json", h); return false;
 }
+// The student's exam session plan, as numbers only: how many tasks, how many done, what's due.
+function planSummary(v) {
+  const sp = Array.isArray(v) ? v[0] : null; if (!sp || !Array.isArray(sp.tasks)) return null;
+  const today = new Date().toISOString().slice(0, 10), t = sp.tasks;
+  return { series: String(sp.cfg?.series || ""), made: +sp.made || 0, total: t.length, done: t.filter((x) => x.done).length, due: t.filter((x) => String(x.d) <= today).length,
+    dueDone: t.filter((x) => String(x.d) <= today && x.done).length, mocks: t.filter((x) => x.type === "mock").length, mocksDone: t.filter((x) => x.type === "mock" && x.done).length,
+    exams: (Array.isArray(sp.exams) ? sp.exams : []).slice(0, 30).map((x) => ({ k: String(x.k), paper: String(x.paper).slice(0, 80), date: String(x.date).slice(0, 10) })) };
+}
 // What the owner sees about one student: account facts and study numbers, never chats, answers or photos.
 function studentSummary(id) {
   const prog = store.get(dataKey("progress", id)) || [], mis = store.get(dataKey("mistakes", id)) || [], DAYMS = 86400000;
@@ -109,7 +117,7 @@ function studentSummary(id) {
     weak: Object.values(topics).filter((t) => t.m && t.n >= 2).map((t) => ({ k: t.k, t: t.t, n: t.n, pct: Math.round((t.s / t.m) * 100) })).sort((a, b) => a.pct - b.pct).slice(0, 8),
     mocks: mocks.slice(0, 10).map((m) => ({ k: m.k, t: m.t.replace(/^MOCK:\s*/, ""), s: m.s, m: m.m, g: m.g || "", d: m.d })),
     mistakesOpen: mis.filter((m) => !m.fixed).length, mistakesFixed: mis.filter((m) => m.fixed).length,
-    activity: days, usage: (store.get("usagehist.json") || {})[id] || {},
+    activity: days, usage: (store.get("usagehist.json") || {})[id] || {}, examPlan: planSummary(store.get(dataKey("splan", id))),
   };
 }
 const dataKey = (k, p) => (p === "main" ? "" : `profiles/${String(p).replace(/[^a-z0-9_-]/gi, "")}/`) + String(k).replace(/[^a-z0-9_-]/gi, "_") + ".json";
@@ -385,7 +393,7 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === "/api/pp/status" && req.method === "GET") return send(res, 200, loadStatus(String(url.searchParams.get("code") || "")));
     if (url.pathname === "/api/mix" && req.method === "POST") {
       const b = await readBody(req);
-      try { return send(res, 200, await buildMix(library, String(b.code || ""), String(b.m || "^$"), Math.max(1, Math.min(200, +b.target || 60)), Math.max(1, Math.min(10, +b.papers || 8)), Math.max(0, Math.min(40, +b.mcq || 0)), Array.isArray(b.seen) ? b.seen.slice(-3000).map(String) : [])); }
+      try { return send(res, 200, await buildMix(library, String(b.code || ""), String(b.m || "^$"), Math.max(1, Math.min(200, +b.target || 60)), Math.max(1, Math.min(10, +b.papers || 8)), Math.max(0, Math.min(40, +b.mcq || 0)), Array.isArray(b.seen) ? b.seen.slice(-3000).map(String) : [], b.prefer === "R" || b.prefer === "std" ? b.prefer : "")); }
       catch (e) { return send(res, 502, { error: "Couldn't get past papers: " + e.message }); }
     }
     if (url.pathname === "/api/pp/pdf" && req.method === "GET") {   // the original paper, so the browser can show questions exactly as printed
@@ -401,7 +409,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname === "/api/pp/practice" && req.method === "POST") {   // real past-paper questions, ones the student hasn't seen first
       const b = await readBody(req);
-      try { return send(res, 200, await practice(library, String(b.code || ""), safePattern(b.m), { kind: ["mcq", "written"].includes(b.kind) ? b.kind : "any", n: Math.max(1, Math.min(20, +b.n || 5)), seen: (Array.isArray(b.seen) ? b.seen : []).slice(-3000).map(String), ids: (Array.isArray(b.ids) ? b.ids : []).slice(0, 20).map(String) })); }
+      try { return send(res, 200, await practice(library, String(b.code || ""), safePattern(b.m), { kind: ["mcq", "written"].includes(b.kind) ? b.kind : "any", n: Math.max(1, Math.min(20, +b.n || 5)), seen: (Array.isArray(b.seen) ? b.seen : []).slice(-3000).map(String), ids: (Array.isArray(b.ids) ? b.ids : []).slice(0, 20).map(String), prefer: b.prefer === "R" || b.prefer === "std" ? b.prefer : "" })); }
       catch (e) { return send(res, 502, { error: "Couldn't get past papers: " + e.message }); }
     }
     if (url.pathname === "/api/pp/question" && req.method === "POST") {   // one question of a paper, for the Practice room walk-through

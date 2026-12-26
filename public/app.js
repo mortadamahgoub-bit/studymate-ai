@@ -40,7 +40,7 @@ const DAY = 864e5;
 const fmtMin = (m) => (m >= 60 ? `${Math.floor(m / 60)} h ${m % 60 ? (m % 60) + " min" : ""}` : `${m} min`).trim();
 
 // ================= Saved data (kept in the app folder by the server) =================
-const saved = { progress: [], deck: [], exams: [], mistakes: [], study: [], badges: [], seen: [], asked: [] };   // seen: past-paper questions given ("key|paper#num"); asked: AI-written ones
+const saved = { progress: [], deck: [], exams: [], mistakes: [], study: [], badges: [], seen: [], asked: [], splan: [] };   // seen: past-paper questions given ("key|paper#num"); asked: AI-written ones
 async function loadSaved() {
   for (const k of Object.keys(saved)) {
     try { const v = await (await fetch("/api/data/" + k + "?p=" + PROFILE)).json(); if (Array.isArray(v)) saved[k] = v; } catch {}
@@ -49,6 +49,7 @@ async function loadSaved() {
 const saveTimers = {};
 function persist(k) { if (k !== "badges" && typeof updatePoints === "function" && booted) setTimeout(updatePoints, 0); clearTimeout(saveTimers[k]); saveTimers[k] = setTimeout(() => fetch("/api/data/" + k + "?p=" + PROFILE, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(saved[k]) }).catch(() => {}), 400); }
 function record(topic, score, max, src) {
+  topic = canonTopic(ctx().key, topic);
   if (!(max > 0)) return;
   saved.progress.push({ k: ctx().key, t: String(topic || "General").slice(0, 80), s: Math.max(0, Math.min(score, max)), m: max, src, d: Date.now() });
   persist("progress");
@@ -112,6 +113,7 @@ function ctx() {
   return { board: b.name, level: l.name, subject: subj, code, topic: $("topic").value.trim(), key: `${bk}-${lk}-${code || subj}`, label: `${b.name.split(" ")[0]} ${l.name.replace(/ \(.*\)/, "")} ${subj}` };
 }
 const papers = () => (window.PAPERS || {})[ctx().key] || [];
+const unitId = (p) => (String(p.p).match(/\(([A-Z]{2,4}\d{2})\)/) || [])[1] || String(p.p).split(":")[0].replace(/\s*\(.*\)/, "").trim();   // e.g. WPH11, Paper 1F, Paper 4
 const isEnglish = () => /english|literature|language a|language b/i.test(ctx().subject);
 const isCode = () => /computer|ict|information tech/i.test(ctx().subject);
 function saveSel() { local.set("sel", { board: $("board").value, level: $("level").value, subject: +$("subject").value, topic: $("topic").value }); }
@@ -121,7 +123,7 @@ function system(extra = "") {
   const c = ctx(), ps = papers();
   return `You are Study mate, a patient, encouraging expert tutor for ${c.board} ${c.level} ${c.subject}${c.code ? ` (syllabus ${c.code})` : ""}.
 Teach to this exact, current specification: use its terminology, its command words (state, describe, explain, calculate, evaluate, etc.) and the style of its mark schemes. If something is outside this syllabus, say so briefly and still help.
-${ps.length ? `The exam papers are: ${ps.map((p) => `${p.p} (${fmtMin(p.min)}, ${p.marks} marks)`).join("; ")}.\n` : ""}${c.topic ? `The student is currently studying: ${c.topic}.\n` : ""}Explain things in a way that is ${settings.style}.
+${ps.length ? `The exam papers are: ${ps.map((p) => `${p.p} (${fmtMin(p.min)}, ${p.marks} marks)`).join("; ")}.\n` : ""}${topicsPrompt()}${c.topic ? `The student is currently studying: ${c.topic}.\n` : ""}Explain things in a way that is ${settings.style}.
 Format: short paragraphs, numbered steps for working, bold for key terms. Use Markdown tables only when comparing things. When useful, end with one line starting "Exam tip:".
 Write all maths, chemical equations and units in LaTeX between \\( and \\) inline, or \\[ and \\] for display. Never use $ signs for maths (they mean money).
 If you are not sure about a syllabus detail, such as whether a topic is on the current specification, say so instead of guessing.
@@ -131,7 +133,7 @@ ${FIGURES}${extra ? "\n" + extra : ""}${extra.includes("strict senior examiner")
 function studentMemory() {
   try {
     const k = ctx().key, rs = (saved.progress || []).filter((r) => r.k === k && r.src !== "cards" && !/^MOCK:/.test(r.t)), by = {};
-    for (const r of rs.slice(-400)) { const t = (by[r.t] ||= { s: 0, m: 0, n: 0 }); t.s += r.s; t.m += r.m; t.n++; }
+    for (const r of rs.slice(-400)) { const t = (by[canonTopic(k, r.t)] ||= { s: 0, m: 0, n: 0 }); t.s += r.s; t.m += r.m; t.n++; }
     const tops = Object.entries(by).filter(([, v]) => v.m && v.n >= 2).map(([t, v]) => [t, Math.round((v.s / v.m) * 100), v.n]);
     const weak = tops.filter((t) => t[1] < 70).sort((a, b) => a[1] - b[1]).slice(0, 5), strong = tops.filter((t) => t[1] >= 85).sort((a, b) => b[2] - a[2]).slice(0, 3);
     const mis = (saved.mistakes || []).filter((m) => m.k === k && !m.fixed).slice(-5);
@@ -627,7 +629,7 @@ async function buildMixedExam(p, progress) {
   progress("Getting past papers (about 10 to 30 seconds the first time)…");
   const tick = setInterval(() => progress(`Getting past papers… ${Math.round((Date.now() - t0) / 1000)} s`), 1000);
   let r, j;
-  try { r = await fetch("/api/mix", { method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(150000), body: JSON.stringify({ code: c.code, m: p.m, target: p.marks, papers: 8, mcq: fmtOf(p).mcq, seen: seenList() }) }); j = await r.json().catch(() => ({})); }
+  try { r = await fetch("/api/mix", { method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(150000), body: JSON.stringify({ code: c.code, m: p.m, target: p.marks, papers: 8, mcq: fmtOf(p).mcq, seen: seenList(), prefer: prefVersion() }) }); j = await r.json().catch(() => ({})); }
   catch { throw new Error("Getting the past papers took too long. Press Start again to retry."); }
   finally { clearInterval(tick); }
   if (!r.ok) throw new Error((j.error || "Couldn't get past papers.") + " Press Start again to retry.");
@@ -1140,13 +1142,13 @@ function renderCountdown() {
 $("exAdd").addEventListener("click", () => {
   const date = $("exDate").value; if (!date) { $("exDate").focus(); return; }
   const p = papers()[+$("exPaper").value];
-  saved.exams.push({ id: Math.random().toString(36).slice(2), k: ctx().key, label: ctx().label, paper: p ? p.p : "Exam", date, sess: $("exSess").value }); persist("exams"); renderExams();
+  saved.exams.push({ id: Math.random().toString(36).slice(2), k: ctx().key, label: ctx().label, paper: p ? p.p : "Exam", date, sess: $("exSess").value }); persist("exams"); renderExams(); renderSPlan();
 });
-$("exList").addEventListener("click", (e) => { const b = e.target.closest("[data-ex]"); if (!b) return; saved.exams = saved.exams.filter((x) => x.id !== b.dataset.ex); persist("exams"); renderExams(); });
+$("exList").addEventListener("click", (e) => { const b = e.target.closest("[data-ex]"); if (!b) return; saved.exams = saved.exams.filter((x) => x.id !== b.dataset.ex); persist("exams"); renderExams(); renderSPlan(); });
 $("countdown").addEventListener("click", () => show("plan"));
 function weakTopics(k, n = 8) {
   const by = {};
-  for (const r of saved.progress.filter((r) => r.k === k && !/^MOCK:|Flashcards/.test(r.t))) { const t = (by[r.t] ||= { s: 0, m: 0, n: 0 }); t.s += r.s; t.m += r.m; t.n++; }
+  for (const r of saved.progress.filter((r) => r.k === k && !/^MOCK:|Flashcards/.test(r.t))) { const t = (by[canonTopic(k, r.t)] ||= { s: 0, m: 0, n: 0 }); t.s += r.s; t.m += r.m; t.n++; }
   return Object.entries(by).map(([t, v]) => ({ t, pct: Math.round((v.s / v.m) * 100), n: v.n })).sort((a, b) => a.pct - b.pct).slice(0, n);
 }
 $("pGo").addEventListener("click", async () => {
@@ -1162,7 +1164,178 @@ Make a week-by-week revision plan up to my exams that covers the whole current s
   catch (e) { out.style.display = "none"; $("pErr").textContent = e.message; }
   busy($("pGo"), false);
 });
-onShow.plan = () => { renderExams(); const p = local.get("plan:" + ctx().key, ""); if (p) { $("pOut").style.display = "block"; $("pOut").innerHTML = md(p); } else $("pOut").style.display = "none"; };
+onShow.plan = () => { renderExams(); renderSPlan(); const p = local.get("plan:" + ctx().key, ""); if (p) { $("pOut").style.display = "block"; $("pOut").innerHTML = md(p); } else $("pOut").style.display = "none"; };
+// ================= Exam session planner =================
+// A week-by-week plan built in code (no AI) from the student's own saved data: weak topics, open mistakes, topics not
+// started, mocks and the target grade. Weakest topics and nearest exams come first, weak topics come back spaced out,
+// mocks are regular, and the last days before each exam are lighter. Tasks are ticked off from real activity.
+const SP_WD = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const spDate = (s) => new Date(s + "T12:00");
+const spAdd = (s, n) => { const d = spDate(s); d.setDate(d.getDate() + n); return todayStr(d); };
+const spWeekday = (s) => (spDate(s).getDay() + 6) % 7;   // 0 = Monday
+const spDays = (a, b) => Math.round((spDate(b) - spDate(a)) / DAY);
+function keyInfo(k) {
+  for (const [b, B] of Object.entries(DATA)) for (const [l, L] of Object.entries(B.levels)) { const i = L.subjects.findIndex(([n, c]) => `${b}-${l}-${c || n}` === k); if (i >= 0) return { b, l, i, name: L.subjects[i][0], label: `${B.name.split(" ")[0]} ${L.name.replace(/ \(.*\)/, "")} ${L.subjects[i][0]}` }; }
+  return null;
+}
+function goKey(k) { const x = keyInfo(k); if (x && k !== ctx().key) chooseSubject(x.b, x.l, x.i); return !!x; }
+function seriesOf(dateStr) { const [y, m] = dateStr.split("-").map(Number); return `${y}-${m <= 2 ? "01" : m <= 3 ? "03" : m <= 6 ? "06" : m <= 10 ? "10" : "11"}`; }
+function spTopicsFor(k, paperName) {
+  const S = (window.SYLLABUS || {})[k], p = ((window.PAPERS || {})[k] || []).find((q) => q.p === paperName), uid = p ? unitId(p) : null;
+  if (S) return S.topics.filter((t) => !uid || !t.u || t.u.includes(uid) || (t.a || []).includes(uid)).map((t) => t.n);
+  return (local.get("topics:" + k, null) || []).map((t) => t.name);
+}
+function spStats(k) {
+  const by = {};
+  for (const r of saved.progress.filter((r) => r.k === k && !/^MOCK:/.test(r.t) && r.src !== "cards")) { const t = (by[canonTopic(k, r.t)] ||= { s: 0, m: 0, n: 0 }); t.s += r.s; t.m += r.m; t.n++; }
+  return by;
+}
+function buildSPlan(cfg, today = todayStr()) {
+  const exams = saved.exams.filter((x) => x.date > today && seriesOf(x.date) === cfg.series && keyInfo(x.k)).sort((a, b) => a.date.localeCompare(b.date));
+  if (!exams.length) return { cfg, made: Date.now(), from: today, exams: [], tasks: [] };
+  const slots = Math.max(1, Math.round(cfg.min / 30)), last = exams.at(-1).date, end = spAdd(today, Math.min(spDays(today, last), 200));
+  const targets = (window.MYPLAN || {}).targets || {};
+  // Every (subject, topic) the exams cover, with how much it needs work.
+  const items = [], mocks = [], fixes = {};
+  for (const x of exams) {
+    const st = spStats(x.k), code = x.k.split("-").pop(), high = /^(A\*|9|8)$/.test(targets[code] || "");
+    for (const t of spTopicsFor(x.k, x.paper).length ? spTopicsFor(x.k, x.paper) : ["Whole syllabus"]) {
+      let it = items.find((i) => i.k === x.k && i.topic === t);
+      if (!it) { const s = st[t], pct = s && s.m ? Math.round((s.s / s.m) * 100) : null; it = { k: x.k, topic: t, pct, need: pct == null ? 0.7 : Math.max(0.15, (100 - pct) / 100) + (pct < 50 ? 0.2 : 0) + (high && pct < 85 ? 0.15 : 0), exam: x.date, last: null, n: 0 }; items.push(it); }
+      if (x.date < it.exam) it.exam = x.date;
+    }
+    mocks.push({ k: x.k, paper: x.paper, exam: x.date, min: (((window.PAPERS || {})[x.k] || []).find((p) => p.p === x.paper) || {}).min || 60 });
+    fixes[x.k] = saved.mistakes.filter((m) => m.k === x.k && !m.fixed).length;
+  }
+  const tasks = [], fixLast = {}, mockLast = {};
+  for (let d = today; d < end; d = spAdd(d, 1)) {
+    if (!cfg.days[spWeekday(d)]) continue;
+    const soon = exams.filter((x) => x.date > d), near = soon.filter((x) => spDays(d, x.date) <= 2);
+    if (!soon.length) break;
+    if (exams.some((x) => x.date === d)) continue;   // exam days are for the exam
+    let cap = near.length ? Math.max(1, Math.ceil(slots / 2)) : slots; const day = [];
+    // Lighter final days: a calm review of each paper that is one or two days away.
+    for (const x of near) if (cap > 0 && !day.some((t) => t.type === "review" && t.k === x.k)) { day.push({ type: "review", k: x.k, paper: x.paper }); cap--; }
+    // A timed mock of the nearest paper, per subject: every 14 days, every 7 in the last 4 weeks, none in the final 2 days.
+    for (const k of [...new Set(mocks.map((m) => m.k))]) {
+      const m = mocks.filter((m) => m.k === k && spDays(d, m.exam) > 2).sort((a, b) => a.exam.localeCompare(b.exam))[0]; if (!m) continue;
+      const left = spDays(d, m.exam), gap = left <= 28 ? 7 : 14, need = Math.ceil(m.min / 30);
+      if (!near.length && cap >= Math.min(need, slots) && left <= 70 && (!mockLast[k] || spDays(mockLast[k], d) >= gap) && !day.some((t) => t.type === "mock")) { day.push({ type: "mock", k, paper: m.paper, min: m.min }); mockLast[k] = d; cap -= Math.min(cap, need); }
+    }
+    // Fix saved mistakes every 3 days while some are open.
+    for (const k of Object.keys(fixes)) if (cap > 0 && fixes[k] > 0 && (!fixLast[k] || spDays(fixLast[k], d) >= 3) && !near.length) { day.push({ type: "fix", k }); fixLast[k] = d; fixes[k] = Math.max(0, fixes[k] - 4); cap--; }
+    // Topic practice: weakest and nearest first, a weak topic comes back after 2, 4 or 7 days.
+    while (cap > 0) {
+      const open = items.filter((i) => i.exam > d && !near.some((x) => x.k === i.k) && !day.some((t) => t.k === i.k && t.topic === i.topic)
+        && (!i.last || spDays(i.last, d) >= (i.pct != null && i.pct < 50 ? 2 : i.pct != null && i.pct < 70 ? 4 : 7)));
+      if (!open.length) {   // every topic was practised recently: mixed questions from the nearest exam instead
+        const x = soon.find((x) => !near.some((n) => n.k === x.k)); if (x && !day.some((t) => t.topic === "Whole syllabus")) { day.push({ type: "practise", k: x.k, topic: "Whole syllabus" }); cap--; continue; }
+        const any = items.filter((i) => i.exam > d && !near.some((x) => x.k === i.k) && !day.some((t) => t.k === i.k && t.topic === i.topic)).sort((a, b) => b.need - a.need)[0];
+        if (!any) break; day.push({ type: "practise", k: any.k, topic: any.topic }); any.last = d; any.n++; any.need *= 0.8; cap--; continue;
+      }
+      const score = (i) => i.need * (1 + 2 / (1 + spDays(d, i.exam) / 10)) - i.n * 0.02;
+      const best = open.sort((a, b) => score(b) - score(a))[0];
+      day.push({ type: "practise", k: best.k, topic: best.topic }); best.last = d; best.n++; best.need *= 0.8; cap--;
+    }
+    day.forEach((t, j) => tasks.push({ id: d + "-" + j + "-" + Math.random().toString(36).slice(2, 6), d, min: t.min || 30, ...t }));
+  }
+  return { cfg, made: Date.now(), from: today, exams: exams.map((x) => ({ k: x.k, paper: x.paper, date: x.date, sess: x.sess })), tasks };
+}
+// Tick tasks off from real activity: practice on the task's topic, a mock, fixed mistakes, any study in that subject.
+// Work done on the day counts, and so does catching up on an earlier day's task later.
+function spCheck(sp) {
+  if (!sp) return sp;
+  const day = (t) => todayStr(new Date(t)), used = new Set(), acts = [];
+  saved.progress.forEach((r, i) => acts.push({ i: "p" + i, d: day(r.d), k: r.k, kind: /^MOCK:/.test(r.t) ? "mock" : r.src === "cards" ? "cards" : "q", topic: canonTopic(r.k, r.t), m: r.m || 1 }));
+  saved.mistakes.forEach((m) => { if (m.fixedAt) acts.push({ i: "f" + m.id, d: day(m.fixedAt), k: m.k, kind: "fix", m: 1 }); });
+  acts.sort((a, b) => a.d.localeCompare(b.d));
+  const fresh = acts.filter((a) => a.d >= sp.from);
+  const pending = sp.tasks.filter((t) => !t.done).sort((a, b) => a.d.localeCompare(b.d));
+  const fits = (t, a) => a.k === t.k && (t.type === "practise" ? a.kind === "q" && (t.topic === "Whole syllabus" || a.topic === t.topic) : t.type === "mock" ? a.kind === "mock" : t.type === "fix" ? a.kind === "fix" : a.kind !== "fix");
+  const need = (t) => (t.type === "practise" ? 5 : 1);   // about five marks of practice fills a 30-minute topic slot
+  const got = {};
+  for (const a of fresh) {
+    if (used.has(a.i)) continue;
+    const t = pending.find((t) => !t.done && t.d <= a.d && fits(t, a)); if (!t) continue;
+    used.add(a.i); got[t.id] = (got[t.id] || 0) + a.m; if (got[t.id] >= need(t)) t.done = Date.parse(a.d + "T12:00");
+  }
+  sp.progress = got; return sp;
+}
+// Missed work is spread over the days that are left, before the exam it is for, where there is room.
+function spReflow(sp, today = todayStr()) {
+  if (!sp?.tasks?.length) return 0;
+  const slots = Math.max(1, Math.round(sp.cfg.min / 30)), load = {}; let moved = 0;
+  for (const t of sp.tasks) if (t.d >= today) load[t.d] = (load[t.d] || 0) + 1;
+  const examFor = (k) => sp.exams.filter((x) => x.k === k && x.date > today).map((x) => x.date).sort()[0];
+  for (const t of sp.tasks.filter((t) => !t.done && t.d < today)) {
+    const ex = examFor(t.k); if (!ex) { t.dropped = 1; continue; }
+    for (let d = today; d < ex; d = spAdd(d, 1)) {
+      if (!sp.cfg.days[spWeekday(d)] || spDays(d, ex) <= 2) continue;
+      if ((load[d] || 0) < slots + 1) { t.was ||= t.d; t.d = d; load[d] = (load[d] || 0) + 1; moved++; break; }
+    }
+    if (t.d < today) t.dropped = 1;
+  }
+  sp.tasks = sp.tasks.filter((t) => !t.dropped || t.done); return moved;
+}
+const spLabel = (t) => t.type === "practise" ? (t.topic === "Whole syllabus" ? "Mixed practice" : "Practise: " + t.topic) : t.type === "mock" ? "Timed mock: " + t.paper : t.type === "fix" ? "Fix my saved mistakes" : "Light review before " + t.paper;
+const spIcon = { practise: "✎", mock: "⏱", fix: "🔧", review: "☾" };
+let spOpen = false;
+function renderSPlan() {
+  const box = $("spBox"); if (!box) return;
+  let sp = saved.splan[0] || null;
+  const def = { series: (window.MYPLAN || {}).series || seriesOf(saved.exams.map((x) => x.date).filter((d) => d > todayStr()).sort()[0] || todayStr()), days: [1, 1, 1, 1, 1, 1, 0], min: 60 };
+  const cfg = Object.assign({}, def, sp?.cfg || {}, local.get("spCfg", {})); cfg.days = [...cfg.days];
+  if (sp) { const before = JSON.stringify(sp.tasks.map((t) => [t.d, t.done])); spCheck(sp); const moved = spReflow(sp); if (moved) sp.moved = (sp.moved || 0) + moved; if (JSON.stringify(sp.tasks.map((t) => [t.d, t.done])) !== before) persist("splan"); }
+  const inSeries = saved.exams.filter((x) => seriesOf(x.date) === cfg.series && x.date > todayStr()).sort((a, b) => a.date.localeCompare(b.date));
+  const SER = SERIES.some(([v]) => v === cfg.series) ? SERIES : [[cfg.series, cfg.series], ...SERIES];
+  const unitsLine = (k) => { const c = k.split("-").pop(), u = ((window.MYPLAN || {}).units || {})[c]; return u ? ` <span class="muted small">· your units: ${esc(u.join(", "))}</span>` : ""; };
+  const today = todayStr(), tasks = sp?.tasks || [], done = tasks.filter((t) => t.done).length;
+  const todays = tasks.filter((t) => t.d === today), late = tasks.filter((t) => !t.done && t.d < today);
+  const weeks = {}; for (const t of tasks) { const wk = spAdd(t.d, -spWeekday(t.d)); (weeks[wk] ||= []).push(t); }
+  const taskRow = (t) => `<div class="sptask ${t.done ? "done" : ""}"><span class="spi">${t.done ? "✓" : spIcon[t.type]}</span><span><b>${esc(spLabel(t))}</b> <span class="muted small">${esc(keyInfo(t.k)?.label || t.k)} · ${t.min} min${t.was ? " · moved from " + spDate(t.was).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : ""}${!t.done && sp.progress?.[t.id] ? ` · ${sp.progress[t.id]} of 5 marks done` : ""}</span></span>${t.done ? "" : `<button type="button" class="ghost small" data-sp="${t.id}">Start</button>`}</div>`;
+  box.innerHTML = `
+    <div class="row" style="gap:10px;align-items:flex-end">
+      <label style="max-width:220px">Exam session<select id="spSeries">${SER.map(([v, t]) => `<option value="${v}" ${v === cfg.series ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+      <label style="max-width:180px">Time a day<select id="spMin">${[30, 45, 60, 90, 120, 150, 180, 240].map((m) => `<option value="${m}" ${+cfg.min === m ? "selected" : ""}>${m < 60 ? m + " min" : m / 60 + " h"}</option>`).join("")}</select></label>
+      <div><span class="muted small">Study days</span><div class="spdays">${SP_WD.map((w, i) => `<label class="tick"><input type="checkbox" data-wd="${i}" ${cfg.days[i] ? "checked" : ""}> ${w}</label>`).join("")}</div></div>
+    </div>
+    <h4 style="margin:12px 0 4px">Exams in this session (${inSeries.length})</h4>
+    ${inSeries.length ? inSeries.map((x) => `<div class="trow"><span><b>${esc(keyInfo(x.k)?.label || x.label)}</b> · ${esc(x.paper)}${unitsLine(x.k)}</span><span class="muted small">${spDate(x.date).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })} ${x.sess === "PM" ? "afternoon" : "morning"} · typed in by you</span></div>`).join("")
+      : '<p class="muted">No exams in this session yet. Add each paper and its date under My exams above, for every subject.</p>'}
+    <p class="muted small">Dates are the ones you typed in. Check them against the <a href="${esc(TIMETABLE_URL())}" target="_blank" rel="noopener">board's official timetable</a>, because they change every year.</p>
+    <div class="row" style="margin-top:8px"><button type="button" id="spGo" ${inSeries.length ? "" : "disabled"}>${sp ? "Rebuild my exam plan" : "Make my exam plan"}</button>${sp ? '<button type="button" class="ghost small" id="spDel">Remove plan</button>' : ""}</div>
+    ${sp && tasks.length ? `
+      <div class="meter" style="margin-top:12px"><i style="width:${Math.round((done / tasks.length) * 100)}%"></i></div>
+      <p class="muted">${done} of ${tasks.length} tasks done${sp.moved ? ` · ${sp.moved} missed task${sp.moved > 1 ? "s" : ""} moved to later days` : ""}${late.length ? ` · ${late.length} still to catch up` : ""}. Made ${spDate(todayStr(new Date(sp.made))).toLocaleDateString(undefined, { day: "numeric", month: "short" })} for ${esc((SER.find(([v]) => v === sp.cfg.series) || [, sp.cfg.series])[1])}.</p>
+      <h4 style="margin:10px 0 4px">Today</h4>${todays.length ? todays.map(taskRow).join("") : '<p class="muted">Nothing planned today. Rest, or do a few questions anyway.</p>'}
+      <button type="button" class="linkbtn" id="spAll">${spOpen ? "Hide the week-by-week plan" : "Show the week-by-week plan"}</button>
+      ${spOpen ? Object.entries(weeks).sort().map(([wk, l]) => `<details class="spweek" ${wk === spAdd(today, -spWeekday(today)) ? "open" : ""}><summary><b>Week of ${spDate(wk).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</b> <span class="muted small">${l.filter((t) => t.done).length} of ${l.length} done${l.some((t) => t.type === "mock") ? " · mock" : ""}</span></summary>
+        ${[...new Set(l.map((t) => t.d))].sort().map((d) => `<div class="spday"><div class="muted small">${spDate(d).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" })}</div>${l.filter((t) => t.d === d).map(taskRow).join("")}</div>`).join("")}</details>`).join("") : ""}`
+    : sp ? '<p class="muted">The plan has no tasks: every exam in it has passed or there are no study days before them.</p>' : ""}`;
+  const saveCfg = () => { local.set("spCfg", cfg); };
+  $("spSeries").addEventListener("change", (e) => { cfg.series = e.target.value; saveCfg(); renderSPlan(); });
+  $("spMin").addEventListener("change", (e) => { cfg.min = +e.target.value; saveCfg(); });
+  box.querySelectorAll("[data-wd]").forEach((i) => i.addEventListener("change", () => { cfg.days[+i.dataset.wd] = i.checked ? 1 : 0; saveCfg(); }));
+  $("spGo").addEventListener("click", () => {
+    if (!cfg.days.some(Boolean)) { toast("Tick at least one study day."); return; }
+    const old = saved.splan[0], nsp = buildSPlan({ ...cfg, days: [...cfg.days] });
+    if (old) for (const t of old.tasks.filter((t) => t.done && t.d < todayStr())) nsp.tasks.unshift(t);   // keep what's already done
+    saved.splan = [spCheck(nsp)]; persist("splan"); spOpen = false; renderSPlan(); toast(`Plan made: ${nsp.tasks.length} tasks up to ${spDate(nsp.exams.at(-1)?.date || todayStr()).toLocaleDateString(undefined, { day: "numeric", month: "short" })}.`);
+  });
+  $("spDel")?.addEventListener("click", () => { if (!confirm("Remove your exam plan? Your progress isn't affected.")) return; saved.splan = []; persist("splan"); renderSPlan(); });
+  $("spAll")?.addEventListener("click", () => { spOpen = !spOpen; renderSPlan(); });
+}
+$("spBox")?.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-sp]"); if (!b) return;
+  const t = saved.splan[0]?.tasks.find((x) => x.id === b.dataset.sp); if (!t || !goKey(t.k)) return;
+  if (t.type === "practise") {
+    if (papers().length && t.topic !== "Whole syllabus") { Object.assign(ses, { topicMode: "choose", topics: [t.topic], src: "unseen" }); saveSes(); show("pp"); }
+    else if (papers().length) { Object.assign(ses, { topicMode: "mix", src: "unseen" }); saveSes(); show("pp"); }
+    else { show("quiz"); $("qTopic").value = t.topic === "Whole syllabus" ? "" : t.topic; }
+  } else if (t.type === "mock") { const i = papers().findIndex((p) => p.p === t.paper); if (i >= 0) local.set("mkPaper:" + ctx().key, i); show("mock"); }
+  else if (t.type === "fix") show("mist");
+  else show("review");
+});
 
 // ================= Progress dashboard =================
 function renderProgress() {
@@ -1664,7 +1837,58 @@ $("prGo").addEventListener("click", async () => {
 // ================= Topic patterns =================
 const TOPICS_SCHEMA = { type: "object", additionalProperties: false, required: ["topics"], properties: { topics: { type: "array", items: {
   type: "object", additionalProperties: false, required: ["name", "keywords"], properties: { name: { type: "string" }, keywords: { type: "array", items: { type: "string" } } } } } } };
+// Official topics come from the boards' own specifications and syllabuses (public/topics.js), narrowed to the
+// papers or units this student takes. Subjects without an official list (English) still use an AI-made list.
+function officialTopics(key = ctx().key) {
+  const S = (window.SYLLABUS || {})[key]; if (!S) return null;
+  const ids = new Set(((window.PAPERS || {})[key] || []).map(unitId)), kw = local.get("topickw:" + key, {});
+  const hit = (l) => l.some((u) => ids.has(u));
+  return S.topics.filter((t) => !t.u || hit(t.u) || (t.a && hit(t.a)))
+    .map((t) => ({ name: t.n, keywords: kw[t.n] || [], units: t.u || null, assumed: !!(t.u && !hit(t.u)) }));
+}
+function getTopics(key = ctx().key) { return officialTopics(key) || local.get("topics:" + key, null); }
+// Which official topic a free-text topic (from marking or an older record) belongs to, so progress groups properly.
+function canonTopic(key, t) {
+  const S = (window.SYLLABUS || {})[key]; if (!S || !t) return t;
+  const n = (x) => String(x).toLowerCase().replace(/\(.*?\)/g, " ").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim(), x = n(t);
+  if (!x) return t;
+  const exact = S.topics.find((o) => o.n.toLowerCase() === String(t).toLowerCase()) || S.topics.find((o) => n(o.n) === x);
+  if (exact) return exact.n;
+  const part = S.topics.filter((o) => { const y = n(o.n); return y.length > 3 && (x.includes(y) || y.includes(x)); }).sort((a, b) => n(b.n).length - n(a.n).length)[0];
+  if (part) return part.n;
+  const kw = local.get("topickw:" + key, {}), byKw = S.topics.find((o) => (kw[o.n] || []).some((k) => k.length > 3 && x.includes(String(k).toLowerCase())));
+  return byKw ? byKw.n : t;
+}
+function topicUnits(t) { return t.assumed ? "also needed for " + (((window.SYLLABUS || {})[ctx().key]?.topics.find((o) => o.n === t.name)?.a) || []).join(", ") : t.units ? t.units.join(", ") : "all papers"; }
+function topicsPrompt() {
+  const o = officialTopics(); if (!o) return "";
+  return `Official syllabus topics${o.length < ((window.SYLLABUS[ctx().key] || {}).topics || []).length ? " for the papers this student takes" : ""}: ${o.map((t) => t.name).join("; ")}. When you name a topic, use one of these names exactly.\n`;
+}
+// Key words for matching past-paper questions to official topics: asked once per subject, in the background.
+let kwBusy = {};
+async function ensureKeywords(key = ctx().key) {
+  const S = (window.SYLLABUS || {})[key]; if (!S || kwBusy[key]) return;
+  const have = local.get("topickw:" + key, {}), need = S.topics.filter((t) => !have[t.n]).map((t) => t.n);
+  if (!need.length || local.get("topickwTry:" + key, 0) > Date.now() - 864e5) return;
+  kwBusy[key] = true; local.set("topickwTry:" + key, Date.now());
+  try {
+    for (let i = 0; i < need.length; i += 25) {
+      const part = need.slice(i, i + 25);
+      const d = await getJSON({ system: system(), schema: TOPICS_SCHEMA, effort: "low", prompt:
+        `For each of these official syllabus topics, give 5 to 10 keywords or short phrases that appear in exam questions on that topic and rarely in other topics (for electrolysis: electrolysis, electrode, cathode, anode, electrolyte). Lower case. Use the topic names exactly as given.\n${part.join("\n")}` });
+      const kw = local.get("topickw:" + key, {});
+      for (const t of d.topics || []) { const n = part.find((x) => x.toLowerCase() === String(t.name).toLowerCase()); if (n) kw[n] = (t.keywords || []).slice(0, 12); }
+      local.set("topickw:" + key, kw);
+    }
+  } catch {} finally { kwBusy[key] = false; }
+}
+function refreshTopicList() {
+  let dl = $("topicDL"); if (!dl) { dl = document.createElement("datalist"); dl.id = "topicDL"; document.body.append(dl); }
+  const o = getTopics() || []; dl.innerHTML = o.map((t) => `<option value="${esc(t.name)}">`).join("");
+  for (const id of ["topic", "qTopic", "fTopic", "shTopic", "nTopic"]) $(id)?.setAttribute("list", "topicDL");
+}
 async function topicList(force) {
+  if ((window.SYLLABUS || {})[ctx().key]) { if (force) { local.set("topickwTry:" + ctx().key, 0); local.set("topickw:" + ctx().key, {}); } await ensureKeywords(); return officialTopics(); }
   const c = local.get("topics:" + ctx().key, null); if (c && !force) return c;
   const d = await getJSON({ system: system(), schema: TOPICS_SCHEMA, effort: "low", prompt:
     `List the main topics of this current syllabus (15 to 25), in syllabus order, named as the syllabus names them. For each, give 5 to 10 keywords or short phrases that appear in exam questions on that topic and rarely in other topics (for electrolysis: electrolysis, electrode, cathode, anode, electrolyte). Lower case.` });
@@ -2123,12 +2347,12 @@ $("updBtn").addEventListener("click", async () => {
 });
 // ================= Boot =================
 function subjectChanged() {
-  saveSel(); subjLabelUpdate(); loadChat(); if (run) ppReset(); $("ppBox").innerHTML = ""; $("rmBox").innerHTML = ""; preloadOnline(); quiz.set([]); tpQuiz.set([]); quizFile = null; $("qFrom").textContent = ""; cdTask = null; $("cdTask").innerHTML = "";
+  saveSel(); refreshTopicList(); subjLabelUpdate(); loadChat(); if (run) ppReset(); $("ppBox").innerHTML = ""; $("rmBox").innerHTML = ""; preloadOnline(); quiz.set([]); tpQuiz.set([]); quizFile = null; $("qFrom").textContent = ""; cdTask = null; $("cdTask").innerHTML = "";
   if (!mock) { $("mockRun").innerHTML = ""; }
   const on = local.get("tab", "ask"); onShow[on]?.();
   if (on === "lib") { renderLib(); renderOnlineLib(); }
 }
-fill(); $("topic").value = sel.topic || ""; subjLabelUpdate();
+fill(); $("topic").value = sel.topic || ""; subjLabelUpdate(); refreshTopicList();
 $("askMode").value = local.get("askMode", "normal"); renderMode();
 $("board").addEventListener("change", () => { fillLevels(); subjectChanged(); });
 $("level").addEventListener("change", () => { fillSubjects(); subjectChanged(); });
@@ -2169,11 +2393,13 @@ function fillPP() {
 }
 function drawTopics() {
   const box = $("ppTopics"); box.hidden = ses.topicMode !== "choose"; if (box.hidden) return;
-  const topics = local.get("topics:" + ctx().key, null);
+  const topics = getTopics();
   if (!topics) { box.innerHTML = '<p class="muted">Load this syllabus\'s topics to choose from them.</p><button type="button" class="ghost small" id="ppLoadTopics">Load topics</button>';
     $("ppLoadTopics").addEventListener("click", async (e) => { busy(e.target, true, "Reading the syllabus…"); try { await topicList(); } catch (err) { toast(err.message); } drawTopics(); drawSum(); }); return; }
   const st = topicStats() || [];
-  box.innerHTML = `<p class="muted">Tick as many topics as you like. Questions are matched to topics by their key words, so a few may sit across two topics.</p><div class="unit"><div class="tops">${topics.map((t, i) => { const s2 = st[i]; return `<label class="tick"><input type="checkbox" data-t="${esc(t.name)}" ${ses.topics.includes(t.name) ? "checked" : ""}> ${esc(t.name)} <span class="muted">${s2?.pct != null ? s2.pct + "%" : ""}</span></label>`; }).join("")}</div></div>`;
+  const off = officialTopics(); if (off) ensureKeywords().then(() => {});
+  const S = (window.SYLLABUS || {})[ctx().key];
+  box.innerHTML = `<p class="muted">Tick as many topics as you like. Questions are matched to topics by their key words, so a few may sit across two topics.${off ? ` Topics are from the official ${esc(ctx().board.split(" ")[0])} specification${off.length < S.topics.length ? ", for the papers in your plan" : ""}.` : ""}</p><div class="unit"><div class="tops">${topics.map((t, i) => { const s2 = st[i]; return `<label class="tick"><input type="checkbox" data-t="${esc(t.name)}" ${ses.topics.includes(t.name) ? "checked" : ""}> ${esc(t.name)} ${off && t.units ? `<span class="muted small">(${esc(topicUnits(t))})</span>` : ""} <span class="muted">${s2?.pct != null ? s2.pct + "%" : ""}</span></label>`; }).join("")}</div></div>`;
 }
 $("ppTopics").addEventListener("change", (e) => { const t = e.target.dataset.t; if (!t) return; ses.topics = e.target.checked ? [...new Set([...ses.topics, t])] : ses.topics.filter((x) => x !== t); saveSes(); });
 for (const [id, key, num] of [["ppFormat", "format"], ["ppTopicMode", "topicMode"], ["ppN", "n", 1], ["ppTime", "time", 1], ["ppSrc", "src"], ["ppExp", "exp"]])
@@ -2185,7 +2411,7 @@ $("ppChange").addEventListener("click", () => show("subjects"));
 // A running session
 let run = null;
 function topicFilter() {
-  const topics = local.get("topics:" + ctx().key, null); if (!topics) return null;
+  const topics = getTopics(); if (!topics) return null;
   let names = ses.topicMode === "choose" ? ses.topics : null;
   if (ses.src === "weak") names = (topicStats() || []).filter((t) => t.pct != null).sort((a, b) => a.pct - b.pct).slice(0, 3).map((t) => t.name);
   if (!names?.length) return null;
@@ -2194,7 +2420,7 @@ function topicFilter() {
 }
 async function fetchMore() {
   const want = run.n - run.qs.length; if (want <= 0) return 0;
-  const filt = topicFilter() || (ses.minMarks ? () => true : null), body = { code: ctx().code, m: ppPattern(), kind: ses.format, n: Math.min(20, filt ? 20 : want), seen: [...seenList(), ...run.qs.map((q) => q.id)] };
+  const filt = topicFilter() || (ses.minMarks ? () => true : null), body = { code: ctx().code, m: ppPattern(), kind: ses.format, n: Math.min(20, filt ? 20 : want), seen: [...seenList(), ...run.qs.map((q) => q.id)], prefer: prefVersion() };
   if (ses.src === "mistakes") { const ids = local.get(missKey(), []).filter((id) => !run.qs.some((q) => q.id === id)).slice(-want); if (!ids.length) return 0; body.ids = ids; body.seen = []; }
   let got = 0;
   for (let t = 0; t < (filt ? 4 : 2) && run.qs.length < run.n; t++) {
@@ -2409,14 +2635,16 @@ function paperVersion(name) {
   if (m && /\da$/.test(m[1])) return { v: "A", label: "Version A" };
   return { v: "std", label: /^\d{4}-/.test(n) ? "" : "Standard version" };
 }
+// The paper version a student's plan prefers for this subject (Pearson International GCSE R papers or standard), if any.
+function prefVersion() { return ((window.MYPLAN || {}).versions || {})[ctx().code] || ""; }
 const unitOf = (name) => papers().find((p) => { try { return new RegExp(p.m, "i").test(name); } catch { return false; } })?.p || "";
 function paperOption(p) {
   const v = paperVersion(p.name), cm = p.name.match(/^(\d{4})_[msw]\d\d_qp_(\d\d)/i), code = cm ? cm[1] + "/" + cm[2] : p.name.replace(/\.pdf$/i, "").replace(/[-_](que|qp)[-_].*$/i, "").replace(/[-_]/g, "/").toUpperCase(), u = unitOf(p.name);
   return `<option value="${esc(p.name)}" data-v="${v.v}">${esc(p.label)}${u ? " · " + esc(u.replace(/\s*\([A-Z0-9]+\)$/, "")) : ""} · ${esc(code)}${v.label && v.v !== "std" ? " · " + esc(v.label) : ""}${p.ms ? "" : " (no mark scheme)"}</option>`;
 }
 function fillRoomPapers() {
-  const vs = [...new Set(sc.papers.map((p) => paperVersion(p.name).v))], f = vs.includes($("rmVer").value) ? $("rmVer").value : "", list = sc.papers.filter((p) => !f || paperVersion(p.name).v === f), name = { std: "Standard version", R: "R papers (regional)", A: "Version A", v1: "Variant 1", v2: "Variant 2", v3: "Variant 3" };
-  $("rmVer").innerHTML = '<option value="">All versions</option>' + vs.sort().map((v) => `<option value="${v}" ${v === f ? "selected" : ""}>${name[v] || v}</option>`).join("");
+  const pv = prefVersion(), vs = [...new Set(sc.papers.map((p) => paperVersion(p.name).v))], f = vs.includes($("rmVer").value) ? $("rmVer").value : "", all = sc.papers.filter((p) => !f || paperVersion(p.name).v === f), list = pv ? [...all.filter((p) => paperVersion(p.name).v === pv), ...all.filter((p) => paperVersion(p.name).v !== pv)] : all, name = { std: "Standard version", R: "R papers (regional)", A: "Version A", v1: "Variant 1", v2: "Variant 2", v3: "Variant 3" };
+  $("rmVer").innerHTML = `<option value="">All versions${pv && vs.includes(pv) ? ` (${name[pv]} first)` : ""}</option>` + vs.sort().map((v) => `<option value="${v}" ${v === f ? "selected" : ""}>${name[v] || v}${v === pv ? " · your version" : ""}</option>`).join("");
   $("rmVer").parentElement.hidden = vs.length < 2;
   const cur = $("rmPaper").value;
   $("rmPaper").innerHTML = list.length ? list.map(paperOption).join("") : '<option value="">No papers found for this subject</option>';
@@ -2560,12 +2788,12 @@ onShow.room = async () => { await fillScript(); if (!$("rmBox").innerHTML) drawR
 // ================= Topic heatmap =================
 const heatColor = (p) => (p == null ? "var(--soft)" : p < 50 ? "var(--bad)" : p < 70 ? "var(--amber)" : "var(--gold)");
 function topicStats() {
-  const topics = local.get("topics:" + ctx().key, null), rs = saved.progress.filter((r) => r.k === ctx().key && !/^MOCK:/.test(r.t) && r.src !== "cards");
+  const topics = getTopics(), rs = saved.progress.filter((r) => r.k === ctx().key && !/^MOCK:/.test(r.t) && r.src !== "cards");
   if (!topics) return null;
   const norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
   return topics.map((t) => {
     const n = norm(t.name), kws = (t.keywords || []).map(norm).filter(Boolean);
-    const mine = rs.filter((r) => { const x = norm(r.t); return x && (x.includes(n) || n.includes(x) || kws.some((k) => k.length > 3 && x.includes(k))); });
+    const mine = rs.filter((r) => { const x = norm(r.t); return x && (canonTopic(ctx().key, r.t) === t.name || x.includes(n) || n.includes(x) || kws.some((k) => k.length > 3 && x.includes(k))); });
     const m = mine.reduce((a, r) => a + r.m, 0);
     return { name: t.name, n: mine.length, pct: m ? Math.round((mine.reduce((a, r) => a + r.s, 0) / m) * 100) : null };
   });
@@ -2641,7 +2869,7 @@ function renderSubjects() {
   const cur = ctx().key;
   $("sjGrid").innerHTML = lv[sjLevel].subjects.map(([n, c], i) => {
     const key = `${sjBoard}-${sjLevel}-${c || n}`, rs = saved.progress.filter((r) => r.k === key && !/^MOCK:/.test(r.t) && r.src !== "cards");
-    const topics = local.get("topics:" + key, null), done = topics ? new Set(rs.map((r) => r.t.toLowerCase())).size : 0, total = topics?.length || 0;
+    const topics = getTopics(key), done = topics ? topics.filter((t) => rs.some((r) => canonTopic(key, r.t) === t.name || r.t.toLowerCase() === t.name.toLowerCase())).length : 0, total = topics?.length || 0;
     const acc = rs.length ? Math.round((rs.reduce((a, r) => a + r.s, 0) / rs.reduce((a, r) => a + r.m, 0)) * 100) : null;
     return `<div class="tile sj ${key === cur ? "cur" : ""}"><div class="cardhead"><span class="initials serif">${esc(n.replace(/[^A-Za-z ]/g, "").split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("") || n[0])}</span><span class="muted">${esc(DATA[sjBoard].name.split(" ").pop())} ${esc(lv[sjLevel].name.replace(/ \(.*\)/, "").replace("International A Level", "IAL"))}${c ? " · " + esc(c) : ""}</span></div>
       <h3>${esc(n)}</h3><p class="muted">${rs.length ? `${rs.length} answers marked · ${acc}% accuracy` : "No practice yet"}</p>
@@ -2785,7 +3013,7 @@ $("accTest").addEventListener("click", async () => {
   $("mtGo").addEventListener("click", async () => {
     const res = $("mtRes"); busy($("mtGo"), true, "Testing…");
     try {
-      const r = await fetch("/api/pp/practice", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: ctx().code, m: allPattern(), kind: "written", n: 10, seen: [] }) });
+      const r = await fetch("/api/pp/practice", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: ctx().code, prefer: prefVersion(), m: allPattern(), kind: "written", n: 10, seen: [] }) });
       const j = await r.json(); if (!r.ok) throw new Error(j.error);
       const qs = []; for (const q of j.questions) { if (qs.length >= 4) break; try { const a = await ppOfficial(q); if (a.ms && a.ms.length > 80) { q.msText = a.ms; qs.push(q); } } catch {} }
       if (!qs.length) throw new Error("Couldn't find written questions with a mark scheme for this subject.");
@@ -2903,6 +3131,7 @@ async function openUser(id) {
     <div class="grid2"><div><h4>Study activity, last 30 days</h4>${bars(u.activity, maxA, "Study activity")}</div><div><h4>AI requests, last 30 days</h4>${bars(u.usage, maxU, "AI requests")}<p class="muted">Today: ${u.used} of ${u.limit}</p></div></div>
     <div class="grid2"><div><h4>Subjects</h4>${u.subjects.length ? u.subjects.map((x) => `<div class="trow"><span>${esc(kl(x.k))}</span><div class="bar"><i style="width:${x.pct || 0}%"></i></div><b>${x.pct ?? "–"}%</b></div><div class="muted small">${x.n} answers · last ${ago(x.last)}</div>`).join("") : '<p class="muted">Nothing yet.</p>'}</div>
       <div><h4>Weakest topics</h4>${u.weak.length ? u.weak.map((t) => `<div class="trow"><span>${esc(t.t)} <span class="muted small">${esc(kl(t.k))}</span></span><b>${t.pct}%</b></div>`).join("") : '<p class="muted">Not enough answers yet.</p>'}</div></div>
+    <h4>Exam plan</h4>${u.examPlan ? `<p>${u.examPlan.done} of ${u.examPlan.total} tasks done (${u.examPlan.dueDone} of the ${u.examPlan.due} due by today) · mocks ${u.examPlan.mocksDone} of ${u.examPlan.mocks} · ${esc((SERIES.find((x) => x[0] === u.examPlan.series) || [, u.examPlan.series])[1])}</p>${u.examPlan.exams.length ? `<p class="muted small">${u.examPlan.exams.map((x) => `${esc(kl(x.k))}: ${esc(x.paper)} on ${esc(x.date)}`).join(" · ")}</p>` : ""}` : '<p class="muted">No exam plan made yet.</p>'}
     <h4>Mocks and checked papers</h4>${u.mocks.length ? `<table class="sctable"><tr><th>Paper</th><th>Date</th><th>Score</th><th>Estimated grade</th></tr>${u.mocks.map((m) => `<tr><td>${esc(kl(m.k))}: ${esc(m.t)}</td><td>${dstr(m.d)}</td><td>${m.s}/${m.m} (${Math.round((m.s / Math.max(1, m.m)) * 100)}%)</td><td>${esc(m.g || "–")}</td></tr>`).join("")}</table>` : '<p class="muted">None yet.</p>'}
     <h4>Manage</h4>
     <div><b>Study plan:</b> ${esc(planLabel(u.plan))}</div><div id="usPlan" style="margin:6px 0 12px"></div>
@@ -3001,9 +3230,10 @@ onShow.users = () => { if (!document.body.classList.contains("owner")) return sh
 
 // ================= Study plans: a student sees only the boards, levels and subjects the owner chose =================
 const trackName = (t) => { const [b, l] = t.split("/"); return DATA_ALL[b] ? `${DATA_ALL[b].name.split(" ")[0] === "Pearson" ? "Edexcel" : "Cambridge"} ${DATA_ALL[b].levels[l]?.name || l}` : t; };
-const planLabel = (pl) => pl?.tracks?.length ? pl.tracks.map(trackName).join(" and ") + (pl.subjects?.length ? ` (${pl.subjects.length} subject${pl.subjects.length > 1 ? "s" : ""})` : "") + (pl.units ? `, chosen units in ${Object.keys(pl.units).length}` : "") + (pl.series ? `, ${(SERIES.find((x) => x[0] === pl.series) || [, pl.series])[1]}` : "") : "everything";
+const planLabel = (pl) => pl?.tracks?.length ? pl.tracks.map(trackName).join(" and ") + (pl.subjects?.length ? ` (${pl.subjects.length} subject${pl.subjects.length > 1 ? "s" : ""})` : "") + (pl.units ? `, chosen units in ${Object.keys(pl.units).length}` : "") + (pl.versions ? `, R/standard paper version set in ${Object.keys(pl.versions).length}` : "") + (pl.series ? `, ${(SERIES.find((x) => x[0] === pl.series) || [, pl.series])[1]}` : "") : "everything";
 function planCodes(tracks, subjects) { const out = []; for (const t of tracks) { const [b, l] = t.split("/"); for (const [, c] of DATA_ALL[b]?.levels[l]?.subjects || []) if (c && (!subjects.length || subjects.includes(c))) out.push(c); } return out; }
 function applyPlan(pl) {
+  window.MYPLAN = pl;
   const keep = new Set(pl.tracks || []), subs = pl.subjects || [];
   // Chosen units: only those papers show anywhere (practice, mocks, Practice room). Progress is never deleted.
   for (const [c, l] of Object.entries(pl.units || {})) for (const k of Object.keys(window.PAPERS || {})) if (k.endsWith("-" + c)) { const f = window.PAPERS[k].filter((p) => l.includes(unitId(p))); if (f.length) window.PAPERS[k] = f; }
@@ -3030,11 +3260,11 @@ function applyPlan(pl) {
   };
   for (const [k, re] of Object.entries(NEED)) { const b = document.querySelector(`#tabs [data-k="${k}"]`); if (b) b.hidden = !has(re); }
 }
-const unitId = (p) => (String(p.p).match(/\(([A-Z]{2,4}\d{2})\)/) || [])[1] || String(p.p).split(":")[0].replace(/\s*\(.*\)/, "").trim();   // e.g. WPH11, Paper 1F, Paper 4
 const SERIES = (() => { const y = new Date().getFullYear(), out = []; for (let k = y; k <= y + 2; k++) out.push([k + "-01", "January " + k], [k + "-03", "February/March " + k], [k + "-06", "May/June " + k], [k + "-10", "October " + k], [k + "-11", "October/November " + k]); const now = new Date(), cur = now.getFullYear() * 100 + now.getMonth() + 1; return out.filter(([v]) => +v.replace("-", "") >= cur); })();
+const R_CODES = ["4PH1", "4CH1", "4BI1", "4MA1", "4EA1", "4ES1", "4IT1"];   // Pearson International GCSEs that have R papers (none for 4CP0)
 function planEditor(box, plan, onSave, saveLabel) {
   const tr = new Set(plan?.tracks || []), sb = new Set(plan?.subjects || []);
-  const units = Object.fromEntries(Object.entries(plan?.units || {}).map(([c, l]) => [c, new Set(l)])), targets = { ...(plan?.targets || {}) }; let series = plan?.series || "";
+  const units = Object.fromEntries(Object.entries(plan?.units || {}).map(([c, l]) => [c, new Set(l)])), targets = { ...(plan?.targets || {}) }, versions = { ...(plan?.versions || {}) }; let series = plan?.series || "";
   const papersOf = (t, c) => { const [b, l] = t.split("/"); return (window.PAPERS || {})[`${b}-${l}-${c}`] || []; };
   const subjOpts = () => [...tr].flatMap((t) => { const [b, l] = t.split("/"); return (DATA_ALL[b]?.levels[l]?.subjects || []).filter(([, c]) => c).map(([n, c]) => ({ t, n, c })); });
   const draw = () => {
@@ -3045,7 +3275,9 @@ function planEditor(box, plan, onSave, saveLabel) {
       return `<details class="subset" data-c="${c}"><summary><b>${esc(n)}</b> <span class="muted small">${units[c] ? `${units[c].size} of ${ids.length} units` : "all units"}${targets[c] ? " · target " + esc(targets[c]) : ""}</span></summary>
         ${ps.length ? `<div class="planpick">${ps.map((p) => `<label class="tick"><input type="checkbox" data-un="${c}" value="${esc(unitId(p))}" ${on.has(unitId(p)) ? "checked" : ""}> ${esc(p.p)}</label>`).join("")}</div>` : '<p class="muted small">No unit list for this subject yet.</p>'}
         ${tiers.length ? `<div class="row" style="gap:6px;margin:4px 0">${tiers.map(([nm]) => `<button type="button" class="ghost small" data-tier="${nm}" data-c="${c}">Only ${nm}</button>`).join("")}<button type="button" class="ghost small" data-tier="" data-c="${c}">All</button></div>` : ""}
-        <label style="max-width:200px">Target grade<select data-tg="${c}"><option value="">Not set</option>${grades.map((g) => `<option ${targets[c] === g ? "selected" : ""}>${g}</option>`).join("")}</select></label></details>`; }).join("");
+        <div class="row" style="gap:10px"><label style="max-width:200px">Target grade<select data-tg="${c}"><option value="">Not set</option>${grades.map((g) => `<option ${targets[c] === g ? "selected" : ""}>${g}</option>`).join("")}</select></label>
+        ${t === "edexcel/igcse" && R_CODES.includes(c) ? `<label style="max-width:330px">Paper version<select data-pv="${c}"><option value="">Not set (all versions mixed)</option><option value="R" ${versions[c] === "R" ? "selected" : ""}>R papers first (e.g. UAE, Oman)</option><option value="std" ${versions[c] === "std" ? "selected" : ""}>Standard papers first</option></select></label>` : ""}</div>
+        ${t === "edexcel/igcse" && R_CODES.includes(c) ? '<p class="muted small">Pearson sets R papers, in June only, for some countries (its Information Manual lists them; Oman and the UAE are on it). The chosen version comes first in practice, mocks and the Practice room; the other version is still used after it.</p>' : ""}</details>`; }).join("");
     box.innerHTML = `<div class="planpick">${Object.entries(DATA_ALL).flatMap(([b, B]) => Object.keys(B.levels).map((l) => `<label class="tick"><input type="checkbox" data-tr="${b}/${l}" ${tr.has(b + "/" + l) ? "checked" : ""}> ${esc(trackName(b + "/" + l))}</label>`)).join("")}</div>
       ${tracks.length ? `<p class="muted small" style="margin:8px 0 4px">Subjects (leave all unticked for every subject in these):</p><div class="planpick">${subjOpts().map(({ n, c }) => `<label class="tick"><input type="checkbox" data-sb="${c}" ${sb.has(c) ? "checked" : ""}> ${esc(n)} <span class="muted">${c}</span></label>`).join("")}</div>
         ${ticked.length ? `<p class="muted small" style="margin:8px 0 4px">Units and settings (optional, all units by default):</p>${settings}` : '<p class="muted small">Tick a subject to choose its units, tier or target grade.</p>'}
@@ -3060,6 +3292,7 @@ function planEditor(box, plan, onSave, saveLabel) {
       all.forEach((x) => { const p = papersOf(subjOpts().find((o) => o.c === c).t, c).find((q) => unitId(q) === x.value); x.checked = !bt.dataset.tier || re.test(p?.p || ""); });
       const on = all.filter((x) => x.checked).map((x) => x.value); if (on.length && on.length < all.length) units[c] = new Set(on); else delete units[c]; draw(); box.querySelector(`details.subset[data-c="${c}"]`)?.setAttribute("open", ""); }));
     box.querySelectorAll("[data-tg]").forEach((sl) => sl.addEventListener("change", () => { if (sl.value) targets[sl.dataset.tg] = sl.value; else delete targets[sl.dataset.tg]; }));
+    box.querySelectorAll("[data-pv]").forEach((sl) => sl.addEventListener("change", () => { if (sl.value) versions[sl.dataset.pv] = sl.value; else delete versions[sl.dataset.pv]; }));
     box.querySelector("[data-series]")?.addEventListener("change", (e) => (series = e.target.value));
     void keepOpen;
     box.querySelector("[data-plansave]").addEventListener("click", () => { const tracks = [...tr]; const codes = planCodes(tracks, []), subjects = [...sb].filter((c) => codes.includes(c));
@@ -3067,6 +3300,7 @@ function planEditor(box, plan, onSave, saveLabel) {
       const out = { tracks, subjects, codes: planCodes(tracks, subjects) };
       const u = Object.fromEntries(Object.entries(units).filter(([c]) => subjects.includes(c)).map(([c, set]) => [c, [...set]])); if (Object.keys(u).length) out.units = u;
       const tg = Object.fromEntries(Object.entries(targets).filter(([c]) => subjects.includes(c))); if (Object.keys(tg).length) out.targets = tg;
+      const pv = Object.fromEntries(Object.entries(versions).filter(([c]) => subjects.includes(c))); if (Object.keys(pv).length) out.versions = pv;
       if (series) out.series = series; onSave(out); });
   };
   draw();

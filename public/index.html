@@ -390,6 +390,9 @@ button.danger{color:var(--bad);border-color:rgba(229,72,77,.5)}
 .nuend{display:flex;flex-direction:column;gap:6px;margin:10px 0 4px}.nuend label{display:flex;align-items:center;gap:8px;flex-direction:row;margin:0;font-size:14px}.nuend input[type=radio]{width:16px;height:16px;flex:none;margin:0}.nuend #nuDays{width:80px}.nuend #nuDate{width:170px}
 .rvk{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}.rvk>div{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface)}.rvk b{display:block;font-size:26px}.rvk small{color:var(--mute)}.rvup{color:#3fb950}.rvdown{color:var(--bad,#e5484d)}.rvbars{display:flex;align-items:flex-end;gap:6px;height:90px;margin:8px 0}.rvbars div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}.rvbars i{display:block;width:100%;background:var(--gold);border-radius:4px 4px 0 0;min-height:2px}.rvbars span{font-size:12px;color:var(--mute)}
 .roomwrap.ai{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:12px;align-items:start}.roomwrap.ai .aiwalk{margin-top:12px;position:sticky;top:10px;max-height:86vh;overflow:auto}.ailog{display:flex;flex-direction:column;gap:8px;margin:8px 0}.ailog .me{align-self:flex-end;background:var(--goldbg);border-radius:12px;padding:6px 10px;max-width:85%}.ailog .bot{border-left:3px solid var(--gold);padding-left:10px}@media(max-width:1000px){.roomwrap.ai{grid-template-columns:1fr}}
+#spBox .spdays{display:flex;flex-wrap:wrap;gap:4px 10px}#spBox .spdays .tick{margin:0}
+.sptask{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}.sptask>span:nth-child(2){flex:1}.sptask .spi{width:22px;text-align:center}
+.sptask.done b{text-decoration:line-through;opacity:.6}.spweek{margin:6px 0;border:1px solid var(--line);border-radius:10px;padding:6px 10px}.spweek summary{cursor:pointer}.spday{margin:6px 0 2px}
 </style>
 </head>
 <body>
@@ -810,6 +813,11 @@ button.danger{color:var(--bad);border-color:rgba(229,72,77,.5)}
      <button class="ghost" id="exAdd" type="button">Add exam</button>
     </div>
    </div>
+   <div class="box" id="spWrap">
+    <h3 style="margin-top:0">Exam session planner</h3>
+    <p class="muted">A day-by-day plan up to your exams, built from your own results: weakest topics and nearest exams first, weak topics come back every few days, regular timed mocks, and lighter final days. Tasks tick themselves off when you do the work, and missed ones move to the days left.</p>
+    <div id="spBox"></div>
+   </div>
    <div class="box" id="ttBox">
     <div class="cardhead"><h3 style="margin:0">My exam timetable</h3><span class="row"><button type="button" class="ghost small" id="ttIcs">Add to my calendar</button><a class="ghost small btnlink" id="ttOfficial" target="_blank" rel="noopener">Official timetable</a></span></div>
     <p class="muted">All your exams, every subject, week by week. Copy the dates from the board's official timetable, because they change every year.</p>
@@ -1048,6 +1056,7 @@ button.danger{color:var(--bad);border-color:rgba(229,72,77,.5)}
 
 <script src="/vendor/katex/katex.min.js"></script>
 <script src="/papers.js"></script>
+<script src="/topics.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

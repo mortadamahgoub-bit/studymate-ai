@@ -1,6 +1,6 @@
 {
-  "version": "3.15.0",
-  "notes": "Study plans per subject: choose the units or papers each student does (with Core/Extended or Foundation/Higher shortcuts), a target grade and the exam series, when making an account or later. Students see only those units' papers, and the server enforces it.",
+  "version": "3.16.0",
+  "notes": "Official topic lists for each unit and paper, taken from the boards' specifications; optional R or standard paper version for Pearson International GCSE; exam session planner on Plan & countdown.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -13,7 +13,7 @@
     },
     {
       "path": "accounts.mjs",
-      "sha256": "47f6d605e47c4b7e8520e828bf6c311e196ce4c1523b587fc1a7ea9c1a43678b"
+      "sha256": "df2b99dd5fbb92fac9a1814c86f1aad9793bee9fc56772b31d612a4bfedc5d7c"
     },
     {
       "path": "downloader.mjs",
@@ -37,11 +37,11 @@
     },
     {
       "path": "pastpapers.mjs",
-      "sha256": "c001da040c3a4eefac7759b9e2518e7e74cb4da81371230a086472275a6223ae"
+      "sha256": "373d1731d60b8ce608be0e2371d8071ec33f040412ba859f1a377c551a588d90"
     },
     {
       "path": "public/app.js",
-      "sha256": "d005a391f41307b2850e03a2dbbbbb4fd822f286d3432a3d0ad1e8d02080c47c"
+      "sha256": "5e616bb1a36a7541b716320f3ceeffc2259d9f9d88f6016c59373a577c7ff8e6"
     },
     {
       "path": "public/icons/apple-touch-icon.png",
@@ -61,7 +61,7 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "69f589439ae04dd0d59a6408caa38b4e02118a2f9d75f282e6648a4a20458e5d"
+      "sha256": "98ec090c0fd2fa8231b7a403317405df29c68a56e0b513c16b45309a7ddd307c"
     },
     {
       "path": "public/manifest.webmanifest",
@@ -73,7 +73,11 @@
     },
     {
       "path": "public/sw.js",
-      "sha256": "9a8c18427b24944f5057a3a3a3eb27cdbee9c7e7dda23306dbd6c369ab5a7e79"
+      "sha256": "efd677ec80d333c1dd4d02c15ccc771fa8197506d9a7bfbfbe0e86a8140095b6"
+    },
+    {
+      "path": "public/topics.js",
+      "sha256": "0c197d401390d859f23fe977a4ca7a217df48de0d535affb38d65f84e9207bca"
     },
     {
       "path": "public/vendor/katex/LICENSE",
@@ -237,7 +241,7 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "fecfed291fdb427a1050bad8e8f1549eb1ce3e47c64d288d38d6a19b2478ea73"
+      "sha256": "236ad06a8994cdb91354b02f0e8cef2b0784e49ed1c5c3c865ca30388ad09b78"
     },
     {
       "path": "store.mjs",
