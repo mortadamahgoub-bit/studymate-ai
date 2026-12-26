@@ -39,7 +39,7 @@ const DAY = 864e5;
 const fmtMin = (m) => (m >= 60 ? `${Math.floor(m / 60)} h ${m % 60 ? (m % 60) + " min" : ""}` : `${m} min`).trim();
 
 // ================= Saved data (kept in the app folder by the server) =================
-const saved = { progress: [], deck: [], exams: [], mistakes: [], study: [], badges: [] };
+const saved = { progress: [], deck: [], exams: [], mistakes: [], study: [], badges: [], seen: [], asked: [] };   // seen: past-paper questions given ("key|paper#num"); asked: AI-written ones
 async function loadSaved() {
   for (const k of Object.keys(saved)) {
     try { const v = await (await fetch("/api/data/" + k + "?p=" + PROFILE)).json(); if (Array.isArray(v)) saved[k] = v; } catch {}
@@ -170,6 +170,30 @@ async function getJSON({ system, prompt, schema, effort = "medium", library, fro
     body: JSON.stringify({ system, schema, effort, model: model || useModel(), library, fromFile, files, msq, messages: [{ role: "user", content }] }) });
   const j = await res.json().catch(() => ({ error: "Bad response from the app." }));
   if (!res.ok) throw new Error(j.error); return j.data;
+}
+// ---- No repeated AI-written questions: every question a student is given is remembered (on their account).
+// The model is told about recent ones, and anything still too close to an old one (even with only the numbers changed) is replaced.
+const qWords = (t) => String(t || "").toLowerCase().replace(/\\[a-z]+/g, " ").replace(/\d+([.,]\d+)?/g, "#").replace(/[^a-z# ]+/g, " ").split(/\s+/).filter((w) => w.length > 2 || w === "#");
+function qSimilar(a, b) {
+  const A = new Set(qWords(a)), B = new Set(qWords(b)); if (A.size < 5 || B.size < 5) return [...A].join(" ") === [...B].join(" ");
+  let both = 0; for (const w of A) if (B.has(w)) both++; return both / (A.size + B.size - both) >= (Math.min(A.size, B.size) < 10 ? 0.85 : 0.6);
+}
+const askedFor = () => saved.asked.filter((x) => x.k === ctx().key);
+function rememberAsked(qs) { const k = ctx().key; for (const q of qs) saved.asked.push({ k, q: String(q.question || "").slice(0, 400), d: Date.now() }); if (saved.asked.length > 1500) saved.asked.splice(0, saved.asked.length - 1500); persist("asked"); }
+async function getQuestions(opts) {
+  const old = askedFor().map((x) => x.q), recent = old.slice(-40);
+  const avoid = recent.length ? `\n\nThe student has already been given these questions. Do NOT repeat any of them or write the same question with different numbers or names; test different ideas or use new contexts:\n${recent.map((q) => "- " + q.replace(/\s+/g, " ").slice(0, 160)).join("\n")}` : "";
+  const d = await getJSON({ ...opts, prompt: opts.prompt + avoid });
+  const qs = d.questions || [], bad = [];
+  qs.forEach((q, i) => { if (old.some((o) => qSimilar(o, q.question)) || qs.slice(0, i).some((p) => qSimilar(p.question, q.question))) bad.push(i); });
+  if (bad.length) {   // one extra request at most, for just the repeated ones
+    try {
+      const r = await getJSON({ ...opts, prompt: opts.prompt + avoid + `\n\nAlso avoid these:\n${qs.map((q) => "- " + String(q.question).replace(/\s+/g, " ").slice(0, 160)).join("\n")}\n\nNOW write exactly ${bad.length} replacement question${bad.length > 1 ? "s" : ""}, each completely different from all of the above, matching in order: ${bad.map((i) => `${qs[i].number ? "number " + qs[i].number + ", " : ""}${qs[i].kind}, ${qs[i].marks} mark${qs[i].marks > 1 ? "s" : ""}`).join("; ")}.` });
+      (r.questions || []).slice(0, bad.length).forEach((nq, j) => { if (!old.some((o) => qSimilar(o, nq.question))) qs[bad[j]] = { ...nq, number: qs[bad[j]].number ?? nq.number }; });
+    } catch {}
+  }
+  d.questions = qs.filter((q, i) => !bad.includes(i) || !old.some((o) => qSimilar(o, q.question)) || qs.length <= 1);
+  rememberAsked(d.questions); return d;
 }
 function readImages(files) {
   return Promise.all([...files].slice(0, 12).map((f) => new Promise((ok) => {
@@ -545,7 +569,7 @@ $("qGo").addEventListener("click", async () => {
   $("qErr").textContent = ""; busy($("qGo"), true, "Writing questions…");
   const lib = $("qLib").checked, fromFile = lib ? quizFile : null;
   try {
-    const d = await getJSON({ system: system(), schema: QUIZ_SCHEMA, fromFile, library: lib && !fromFile ? libReq(topic || ctx().subject + " exam question", ["Question paper", "Mark scheme", "Specimen paper", "Specimen mark scheme"], { k: 10 }) : null, prompt:
+    const d = await getQuestions({ system: system(), schema: QUIZ_SCHEMA, fromFile, library: lib && !fromFile ? libReq(topic || ctx().subject + " exam question", ["Question paper", "Mark scheme", "Specimen paper", "Specimen mark scheme"], { k: 10 }) : null, prompt:
       `Write ${n} exam-style questions ${topic ? `on "${topic}"` : "covering a spread of the whole syllabus"} at ${$("qDiff").value} level, in the style of real ${ctx().board} ${ctx().level} ${ctx().subject} papers.
 Question types: ${type === "mcq" ? "all multiple choice" : type === "written" ? "all written (short answer, calculation, explain/describe)" : "about half multiple choice and half written"}.
 If past-paper excerpts are given, prefer reusing those real questions (with their real mark schemes) over writing new ones.
@@ -599,14 +623,16 @@ async function buildMixedExam(p, progress) {
   progress("Getting past papers (about 10 to 30 seconds the first time)…");
   const tick = setInterval(() => progress(`Getting past papers… ${Math.round((Date.now() - t0) / 1000)} s`), 1000);
   let r, j;
-  try { r = await fetch("/api/mix", { method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(150000), body: JSON.stringify({ code: c.code, m: p.m, target: p.marks, papers: 8, mcq: fmtOf(p).mcq }) }); j = await r.json().catch(() => ({})); }
+  try { r = await fetch("/api/mix", { method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(150000), body: JSON.stringify({ code: c.code, m: p.m, target: p.marks, papers: 8, mcq: fmtOf(p).mcq, seen: seenList() }) }); j = await r.json().catch(() => ({})); }
   catch { throw new Error("Getting the past papers took too long. Press Start again to retry."); }
   finally { clearInterval(tick); }
   if (!r.ok) throw new Error((j.error || "Couldn't get past papers.") + " Press Start again to retry.");
   if (!j.questions?.length) throw new Error(j.reason === "split" ? "These past papers are laid out in a way the app can't split into questions (for example multiple-choice papers). Try a real whole paper or an AI exam." : "No public past papers with mark schemes were found for this paper. Try an AI exam.");
   const qs = j.questions.map((q, i) => ({ number: String(i + 1), kind: "written", question: q.text, raw: true, marks: q.marks, markScheme: "", topic: "", explanation: "", options: [], correct: -1,
     source: q.label || `${q.name.replace(/\.pdf$/i, "")} Q${q.num}`, rel: q.rel, num: q.num, page: q.page, endPage: q.endPage || q.page }));
-  return { qs, from: j.papers, note: j.total === p.marks ? "" : `It came to ${j.total} marks instead of ${p.marks}, so the score is out of ${j.total}.` };
+  j.questions.forEach((q) => markSeen(q.id || q.name + "#" + q.num));
+  const rep = j.repeats ? ` ${j.repeats} question${j.repeats > 1 ? "s" : ""} you've had before ${j.repeats > 1 ? "were" : "was"} used, because you've done all the other public ones for this paper.` : "";
+  return { qs, from: j.papers, note: (j.total === p.marks ? "" : `It came to ${j.total} marks instead of ${p.marks}, so the score is out of ${j.total}.`) + rep };
 }
 async function buildAIExam(p, progress) {
   const f = fmtOf(p), c = ctx();
@@ -634,7 +660,7 @@ The marks of all items must add up to exactly ${p.marks}. Cover the syllabus the
   if (cur.length) chunks.push(cur);
   let done = 0; progress(`Writing the questions… part 1 of ${chunks.length}`);
   const write = async (ch) => {
-    const d = await getJSON({ system: system(), schema: MOCKQ, effort: "high", prompt:
+    const d = await getQuestions({ system: system(), schema: MOCKQ, effort: "high", prompt:
       `${about}\n\nWrite these question parts of a new exam paper, exactly as planned (same numbers, kinds, marks and topics). Parts sharing a question number belong to one question: put the shared stem, data or diagram in the first part.
 ${ch.map((x) => `- ${x.number} [${x.kind}, ${x.marks} mark${x.marks > 1 ? "s" : ""}] ${x.topic}: ${x.idea}`).join("\n")}
 ${HARDER}
@@ -858,7 +884,7 @@ $("tpQ").addEventListener("keydown", (e) => { if (e.key === "Enter") $("tpGo").c
 $("tpPractise").addEventListener("click", async () => {
   const q = $("tpQ").value.trim(); busy($("tpPractise"), true, "Pulling out the questions…"); $("tpErr").textContent = "";
   try {
-    const d = await getJSON({ system: system(), schema: QUIZ_SCHEMA, library: libReq(q, ["Question paper", "Mark scheme", "Specimen paper", "Specimen mark scheme"], { k: 16 }), prompt:
+    const d = await getQuestions({ system: system(), schema: QUIZ_SCHEMA, library: libReq(q, ["Question paper", "Mark scheme", "Specimen paper", "Specimen mark scheme"], { k: 16 }), prompt:
       `From the real past-paper excerpts provided, pull out up to 10 real questions on "${q}". Keep the original wording, marks and data, and use the matching mark scheme excerpts for markScheme (if a mark scheme isn't in the excerpts, write one in the board's style). Give each one's source paper and question number.
 ${QUIZ_RULES}` });
     tpQuiz.set(d.questions);
@@ -1558,7 +1584,7 @@ $("cwTable").innerHTML = `<h3>What each command word needs</h3><div class="md"><
 const cwQuiz = makeQuiz($("cwQuiz"));
 $("cwGo").addEventListener("click", async () => {
   const w = $("cwWord").value, def = CMD.find((c) => c[0] === w)[1]; $("cwErr").textContent = ""; busy($("cwGo"), true, "Writing questions…");
-  try { const d = await getJSON({ system: system(), schema: QUIZ_SCHEMA, library: libReq(w + " " + (ctx().topic || ""), ["Question paper", "Mark scheme"], { k: 6 }), prompt:
+  try { const d = await getQuestions({ system: system(), schema: QUIZ_SCHEMA, library: libReq(w + " " + (ctx().topic || ""), ["Question paper", "Mark scheme"], { k: 6 }), prompt:
     `Write 3 written exam questions for this syllabus that each use the command word "${w}" (${def}). Spread them across topics${ctx().topic ? `, mainly ${ctx().topic}` : ""}. The markScheme must reward exactly what "${w}" requires (and nothing extra), and the explanation must say what "${w}" needed and the most common way students lose marks on it.\n${QUIZ_RULES}` });
     cwQuiz.set(d.questions); } catch (e) { $("cwErr").textContent = e.message; }
   busy($("cwGo"), false);
@@ -1578,7 +1604,7 @@ onShow.prac = () => {
 };
 $("prGo").addEventListener("click", async () => {
   const sk = $("prSkill").value; $("prErr").textContent = ""; busy($("prGo"), true, "Setting up the experiment…");
-  try { const d = await getJSON({ system: system(), schema: QUIZ_SCHEMA, library: libReq(sk + " practical experiment results table graph", ["Question paper", "Mark scheme", "Specimen paper"], { k: 8 }), prompt:
+  try { const d = await getQuestions({ system: system(), schema: QUIZ_SCHEMA, library: libReq(sk + " practical experiment results table graph", ["Question paper", "Mark scheme", "Specimen paper"], { k: 8 }), prompt:
     `Write a practical-paper style task for this syllabus that trains "${sk}". Describe a realistic experiment from the syllabus's practical work (with real-looking data in a Markdown table where useful), then ask 4 written questions on it worth 1-4 marks each, like the practical / alternative-to-practical / experimental-skills papers. Use the real past-paper excerpts' style if given. Mark schemes must use the board's practical-paper conventions (units in headings, consistent significant figures, plotting rules, specific improvements rather than "be more careful").\nPut the full experiment description in the first question, and refer back to it in the others.\n${QUIZ_RULES}` });
     prQuiz.set(d.questions); } catch (e) { $("prErr").textContent = e.message; }
   busy($("prGo"), false);
@@ -1631,7 +1657,7 @@ ${sheet ? "\nMy formula sheet, to pick from:\n" + sheet.slice(0, 6000) : ""}` }]
 });
 $("enQuiz").addEventListener("click", async () => {
   const weak = weakTopics(ctx().key, 5); busy($("enQuiz"), true, "Writing questions…"); $("enErr").textContent = "";
-  try { const d = await getJSON({ system: system(), schema: QUIZ_SCHEMA, effort: "low", prompt: `Write 10 quick multiple-choice questions for a last-night check${weak.length ? `, mostly on my weak topics: ${weak.map((w) => w.t).join(", ")}` : " across the most examined topics"}.\n${QUIZ_RULES}` });
+  try { const d = await getQuestions({ system: system(), schema: QUIZ_SCHEMA, effort: "low", prompt: `Write 10 quick multiple-choice questions for a last-night check${weak.length ? `, mostly on my weak topics: ${weak.map((w) => w.t).join(", ")}` : " across the most examined topics"}.\n${QUIZ_RULES}` });
     enQuiz.set(d.questions); } catch (e) { $("enErr").textContent = e.message; }
   busy($("enQuiz"), false);
 });
@@ -1972,8 +1998,9 @@ addEventListener("beforeunload", (e) => { if (mock && !mock.marking) { e.prevent
 const ppState = { kind: "mcq", qs: [] };
 const allPattern = () => papers().filter((p) => p.m).map((p) => `(?:${p.m})`).join("|") || "^$";
 const ppPattern = () => { const v = $("ppPaper").value; return v === "all" || v === "" ? allPattern() : papers()[+v]?.m || "^$"; };
-const seenList = () => local.get("seen:" + ctx().key, []);
-function markSeen(id) { const l = seenList().filter((x) => x !== id); l.push(id); local.set("seen:" + ctx().key, l.slice(-3000)); }
+// Past-paper questions a student has been given, saved to their account so they don't come back on any device.
+const seenList = () => { const p = ctx().key + "|"; return saved.seen.filter((x) => x.startsWith(p)).map((x) => x.slice(p.length)); };
+function markSeen(id) { const x = ctx().key + "|" + id; if (saved.seen.includes(x)) return; saved.seen.push(x); if (saved.seen.length > 8000) saved.seen.splice(0, saved.seen.length - 8000); persist("seen"); }
 const missKey = () => "ppMiss:" + ctx().key;
 function markMiss(id, wrong, text) { const l = local.get(missKey(), []).filter((x) => x !== id); if (wrong) l.push(id); local.set(missKey(), l.slice(-200));
   if (!wrong && text) { const m = saved.mistakes.find((x) => x.k === ctx().key && x.question === text && !x.fixed); if (m) fixMistake(m.id); } }
@@ -2034,16 +2061,19 @@ async function fetchMore() {
     let qs = j.questions.filter((q) => !run.qs.some((x) => x.id === q.id)); if (filt) qs = qs.filter(filt); if (ses.minMarks) qs = qs.filter((q) => q.marks >= ses.minMarks);
     for (const q of qs.slice(0, run.n - run.qs.length)) { run.qs.push({ ...q, raw: true }); got++; if (run.examMode) run.end += q.marks * 60000; }
     body.seen.push(...j.questions.map((q) => q.id));
-    if (!j.questions.length && j.exhausted && ses.src === "unseen") body.seen = run.qs.map((q) => q.id);   // everything seen: allow repeats
+    if (!j.questions.length && j.exhausted && ses.src === "unseen" && run.repeat) body.seen = run.qs.map((q) => q.id);   // the student chose to repeat
+    else if (!j.questions.length && j.exhausted) { run.ranOut = true; break; }
     else if (!j.questions.length || ses.src === "mistakes") break;
   }
   return got;
 }
 $("ppGo").addEventListener("click", async () => {
   $("ppErr").textContent = ""; busy($("ppGo"), true, "Getting questions…");
-  run = { n: ses.n, qs: [], i: 0, res: [], deferred: ses.exam || ses.exp === "end", examMode: ses.exam, end: Date.now() + (ses.exam ? 0 : ses.time * 60000), timed: ses.exam || ses.time > 0, t: null };
+  const repeat = ppRepeat; ppRepeat = false;
+  run = { n: ses.n, qs: [], i: 0, res: [], deferred: ses.exam || ses.exp === "end", examMode: ses.exam, end: Date.now() + (ses.exam ? 0 : ses.time * 60000), timed: ses.exam || ses.time > 0, t: null, repeat };
   try {
     await fetchMore();
+    if (!run.qs.length && run.ranOut) { run = null; busy($("ppGo"), false); return ranOut(); }
     if (!run.qs.length) throw new Error(ses.src === "mistakes" ? "You have no past-paper mistakes saved for this subject yet." : "No questions matched these choices in the public papers. Try Mixed, another paper, or more topics.");
     $("ppSetup").hidden = true; $("ppLead").textContent = "Practice session";
     if (run.timed) { clearInterval(run.t); run.t = setInterval(ppTick, 1000); }
@@ -2051,10 +2081,26 @@ $("ppGo").addEventListener("click", async () => {
   } catch (e) { $("ppErr").textContent = e.message; console.error(e); run = null; }
   busy($("ppGo"), false);
 });
+let ppRepeat = false;
+// Before 3.8 the list of done questions was kept only in this browser: move it to the account once.
+function migrateSeen() {
+  const pre = lkey("seen:"); let n = 0;
+  for (const k of Object.keys(localStorage)) if (k.startsWith(pre)) { try { for (const id of JSON.parse(localStorage.getItem(k)) || []) { const x = k.slice(pre.length) + "|" + id; if (!saved.seen.includes(x)) { saved.seen.push(x); n++; } } } catch {} localStorage.removeItem(k); }
+  if (n) persist("seen");
+}
+// Every public past-paper question for these choices has been done: ask instead of quietly repeating.
+function ranOut(mid) {
+  const html = `<div class="tile"><b>${mid ? "That's every new question for these choices." : "You've done every public past-paper question for these choices."}</b><p class="muted">The boards only publish a few recent papers for free, so this happens. Pick what to do next:</p>
+    <div class="row"><button type="button" class="gold small" id="roRepeat">Repeat ones I've done</button><button type="button" class="ghost small" id="roAI">New AI-written questions</button><button type="button" class="ghost small" id="roOther">Change my choices</button></div></div>`;
+  if (mid) $("ppBox").insertAdjacentHTML("afterbegin", html); else $("ppBox").innerHTML = html;
+  $("roRepeat").addEventListener("click", () => { $("ppBox").innerHTML = ""; if (run) ppReset(); ppRepeat = true; $("ppGo").click(); });
+  $("roAI").addEventListener("click", () => { $("ppBox").innerHTML = ""; if (run) ppReset(); show("quiz"); });
+  $("roOther").addEventListener("click", () => { $("ppBox").innerHTML = ""; if (run) ppReset(); $("ppSetup").scrollIntoView({ behavior: "smooth" }); });
+}
 function ppTick() { if (!run || !run.timed || run.over) return; const left = Math.max(0, Math.round((run.end - Date.now()) / 1000)); const el = $("ppClock"); if (el) el.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`; if (left <= 0) { toast("Time's up. Your session was handed in."); endSession(); } }
 async function ppNext() {
   run.i++;
-  if (run.i >= run.qs.length) { if (run.qs.length < run.n) { $("ppBox").innerHTML = '<p class="muted"><span class="spin"></span>Getting more questions…</p>'; try { await fetchMore(); } catch {} } if (run.i >= run.qs.length) return endSession(); }
+  if (run.i >= run.qs.length) { if (run.qs.length < run.n) { $("ppBox").innerHTML = '<p class="muted"><span class="spin"></span>Getting more questions…</p>'; try { await fetchMore(); } catch {} } if (run.i >= run.qs.length) { const out = run.ranOut; await endSession(); if (out) ranOut(true); return; } }
   renderPP(); if (run.qs.length - run.i < 3) fetchMore().catch(() => {});
 }
 function renderPP() {
@@ -2656,7 +2702,7 @@ onShow.users = () => { if (!document.body.classList.contains("owner")) return sh
   if (info.user.id !== PROFILE) { localStorage.setItem("sm:profile", JSON.stringify(info.user.id)); location.reload(); return; }
   me = info.user; profiles = [me]; renderMe(); $("accInvite").hidden = !info.admin; $("accTest").hidden = !info.admin; document.body.classList.toggle("owner", !!info.admin);
   if (!info.hasCode) setTimeout(() => toast("Tip: get a recovery code in Settings, in case you forget your password."), 4000);
-  await loadSaved(); renderCountdown(); loadChat(); checkStatus(); updatePoints(); booted = true;
+  await loadSaved(); migrateSeen(); renderCountdown(); loadChat(); checkStatus(); updatePoints(); booted = true;
   show(local.get("tab", "home"));
   loadLibFiles();
 })();

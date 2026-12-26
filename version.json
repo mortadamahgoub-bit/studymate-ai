@@ -1,6 +1,6 @@
 {
-  "version": "3.7.0",
-  "notes": "Users page for the owner: every student with join date, last active and AI use, their progress and mocks, daily AI limits (default and per student, kept through restarts), password reset, pause, sign out everywhere, delete, invite code and link. Students see a note on what the owner can and can't see.",
+  "version": "3.8.0",
+  "notes": "No repeated questions: past-paper questions you've had are saved to your account and skipped everywhere (practice, mocks), AI-written questions are checked against the ones you've had (even with only the numbers changed) and replaced. When new questions run out, you choose: repeat, AI-written, or change your choices.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -37,11 +37,11 @@
     },
     {
       "path": "pastpapers.mjs",
-      "sha256": "52c6bfc92b9c2141b92cd678cd004502f08e537258c1ac3d155b79ba963ad815"
+      "sha256": "eb7e02fd48f8f0662cd276b8e2aec34add05622811db145586ac323b514dbe6f"
     },
     {
       "path": "public/app.js",
-      "sha256": "4470aebec98240a0ac7494f549135bb0a0bde9aa646ec9391bb7714a73b14006"
+      "sha256": "cdb903ba39ab014e97926d3579710da925272b522251f775f4f5f9d6ae6265c6"
     },
     {
       "path": "public/icons/apple-touch-icon.png",
@@ -237,7 +237,7 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "176a54f6f2e321c0f0b8e4ebf5c5dc77bd4cd1aeec11f4715a122b0ad9551a36"
+      "sha256": "39f4dc3a067a31db2f1578b7293aab0f9714e6503e33dc3c31f528ed94664361"
     },
     {
       "path": "store.mjs",

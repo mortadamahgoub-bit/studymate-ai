@@ -177,7 +177,8 @@ export function splitQuestions(pages) {
 // Only the question papers are needed to start; their mark schemes load in the background while the student works.
 const msPending = new Map();                             // question paper rel -> promise of its mark scheme
 async function pool(list, n, fn) { const out = []; let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < list.length) { const k = i++; out[k] = await fn(list[k]); } })); return out; }
-export async function buildMix(library, code, pattern, target, nPapers = 8, mcq = 0) {
+export async function buildMix(library, code, pattern, target, nPapers = 8, mcq = 0, seen = []) {
+  const skip = new Set(seen);
   const re = new RegExp(pattern, "i");
   let rels = Object.keys(library.files).filter((r) => re.test(path.basename(r)) && (library.files[r].url ? true : library.markSchemeFor(r))).sort(() => Math.random() - 0.5).slice(0, nPapers);
   const local = rels.filter((r) => !library.files[r].url).length;
@@ -197,7 +198,9 @@ export async function buildMix(library, code, pattern, target, nPapers = 8, mcq 
     while (loaded.length > MAX_ONLINE) library.dropVirtual(loaded.shift());
   }
   // Split every paper into whole questions, then take one random question from each paper in turn until the total is reached.
-  const byPaper = rels.map((rel) => splitQuestions(library.files[rel]?.pages || []).map((q) => ({ ...q, rel, name: path.basename(rel) })).sort(() => Math.random() - 0.5)).filter((l) => l.length);
+  // Questions the student has had before go to the back, so they're only used if there aren't enough new ones.
+  const byPaper = rels.map((rel) => splitQuestions(library.files[rel]?.pages || []).map((q) => ({ ...q, rel, name: path.basename(rel), id: path.basename(rel) + "#" + q.num })).map((q) => ({ ...q, seen: skip.has(q.id) }))
+    .sort(() => Math.random() - 0.5).sort((a, b) => a.seen - b.seen)).filter((l) => l.length);
   if (!byPaper.length) return { questions: [], papers: [], reason: rels.length ? "split" : "none" };
   const picked = []; let got = 0, progress = true;
   // Papers with a multiple-choice section: take exactly that many 1-mark questions first, then only longer ones.
@@ -224,7 +227,7 @@ export async function buildMix(library, code, pattern, target, nPapers = 8, mcq 
     q.label = `${m.session ? m.session + " " : ""}${m.year || ""}${m.board === "cambridge" && m.paper ? " Paper " + m.paper : ""}, Q${q.num}`.trim();
     q.text = tidy(q.text.replace(new RegExp(`^${q.num}\\s+`), ""));
   }
-  return { questions: picked, total: got, papers: [...new Set(picked.map((q) => q.name))], local };
+  return { questions: picked, total: got, papers: [...new Set(picked.map((q) => q.name))], local, repeats: picked.filter((q) => q.seen).length };
 }
 // Before marking: wait for the mark schemes of these papers to finish loading.
 export async function marksReady(library, rels) {

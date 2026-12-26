@@ -319,7 +319,7 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === "/api/pp/status" && req.method === "GET") return send(res, 200, loadStatus(String(url.searchParams.get("code") || "")));
     if (url.pathname === "/api/mix" && req.method === "POST") {
       const b = await readBody(req);
-      try { return send(res, 200, await buildMix(library, String(b.code || ""), String(b.m || "^$"), Math.max(1, Math.min(200, +b.target || 60)), Math.max(1, Math.min(10, +b.papers || 8)), Math.max(0, Math.min(40, +b.mcq || 0)))); }
+      try { return send(res, 200, await buildMix(library, String(b.code || ""), String(b.m || "^$"), Math.max(1, Math.min(200, +b.target || 60)), Math.max(1, Math.min(10, +b.papers || 8)), Math.max(0, Math.min(40, +b.mcq || 0)), Array.isArray(b.seen) ? b.seen.slice(-3000).map(String) : [])); }
       catch (e) { return send(res, 502, { error: "Couldn't get past papers: " + e.message }); }
     }
     if (url.pathname === "/api/pp/pdf" && req.method === "GET") {   // the original paper, so the browser can show questions exactly as printed
