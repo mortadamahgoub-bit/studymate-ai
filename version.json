@@ -1,6 +1,6 @@
 {
-  "version": "3.11.2",
-  "notes": "Fix: Edexcel question papers are now paired with the mark scheme from the same exam series (January papers were getting the October mark scheme). Each pair is also checked against the mark scheme's front page before it's used for marking.",
+  "version": "3.12.0",
+  "notes": "Every mark is now double-checked by a second examiner (mocks, papers done on paper, Practice, Quiz me, Mark my work, Script checker). It marks without seeing the first mark; disagreements are settled against the mark scheme and one final mark is shown. Test the marking includes it.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -41,7 +41,7 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "9fb0413c007fcc8fe0a98f068cba11e81240a09098c88beab7e26d44e78904ef"
+      "sha256": "4c63fa38f05a738e69340a3a4ae9914019e1a26196a2a8ad9f7ffdb8865d5c31"
     },
     {
       "path": "public/icons/apple-touch-icon.png",
@@ -61,7 +61,7 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "6d04e4d317a165d8cff6498764ff8abf94aa87e460bcc7d2547d78b9d53950f1"
+      "sha256": "c73f73fb65ca5549e23f6ffecc605e04960e922b49fffaf42992cdabbb6f1a39"
     },
     {
       "path": "public/manifest.webmanifest",

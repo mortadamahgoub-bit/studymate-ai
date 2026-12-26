@@ -554,8 +554,10 @@ function makeQuiz(box, { onDone, onAnswer } = {}) {
       const fb = await streamChat({ effort: "high", library: libReq(q.question, ["Mark scheme", "Examiner report"], { tips: true }), system: system(EXAMINER), messages: [{ role: "user", content:
         `Question (${q.marks} marks):\n${q.question}\n\nMark scheme:\n${q.markScheme}\n\nStudent answer:\n${q.answer}\n\nMark this answer against the mark scheme. Start with exactly "Score: X/${q.marks}" on its own line. Then list which marking points were awarded and which were missed, and finish with a model full-mark answer.` }],
         onText: (t) => { card.querySelector(".fb")?.remove(); card.insertAdjacentHTML("beforeend", `<div class="fb md">${md(t)}</div>`); } });
-      const sc = scoreOf(fb); q.got = sc ? Math.min(sc[0], q.marks) : 0; q.fb = fb;
-      if (settings.doubleCheck) { card.querySelector(".fb")?.insertAdjacentHTML("beforeend", '<p class="muted"><span class="spin"></span>A second AI is checking the mark…</p>'); q.fb += await secondMarkNote({ question: q.question, markScheme: q.markScheme, answer: q.answer, marks: q.marks, got: q.got }); }
+      const sc = scoreOf(fb); q.fb = fb;
+      card.querySelector(".fb")?.insertAdjacentHTML("beforeend", '<p class="muted"><span class="spin"></span>Checking: a second examiner is marking this too…</p>');
+      const dc = await checkMark({ question: q.question, markScheme: q.markScheme, answer: q.answer, marks: q.marks, got: sc ? sc[0] : 0, first: fb });
+      q.got = dc.got; q.fb = fb + "\n\n" + dc.note + (dc.changed ? `\n\n**Final mark: ${dc.got}/${q.marks}**` : "");
       finish(q);
     } catch (err) { q.fb = "⚠️ " + err.message; }
     render();
@@ -848,18 +850,25 @@ summary: 2-3 sentences on strengths and what to fix. tips: up to 4 examiner tips
       await fetch("/api/mix/ms", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rels: [...new Set(raw.map((q) => q.rel))] }) }).catch(() => {});
       msq = raw.map((q) => ({ rel: q.rel, num: q.num }));
     }
-    const r = await getJSON({ system: system(EXAMINER), schema: MOCK_RESULT, effort: "high", fromFile, images, msq,
-      library: libReq(`${p.p} grade thresholds boundaries examiner report common errors`, ["Grade thresholds", "Examiner report"], { k: 6 }), prompt });
+    const args = { system: system(EXAMINER), effort: "high", fromFile, images, msq,
+      library: libReq(`${p.p} grade thresholds boundaries examiner report common errors`, ["Grade thresholds", "Examiner report"], { k: 6 }), prompt };
+    const r = await getJSON({ ...args, schema: MOCK_RESULT });
+    // MCQ with a known answer is marked by the app, not the AI.
+    if (mock.qs) for (const q of r.questions) { const src = mock.qs.find((x, i) => String(x.number || i + 1) === String(q.number)); if (src?.kind === "mcq" && src.pick != null && src.correct != null && !mock.paper) q.awarded = src.pick === src.correct ? src.marks : 0; }
+    r.total = r.questions.reduce((a, q) => a + q.awarded, 0);
+    const view = (dc) => { const pct = r.max ? Math.round((r.total / r.max) * 100) : 0; box.innerHTML = mockLabel() + `<div class="box"><div class="score">${r.total} / ${r.max}</div><p><b>${pct}%</b> · estimated grade <b>${esc(r.grade)}</b> · time used ${used} of ${p.min} min</p>
+      ${dcPaperHTML(dc)}<p class="muted">${esc(r.gradeNote)}</p><div class="md">${md(r.summary)}</div>
+      ${r.tips.length ? `<h3>Examiner tips</h3><ul>${r.tips.map((t) => `<li>${mdInline(t)}</li>`).join("")}</ul>` : ""}
+      ${fromFile ? `<p><a href="${fileURL(fromFile)}" target="_blank" rel="noopener">Open the paper</a></p>` : ""}</div>
+      <h3>Question by question</h3>${r.questions.map((q) => `<div class="q"><h4>${esc(q.number)} · ${esc(q.topic)} · <b>${q.awarded}/${q.max}</b></h4><div class="md">${md(q.feedback)}</div>${q.dc ? `<p class="muted small">Double check: ${mdInline(q.dc)}</p>` : ""}</div>`).join("")}
+      ${dc ? '<button type="button" id="mkAgain">Sit another paper</button>' : ""}`; };
+    view(null);
+    const dc = await checkPaper(args, r);
     const pct = r.max ? Math.round((r.total / r.max) * 100) : 0;
     for (const q of r.questions) { record(q.topic, q.awarded, q.max, "mock"); if (q.awarded < q.max && mock.qs) { const src = mock.qs.find((x, i) => String(x.number || i + 1) === String(q.number)); if (src) { addCard(src.question, src.markScheme + "\n\n" + src.explanation, "missed"); addMistake({ ...src, answer: src.kind === "mcq" ? src.options[src.pick] : src.answer, why: q.feedback }); } } }
     if (mock.pendId) local.set("pendingMocks", local.get("pendingMocks", []).filter((y) => y.id !== mock.pendId));
-    saved.progress.push({ k: ctx().key, t: "MOCK: " + p.p, s: r.total, m: r.max, src: "mockpaper", d: Date.now(), g: r.grade }); persist("progress");
-    box.innerHTML = mockLabel() + `<div class="box"><div class="score">${r.total} / ${r.max}</div><p><b>${pct}%</b> · estimated grade <b>${esc(r.grade)}</b> · time used ${used} of ${p.min} min</p>
-      <p class="muted">${esc(r.gradeNote)}</p><div class="md">${md(r.summary)}</div>
-      ${r.tips.length ? `<h3>Examiner tips</h3><ul>${r.tips.map((t) => `<li>${mdInline(t)}</li>`).join("")}</ul>` : ""}
-      ${fromFile ? `<p><a href="${fileURL(fromFile)}" target="_blank" rel="noopener">Open the paper</a></p>` : ""}</div>
-      <h3>Question by question</h3>${r.questions.map((q) => `<div class="q"><h4>${esc(q.number)} · ${esc(q.topic)} · <b>${q.awarded}/${q.max}</b></h4><div class="md">${md(q.feedback)}</div></div>`).join("")}
-      <button type="button" id="mkAgain">Sit another paper</button>`;
+    saved.progress.push({ k: ctx().key, t: "MOCK: " + p.p, s: r.total, m: r.max, src: "mockpaper", d: Date.now(), g: r.grade, dc: dc.checked ? 1 : 0 }); persist("progress");
+    view(dc); void pct;
   } catch (e) {
     $("mkMarking")?.remove(); $("mkErr").textContent = "Marking failed: " + e.message + ". Your answers are still here, so you can try again.";
     box.insertAdjacentHTML("afterbegin", '<button type="button" id="mkRetry">Try marking again</button>');
@@ -929,9 +938,11 @@ End with a line "Topic: <syllabus topic>".`;
     out.insertAdjacentHTML("beforeend", calcNote(t + "\n"));
     mLast = { question: q, answer: a, marks, imgs: mImgs.slice(), text: t };
     $("mOut").insertAdjacentHTML("beforeend", `<div class="row noprint" style="margin-top:10px"><button type="button" class="ghost small" id="mModel">Compare with a model answer</button>${speakBtn()}</div><div id="mModelOut"></div>`);
-    if (settings.doubleCheck) { $("mOut").insertAdjacentHTML("beforeend", '<p class="muted" id="mDC"><span class="spin"></span>A second AI is checking the mark…</p>');
-      const note = await secondMarkNote({ question: q || "(in the photos)", markScheme: "", answer: a || "(in the photos)", marks, got: scoreOf(t)?.[0], images: mImgs, firstMarking: t }); $("mDC").outerHTML = `<div class="md">${md(note)}</div>`; }
-    const sc = scoreOf(t); if (sc) { record(topicOf(t) || ctx().topic, sc[0], sc[1], "mark"); if (sc[0] < sc[1]) addMistake({ question: q || "(question in your photo)", answer: a || "(answer in your photo)", marks, got: sc[0], markScheme: (t.split(/model full-mark answer/i)[1] || "").slice(0, 1500), topic: topicOf(t) || ctx().topic, kind: q ? "written" : "photo", options: [], explanation: "" }); if (sc[0] < sc[1] && q) addCard(q, "Model answer and marking points: see your marked answer.\n\n" + t.split(/model full-mark answer/i)[1]?.slice(0, 1200) || "", "missed"); }
+    let sc = scoreOf(t);
+    if (sc) { $("mOut").insertAdjacentHTML("beforeend", '<p class="muted" id="mDC"><span class="spin"></span>Checking: a second examiner is marking this too…</p>');
+      const dc = await checkMark({ question: q || "(in the photos)", markScheme: "", answer: a || "(in the photos)", marks: sc[1], got: sc[0], images: mImgs, first: t });
+      $("mDC").outerHTML = `<div class="md">${md(dc.note + (dc.changed ? `\n\n**Final mark: ${dc.got}/${sc[1]}**` : ""))}</div>`; sc = [dc.got, sc[1]]; }
+    if (sc) { record(topicOf(t) || ctx().topic, sc[0], sc[1], "mark"); if (sc[0] < sc[1]) addMistake({ question: q || "(question in your photo)", answer: a || "(answer in your photo)", marks, got: sc[0], markScheme: (t.split(/model full-mark answer/i)[1] || "").slice(0, 1500), topic: topicOf(t) || ctx().topic, kind: q ? "written" : "photo", options: [], explanation: "" }); if (sc[0] < sc[1] && q) addCard(q, "Model answer and marking points: see your marked answer.\n\n" + t.split(/model full-mark answer/i)[1]?.slice(0, 1200) || "", "missed"); }
   } catch (e) { out.style.display = "none"; $("mErr").textContent = e.message; }
   busy($("mGo"), false);
 });
@@ -1442,17 +1453,55 @@ function secondModel(images) {
   if (images?.length) return ["nvidia/nemotron-3.5-super-vl:free", "google/gemma-4-31b-it:free"].find((m) => ids.includes(m)) || cur;
   return ["nvidia/nemotron-3-ultra-550b-a55b:free", "z-ai/glm-5.3:free", "google/gemma-4-31b-it:free"].find((m) => m !== cur && ids.includes(m)) || cur;
 }
+// Every mark is checked by a second examiner (always on, whatever the Double-check setting says).
+// The second examiner marks blind (it never sees the first mark), with a different model where one is available.
+// If the two differ by a mark or more, a third request settles it strictly by the mark scheme, and only that final mark is kept.
+// If the check can't run (error, daily limit), the first mark stays and the student is told it wasn't double-checked.
 const MARK2 = { type: "object", additionalProperties: false, required: ["score", "reason"], properties: { score: { type: "number" }, reason: { type: "string" } } };
-async function secondMarkNote({ question, markScheme, answer, marks, got, images = [] }) {
+const SETTLE = { type: "object", additionalProperties: false, required: ["score", "note"], properties: { score: { type: "number" }, note: { type: "string" } } };
+const clampMark = (v, max) => Math.max(0, Math.min(max, Math.round((Number(v) || 0) * 2) / 2));
+async function checkMark({ question, markScheme, answer, marks, got, images = [], first = "" }) {
+  got = clampMark(got, marks);
   try {
-    const r = await getJSON({ model: secondModel(images), system: system(EXAMINER), schema: MARK2, images, prompt:
-      `Mark this answer on your own, as a second examiner.\nQuestion (${marks} marks): ${question}\n${markScheme ? "Mark scheme:\n" + markScheme + "\n" : ""}Student's answer: ${answer}${images.length ? "\n(The photos show the question and/or the student's working.)" : ""}\n\nscore: the marks you award out of ${marks}. reason: one or two sentences on which marking points were earned or missed.` });
-    const s2 = Math.max(0, Math.min(marks, Math.round(r.score * 2) / 2));
-    if (got == null) return `\n\n**Second marker:** ${s2}/${marks}. ${r.reason}`;
-    return Math.abs(s2 - got) < 1 ? `\n\n✅ **Double-checked:** a second AI also gave ${s2}/${marks}.`
-      : `\n\n⚠️ **The two AI markers disagree.** The first gave ${got}/${marks}, the second gave ${s2}/${marks}: ${r.reason} Check this one against the mark scheme, or ask your teacher.`;
-  } catch (e) { return `\n\n_(Couldn't double-check: ${e.message})_`; }
+    const ctxt = `Question (${marks} marks): ${question}\n${markScheme ? "Mark scheme:\n" + markScheme + "\n" : ""}Student's answer: ${answer}${images.length ? "\n(The photos show the question and/or the student's working.)" : ""}`;
+    const r = await getJSON({ model: secondModel(images), system: system(EXAMINER), schema: MARK2, effort: "medium", images, prompt:
+      `Mark this answer on your own, strictly against the mark scheme, as an independent second examiner.\n${ctxt}\n\nscore: the marks you award out of ${marks}. reason: one or two sentences on which marking points were earned or missed.` });
+    const s2 = clampMark(r.score, marks);
+    if (Math.abs(s2 - got) < 1) return { got, checked: true, note: `✅ **Double-checked:** a second examiner gave the same mark.` };
+    const st = await getJSON({ system: system(EXAMINER), schema: SETTLE, effort: "high", images, prompt:
+      `Two examiners marked this answer and disagree. Decide the correct mark strictly by the mark scheme: award only what the scheme credits, and every point it does credit.\n${ctxt}\n\nExaminer A gave ${got}/${marks}:\n${String(first).slice(0, 2500)}\n\nExaminer B gave ${s2}/${marks}: ${r.reason}\n\nscore: the correct mark out of ${marks}. note: one sentence, written to the student, on the marking point that decided it.` });
+    const fin = clampMark(st.score, marks);
+    return { got: fin, checked: true, changed: fin !== got, note: fin === got ? `✅ **Double-checked:** the mark was checked again against the mark scheme and stands. ${st.note}` : `🔁 **Corrected by the double check:** ${got} → **${fin}/${marks}**. ${st.note}` };
+  } catch (e) { return { got, checked: false, note: `_Not double-checked this time (${e.message}). This is the first examiner's mark._` }; }
 }
+// Whole papers (mocks, papers done on paper, Script checker): one blind second marking of the whole paper, then one request to settle all disagreements.
+const PAPER2 = { type: "object", additionalProperties: false, required: ["questions"], properties: { questions: { type: "array", items: { type: "object", additionalProperties: false, required: ["number", "awarded", "reason"], properties: { number: { type: "string" }, awarded: { type: "number" }, reason: { type: "string" } } } } } };
+const SETTLEP = { type: "object", additionalProperties: false, required: ["questions", "grade", "gradeNote"], properties: { questions: { type: "array", items: { type: "object", additionalProperties: false, required: ["number", "awarded", "note"], properties: { number: { type: "string" }, awarded: { type: "number" }, note: { type: "string" } } } }, grade: { type: "string" }, gradeNote: { type: "string" } } };
+async function checkPaper(args, r, why = (q) => q.feedback || q.lost || "") {
+  const norm = (n) => String(n).replace(/[\s()]/g, "").toLowerCase();
+  try {
+    const b = await getJSON({ ...args, model: secondModel(args.images), schema: PAPER2, prompt: args.prompt + `\n\nYou are an independent second examiner. Mark every question yourself, strictly against the mark scheme. For this check give only "questions": one entry per question with its number exactly as given, the marks you award, and a short reason.` });
+    const B = new Map(b.questions.map((q) => [norm(q.number), q]));
+    const diff = r.questions.filter((q) => { const o = B.get(norm(q.number)); return o && Math.abs(clampMark(o.awarded, q.max) - q.awarded) >= 1; });
+    if (!diff.length) return { checked: true, changes: [] };
+    const st = await getJSON({ ...args, schema: SETTLEP, effort: "high", prompt: args.prompt + `\n\nTwo examiners marked this paper and disagree on ${diff.length} question${diff.length > 1 ? "s" : ""}. For each one below, decide the correct mark strictly by the mark scheme (only what it credits, and every point it does credit):\n` +
+      diff.map((q) => { const o = B.get(norm(q.number)); return `Question ${q.number} (${q.max} marks): examiner A gave ${q.awarded} (${String(why(q)).slice(0, 400)}); examiner B gave ${clampMark(o.awarded, q.max)} (${o.reason})`; }).join("\n") +
+      `\n\nquestions: one entry per question listed above, with the final mark and a one-sentence note to the student on what decided it. grade and gradeNote: the estimated grade for the paper after these final marks (use thresholds from the excerpts if given, otherwise label it approximate).` });
+    const changes = [];
+    for (const q of diff) {
+      const f = st.questions.find((x) => norm(x.number) === norm(q.number)); if (!f) continue;
+      const fin = clampMark(f.awarded, q.max); if (fin !== q.awarded) changes.push({ number: q.number, topic: q.topic, from: q.awarded, to: fin, note: f.note }); q.awarded = fin; q.dc = fin === q.awarded ? f.note : f.note;
+    }
+    const old = r.total; r.total = r.questions.reduce((a, q) => a + q.awarded, 0);
+    if (changes.length && st.grade) { r.grade = st.grade; if ("gradeNote" in r) r.gradeNote = st.gradeNote; }
+    if (r.topics) for (const c of changes) { const t = r.topics.find((t) => t.topic === c.topic); if (t) t.awarded = Math.max(0, Math.min(t.max, t.awarded + c.to - c.from)); }
+    return { checked: true, changes, old };
+  } catch (e) { return { checked: false, error: e.message, changes: [] }; }
+}
+const dcPaperHTML = (dc) => !dc ? '<div class="verdict"><span class="spin"></span>A second examiner is checking these marks. The final marks will appear here.</div>'
+  : !dc.checked ? `<p class="muted"><i>Not double-checked this time (${esc(dc.error || "error")}). These are the first examiner's marks.</i></p>`
+  : !dc.changes.length ? '<div class="verdict good">✅ Double-checked: a second examiner agreed with these marks (any small differences were settled by the mark scheme).</div>'
+  : `<div class="verdict">🔁 Double-checked: ${dc.changes.length} mark${dc.changes.length > 1 ? "s were" : " was"} corrected against the mark scheme.<ul>${dc.changes.map((c) => `<li>Q${esc(c.number)}: ${c.from} → <b>${c.to}</b>. ${mdInline(c.note)}</li>`).join("")}</ul></div>`;
 const VERIFY = { type: "object", additionalProperties: false, required: ["verdict", "issues", "correctFinal"], properties: {
   verdict: { type: "string", enum: ["correct", "has errors", "unsure"] }, issues: { type: "array", items: { type: "string" } }, correctFinal: { type: "string" } } };
 async function secondOpinion(q, a, imgs) {
@@ -2204,10 +2253,13 @@ async function readHandwriting(imgs) {
     prompt: "Write out exactly what the student wrote in these photos, line by line, keeping their spelling, working and numbers. Use LaTeX between \\( and \\) for maths. Mark anything you can't read as [unclear]." });
   return d.text;
 }
-async function markWritten(q, answer) {
+async function markWritten(q, answer, onFirst) {
   const a = await ppOfficial(q).catch(() => ({ ms: "", er: "" }));
   const d = await getJSON({ system: system(EXAMINER), schema: MARK_SCHEMA, effort: "medium", prompt:
     `Mark this answer to a real past-paper question (${q.label}, ${q.marks} marks).\n\nQuestion (text read from the paper, symbols may be imperfect):\n${q.text}\n\nOfficial mark scheme extract:\n${a.ms || "(not available)"}\n\nExaminer report extract (may be empty):\n${a.er || "(none)"}\n\nStudent's answer:\n${answer}\n\n${MARK_RULES}` });
+  onFirst?.(d, a);
+  const dc = await checkMark({ question: q.text, markScheme: a.ms, answer, marks: q.marks, got: Math.min(d.awarded, q.marks), first: d.points.map((p) => (p.got ? "✓ " : "✗ ") + p.point).join("\n") });
+  d.awarded = dc.got; d.dc = dc.note;
   const s = Math.min(d.awarded, q.marks);
   record(d.topic, s, q.marks, "pp"); markMiss(q.id, s < q.marks, q.text);
   if (s < q.marks) addMistake({ question: q.text, kind: "written", marks: q.marks, markScheme: a.ms, explanation: d.model, topic: d.topic, source: q.label, answer });
@@ -2227,14 +2279,14 @@ async function ppMarkWritten(q) {
   q.done = true; markSeen(q.id); bumpDaily();
   if (run.deferred) { const job = markWritten(q, answer); job.catch(() => {}); run.res[idx] = { q, answer, job }; ppNext(); return; }
   busy($("ppMark"), true, "Marking…"); box.innerHTML = "";
-  try { const r = await markWritten(q, answer); run.res[idx] = { q, answer, ...r, m: q.marks }; $("ppSkip").textContent = "Next question"; box.innerHTML = markedHTML(r.d, q.marks) + msBlock(r.a); }
+  try { const r = await markWritten(q, answer, (d, a) => { box.innerHTML = markedHTML({ ...d, dc: "" }, q.marks).replace("</div>", ' <span class="muted"><span class="spin"></span>checking…</span></div>') + msBlock(a); }); run.res[idx] = { q, answer, ...r, m: q.marks }; $("ppSkip").textContent = "Next question"; box.innerHTML = markedHTML(r.d, q.marks) + msBlock(r.a); }
   catch (e) { q.done = false; box.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
   busy($("ppMark"), false);
 }
 const MARK_RULES = `Mark point by point against the official mark scheme: one entry in "points" per marking point (got true or false, with a short note), giving a mark for every point earned even in an unfinished answer, accepting the scheme's alternatives and follow-through marks in calculations. For long answers marked by levels (essays, extended writing), put the level reached in "level" and mark within it. "fix" is ONE clear fix: quote the student's own words in quotation marks and say exactly what would earn the next mark. "model" is a full-mark model answer. "examiner" is what examiners say students often get wrong here (from the examiner report when given). "topic" is the syllabus topic, named as the syllabus names it.`;
 function markedHTML(d, max) {
   const m = Math.min(d.awarded, max ?? d.max);
-  return `<div class="verdict ${m >= (max ?? d.max) ? "good" : m ? "" : "bad"}"><b class="score serif">${m}/${max ?? d.max}</b>${d.level ? ` <span class="muted">${esc(d.level)}</span>` : ""}</div>
+  return `<div class="verdict ${m >= (max ?? d.max) ? "good" : m ? "" : "bad"}"><b class="score serif">${m}/${max ?? d.max}</b>${d.level ? ` <span class="muted">${esc(d.level)}</span>` : ""}</div>${d.dc ? `<div class="md small">${md(d.dc)}</div>` : ""}
     <div class="points">${d.points.map((p) => `<div class="pt ${p.got ? "y" : "n"}"><span>${p.got ? "✓" : "✗"}</span><div>${mdInline(p.point)}${p.note ? `<div class="muted">${mdInline(p.note)}</div>` : ""}</div></div>`).join("")}</div>
     <div class="fixbox"><b>One clear fix</b><div class="md">${md(d.fix)}</div></div>
     ${d.examiner ? `<div class="md muted"><b>Examiner tip.</b> ${mdInline(d.examiner)}</div>` : ""}
@@ -2326,14 +2378,17 @@ $("scGo").addEventListener("click", async () => {
     const pr = await fetch("/api/pp/pair", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: c.code, name }) }); const pair = await pr.json(); if (!pr.ok) throw new Error(pair.error);
     if (!pair.ms) throw new Error("This paper has no public mark scheme, so it can't be marked strictly. Choose another paper.");
     busy($("scGo"), true, "Marking every question…");
-    const d = await getJSON({ system: system(EXAMINER), schema: SCRIPT_SCHEMA, effort: "high", images: sc.imgs.slice(0, 20), files: [pair.qp],
-      prompt: `Mark this student's whole script for the past paper ${name}. The paper and its official mark scheme are provided. Their answers are in the attached photos${sc.texts.length ? " and in this text:\n" + sc.texts.join("\n\n").slice(0, 40000) : ""}.\nMark every question in the paper (a question left blank scores 0). One entry in "questions" per numbered question or part, using the paper's numbering, with "lost" saying exactly which marking points were missed and why (empty if full marks). "max" is the paper's total. "topics" adds up marks per syllabus topic. "fixes" are the 3 changes that would gain the most marks, each quoting the student's own words. If grade boundaries are not known, leave "grade" empty.` });
+    const sArgs = { system: system(EXAMINER), effort: "high", images: sc.imgs.slice(0, 20), files: [pair.qp],
+      prompt: `Mark this student's whole script for the past paper ${name}. The paper and its official mark scheme are provided. Their answers are in the attached photos${sc.texts.length ? " and in this text:\n" + sc.texts.join("\n\n").slice(0, 40000) : ""}.\nMark every question in the paper (a question left blank scores 0). One entry in "questions" per numbered question or part, using the paper's numbering, with "lost" saying exactly which marking points were missed and why (empty if full marks). "max" is the paper's total. "topics" adds up marks per syllabus topic. "fixes" are the 3 changes that would gain the most marks, each quoting the student's own words. If grade boundaries are not known, leave "grade" empty.` };
+    const d = await getJSON({ ...sArgs, schema: SCRIPT_SCHEMA });
     const label = sc.papers.find((p) => p.name === name)?.label || name;
-    $("scOut").innerHTML = `<div class="tile"><div class="cardhead"><h3 class="serif" style="margin:0">${esc(label)}</h3><span class="score serif">${d.total}/${d.max}</span></div><p class="muted">${Math.round((d.total / Math.max(1, d.max)) * 100)}%${d.grade ? " · about grade " + esc(d.grade) : ""} · marked against ${esc(pair.ms.split("/").pop())}</p>
+    const view = (dc) => { $("scOut").innerHTML = `<div class="tile"><div class="cardhead"><h3 class="serif" style="margin:0">${esc(label)}</h3><span class="score serif">${d.total}/${d.max}</span></div><p class="muted">${Math.round((d.total / Math.max(1, d.max)) * 100)}%${d.grade ? " · about grade " + esc(d.grade) : ""} · marked against ${esc(pair.ms.split("/").pop())}</p>${dcPaperHTML(dc)}
       <div class="md">${md(d.summary)}</div>
       <h3>Biggest gains</h3><div class="md">${md(d.fixes.map((x) => "- " + x).join("\n"))}</div>
       <h3>By topic</h3>${d.topics.map((t) => { const p = Math.round((t.awarded / Math.max(1, t.max)) * 100); return `<div class="trow"><span>${esc(t.topic)}</span><div class="bar"><i style="width:${p}%;background:${heatColor(p)}"></i></div><b>${t.awarded}/${t.max}</b></div>`; }).join("")}
-      <h3>Question by question</h3><table class="sctable"><tr><th>Q</th><th>Topic</th><th>Marks</th><th>Where marks were lost</th></tr>${d.questions.map((q) => `<tr><td>${esc(q.number)}</td><td>${esc(q.topic)}</td><td><b>${q.awarded}/${q.max}</b></td><td>${q.lost ? mdInline(q.lost) : '<span class="muted">Full marks</span>'}</td></tr>`).join("")}</table></div>`;
+      <h3>Question by question</h3><table class="sctable"><tr><th>Q</th><th>Topic</th><th>Marks</th><th>Where marks were lost</th></tr>${d.questions.map((q) => `<tr><td>${esc(q.number)}</td><td>${esc(q.topic)}</td><td><b>${q.awarded}/${q.max}</b></td><td>${q.lost ? mdInline(q.lost) : '<span class="muted">Full marks</span>'}${q.dc ? `<div class="muted small">Double check: ${mdInline(q.dc)}</div>` : ""}</td></tr>`).join("")}</table></div>`; };
+    view(null); busy($("scGo"), true, "Double-checking the marks…");
+    const dc = await checkPaper(sArgs, d, (q) => q.lost); view(dc);
     saved.progress.push({ k: c.key, t: "MOCK: Script check " + label, s: d.total, m: d.max, g: d.grade || "", src: "script", d: Date.now() }); persist("progress");
     for (const t of d.topics) if (t.max) record(t.topic, t.awarded, t.max, "script");
   } catch (e) { $("scErr").textContent = e.message; }
@@ -2573,10 +2628,11 @@ async function markOnly(q, answer) {
   const a = await ppOfficial(q);
   const d = await getJSON({ system: system(EXAMINER), schema: MARK_SCHEMA, effort: "medium", prompt:
     `Mark this answer to a real past-paper question (${q.label}, ${q.marks} marks).\n\nQuestion (text read from the paper, symbols may be imperfect):\n${q.text}\n\nOfficial mark scheme extract:\n${a.ms || "(not available)"}\n\nStudent's answer:\n${answer}\n\n${MARK_RULES}` });
-  return Math.min(d.awarded, q.marks);
+  const dc = await checkMark({ question: q.text, markScheme: a.ms, answer, marks: q.marks, got: Math.min(d.awarded, q.marks), first: d.points.map((p) => (p.got ? "✓ " : "✗ ") + p.point).join("\n") });
+  return dc.got;
 }
 $("accTest").addEventListener("click", async () => {
-  const box = $("accTestOut"); box.innerHTML = `<div class="box" style="margin:0"><p>This marks 4 real ${esc(ctx().label)} questions 3 times each: the official answer (should get full marks), a blank answer (should get 0), and the official answer again (should get the same mark). It uses about 12 of today's AI requests.</p><div class="row"><button type="button" class="small" id="mtGo">Run the test</button><button type="button" class="ghost small" id="mtNo">Cancel</button></div><div id="mtRes"></div></div>`;
+  const box = $("accTestOut"); box.innerHTML = `<div class="box" style="margin:0"><p>This marks 4 real ${esc(ctx().label)} questions 3 times each: the official answer (should get full marks), a blank answer (should get 0), and the official answer again (should get the same mark). Each mark includes the double check students get, so it uses about 24 to 36 of today's AI requests.</p><div class="row"><button type="button" class="small" id="mtGo">Run the test</button><button type="button" class="ghost small" id="mtNo">Cancel</button></div><div id="mtRes"></div></div>`;
   $("mtNo").addEventListener("click", () => (box.innerHTML = ""));
   $("mtGo").addEventListener("click", async () => {
     const res = $("mtRes"); busy($("mtGo"), true, "Testing…");
