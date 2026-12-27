@@ -1,0 +1,350 @@
+## ab-cells | Cell structure and microscopy
+# Organelles
+- Nucleus: DNA, with a nucleolus that makes ribosomes. Rough ER: makes and transports proteins. Smooth ER: makes lipids. Golgi: modifies and packages proteins into vesicles, makes lysosomes.
+- Mitochondria: aerobic respiration, make ATP. Chloroplasts: photosynthesis. Lysosomes: digestive enzymes. Centrioles: spindle in animal cells.
+- Secretion route: ribosome, rough ER, transport vesicle, Golgi, secretory vesicle, exocytosis at the membrane.
+- Prokaryotes: no nucleus, circular DNA, 70S ribosomes, peptidoglycan wall, sometimes plasmids, capsule, flagella. Eukaryotes: 80S ribosomes in the cytoplasm.
+- Viruses: nucleic acid and a protein coat, sometimes a lipid envelope. Non-cellular.
+# Microscopes
+- Resolution: the smallest distance between two points that can be seen as separate. Light microscope about 200 nm; electron microscope far better, because electrons have a much shorter wavelength.
+= \(\text{actual}=\frac{\text{image}}{\text{magnification}}\) | 1 mm = 1000 µm = 1 000 000 nm
+- Calibrate an eyepiece graticule with a stage micrometer for each lens.
+! Mixing up magnification and resolution.
+? If the image is an electron micrograph you can see ribosomes and membranes in detail: use that as evidence.
+
+## ab-molecules | Biological molecules
+# Carbohydrates
+- Condensation joins monosaccharides with a glycosidic bond and releases water; hydrolysis breaks it with water.
+- α-glucose: OH on carbon 1 points down. β-glucose: up. Sucrose = glucose + fructose; it is non-reducing.
+- Starch: amylose (1,4, coiled) and amylopectin (1,4 and 1,6, branched). Glycogen: more branched. Compact, insoluble, no effect on water potential.
+- Cellulose: β-glucose, every other one turned over, straight chains, hydrogen bonds form microfibrils with great strength.
+# Lipids
+- Triglyceride: glycerol + 3 fatty acids, ester bonds, non-polar, energy store. Phospholipid: 2 fatty acids and a phosphate; hydrophilic head and hydrophobic tails make a bilayer.
+# Proteins
+- Primary: sequence of amino acids. Secondary: α-helix or β-sheet, hydrogen bonds. Tertiary: 3D shape held by hydrogen, ionic, disulfide bonds and hydrophobic interactions. Quaternary: more than one chain.
+- Haemoglobin: globular, 4 chains, 4 haem groups. Collagen: fibrous, triple helix, strong.
+# Water
+- Hydrogen bonds give a high specific heat capacity, high latent heat of vaporisation, cohesion, and make it a good solvent.
+! Forgetting to boil with acid, then neutralise, before testing for a non-reducing sugar.
+? For structure–function questions, give a pair every time: feature, then the reason it helps.
+
+## ab-enzymes | Enzymes
+# How they work
+- Enzymes lower activation energy by forming an enzyme–substrate complex. Lock and key: exact fit. Induced fit: the active site changes shape slightly.
+- Temperature: more kinetic energy until bonds break and the active site changes shape. pH: changes ionic and hydrogen bonds.
+- Substrate concentration: rate rises, then levels off when all active sites are full.
+~ {"title":"Rate against substrate concentration","x":[0,20],"y":[0,11],"xlabel":"substrate concentration","ylabel":"rate","functions":[{"f":"10*x/(2+x)","label":"no inhibitor"},{"f":"10*x/(6+x)","label":"competitive"},{"f":"5*x/(2+x)","label":"non-competitive"}]}
+# Vmax and Km
+- Vmax is the maximum rate. Km is the substrate concentration at half Vmax. Low Km means high affinity.
+# Inhibitors
+- Competitive: similar shape to the substrate, blocks the active site; more substrate overcomes it. Vmax same, Km higher.
+- Non-competitive: binds elsewhere and changes the active site's shape; more substrate doesn't help. Vmax lower.
+- Immobilised enzymes can be reused, don't contaminate the product, and cope better with heat.
+! Saying the substrate has an active site. The enzyme does.
+? Use initial rates: substrate hasn't been used up yet, so the comparison is fair.
+
+## ab-membranes | Membranes and transport
+# Fluid mosaic model
+- Phospholipid bilayer with proteins scattered in it, able to move. Cholesterol controls fluidity and stability. Glycoproteins and glycolipids: recognition, receptors, antigens. Channel and carrier proteins: move polar substances.
+# Movement
+- Simple diffusion: small or non-polar molecules, down the gradient. Facilitated: through proteins, down the gradient. Active transport: carrier proteins and ATP, against the gradient.
+- Osmosis: net movement of water from higher to lower water potential through a partially permeable membrane.
+= \(\psi=\psi_s+\psi_p\) | water potential = solute potential + pressure potential
+- Endocytosis and exocytosis move large amounts in vesicles, using ATP.
+- Cell signalling: a ligand binds to a specific receptor, which triggers changes inside the cell.
+# Size
+- As a cell gets larger, its surface area to volume ratio falls, so diffusion is less effective.
+! Writing water 'concentration'. Use water potential at this level.
+? Heat and alcohol make beetroot leak: proteins denature and the bilayer becomes more fluid or dissolves.
+
+## ab-mitosis | Cell cycle and mitosis
+# The cycle
+- Interphase: G₁ (growth), S (DNA replicates), G₂ (growth and checks). Then mitosis and cytokinesis.
+- Prophase: chromosomes condense, nuclear envelope breaks down, spindle forms. Metaphase: chromosomes line up on the equator. Anaphase: centromeres divide, chromatids pulled to opposite poles. Telophase: new nuclear envelopes form.
+- Used for growth, repair, replacing cells and asexual reproduction. The new cells are genetically identical.
+- Telomeres protect the ends of chromosomes so genes aren't lost. Stem cells can keep dividing and differentiate.
+- Cancer: mutations in genes that control division lead to uncontrolled mitosis and a tumour.
+= \(\text{mitotic index}=\frac{\text{cells in mitosis}}{\text{total cells}}\) | from a root tip squash
+! Saying chromosomes are pulled apart. It's the sister chromatids.
+? Describe chromosome behaviour in each stage, not only the name.
+
+## ab-dna | DNA and protein synthesis
+# Structure
+- A nucleotide has a pentose sugar, a phosphate and a base. DNA: two antiparallel strands, A–T (2 hydrogen bonds), C–G (3). RNA: ribose, uracil instead of thymine, usually one strand.
+# Replication
+- Semi-conservative: helicase breaks hydrogen bonds; each strand is a template; DNA polymerase adds nucleotides 5′ to 3′; the lagging strand is made in Okazaki fragments joined by ligase. Each new molecule has one old strand.
+# Protein synthesis
+- Transcription: RNA polymerase makes mRNA complementary to the template strand in the nucleus. Introns are removed and exons joined (splicing).
+- Translation: the ribosome reads codons; tRNA with the matching anticodon brings an amino acid; peptide bonds form until a stop codon.
+- The code is triplet, degenerate, non-overlapping and universal.
+# Mutation
+- Substitution may change one amino acid or none. Insertion or deletion causes a frame shift. A changed primary structure changes the tertiary structure and so the function. Sickle cell anaemia and cystic fibrosis are examples.
+! Saying DNA 'makes' amino acids. It codes for their order.
+? Name the bond: hydrogen between bases, phosphodiester along the strand, peptide between amino acids.
+
+## ab-planttransport | Transport in plants
+# Tissues
+- Xylem vessels: dead, no end walls, lignin, pits. Phloem: sieve tube elements with sieve plates and little cytoplasm; companion cells with many mitochondria.
+# Water
+- Apoplast: through cell walls. Symplast: through cytoplasm and plasmodesmata. The Casparian strip in the endodermis blocks the apoplast, forcing water through membranes.
+- Transpiration pull: water evaporates from mesophyll walls, water potential falls, water is drawn up in a column held by cohesion and adhesion to the walls.
+- Xerophytes: thick cuticle, rolled leaves, sunken stomata, hairs. They trap humid air and reduce the gradient.
+# Translocation
+- Companion cells pump H⁺ out; H⁺ returns with sucrose through a co-transporter. Sucrose lowers the water potential in the sieve tube, water enters, high pressure at the source pushes sap to the sink (mass flow).
+! Saying transpiration is the same as evaporation. It is loss of water vapour from the aerial parts.
+? Mention evidence for or against mass flow: aphid stylets show pressure; ringing stops sugar moving.
+
+## ab-circulation | Transport in mammals
+# Heart and vessels
+- Double, closed circulation. Cardiac cycle: atrial systole, ventricular systole, diastole. Valves open and close because of pressure differences.
+- SAN starts the wave; AVN delays it so the ventricles fill; Purkyne tissue carries it to the base so contraction starts at the bottom.
+- Arteries: thick elastic and muscle layers. Capillaries: one endothelial cell thick. Veins: wide lumen, valves.
+- Tissue fluid: high hydrostatic pressure at the arteriole end forces fluid out; proteins stay, so water returns at the venule end by osmosis. The rest drains to the lymph.
+# Haemoglobin
+~ {"title":"Oxygen dissociation curves","x":[0,14],"y":[0,105],"xlabel":"partial pressure of oxygen / kPa","ylabel":"% saturation","functions":[{"f":"100*x^2.7/(3.5^2.7+x^2.7)","label":"normal"},{"f":"100*x^2.7/(5^2.7+x^2.7)","label":"more CO₂ (Bohr)"},{"f":"100*x^2.7/(2.5^2.7+x^2.7)","label":"fetal"}]}
+- The curve is S-shaped because binding one oxygen makes the next easier. Bohr shift: more CO₂ lowers affinity, so more oxygen is released in active tissue.
+- CO₂ travels mostly as hydrogencarbonate, made with carbonic anhydrase, with the chloride shift.
+# Heart disease
+- Atherosclerosis: damaged endothelium, inflammation, fatty plaque, narrower lumen, clot risk. Clotting: thromboplastin turns prothrombin into thrombin, which turns fibrinogen into fibrin.
+- Treat with antihypertensives, statins, anticoagulants, platelet inhibitors: know a risk of each.
+! Saying the AV valves are pulled open. Pressure opens them.
+? Read dissociation curves as pairs: loading in the lungs and unloading in the tissues.
+
+## ab-gas | Gas exchange
+# Structure
+- Trachea and bronchi: cartilage keeps them open, smooth muscle, goblet cells, ciliated epithelium. Alveoli: squamous epithelium one cell thick, elastic fibres for recoil, many capillaries.
+= \(\text{rate}\propto\frac{\text{area}\times\text{concentration difference}}{\text{thickness}}\) | Fick's law
+- Ventilation and blood flow keep the concentration gradient steep.
+# Smoking
+- Tar paralyses cilia; mucus builds up and causes infection (chronic bronchitis). Elastase from phagocytes breaks elastin, alveoli burst (emphysema). Carcinogens cause mutations. CO lowers oxygen carried; nicotine raises blood pressure.
+# Other organisms
+- Fish use counter-current flow; insects use tracheae; leaves use stomata and air spaces.
+! Saying alveoli have a 'thin cell wall'. Animal cells have no cell wall.
+? Use 'short diffusion distance', 'large surface area' and 'steep gradient' for any exchange surface.
+
+## ab-disease | Infectious disease and antibiotics
+# Diseases
+- Cholera: Vibrio cholerae, contaminated water; clean water and oral rehydration. Malaria: Plasmodium, female Anopheles mosquito; nets, spraying, drugs. TB: Mycobacterium tuberculosis, droplets; long course of antibiotics, BCG vaccine. HIV: virus, body fluids; infects helper T cells; antiretroviral drugs.
+# HIV
+- gp120 binds CD4 on T helper cells; reverse transcriptase makes DNA from RNA; integrase puts it into host DNA; new viruses bud off. Fewer helper cells means opportunistic infections: AIDS.
+# Antibiotics
+- Bactericidal kill; bacteriostatic stop growth. Penicillin stops cross-links forming in peptidoglycan walls, so growing cells burst. Not viruses: they have no walls or metabolism.
+- Resistance: mutation, survival, reproduction, and plasmids passed by conjugation. Finish courses, avoid unnecessary use.
+! Calling the mosquito the cause of malaria. It is the vector; Plasmodium is the pathogen.
+? Social and economic factors score too: poverty, poor housing, travel, cost of drugs.
+
+## ab-immunity | Immunity
+# Non-specific
+- Skin, mucus, acid, lysozyme, inflammation, interferon, and phagocytosis: chemotaxis, attach, engulf, lysosomes fuse, digest, present antigens.
+# Specific
+- Helper T cells recognise antigen on MHC, divide by clonal expansion and release cytokines. These activate B cells and killer T cells.
+- B cells with the matching receptor divide into plasma cells (make antibodies) and memory cells. Killer T cells destroy infected cells.
+- Secondary response: faster, larger, longer, because of memory cells.
+# Antibodies
+- Four polypeptide chains, disulfide bonds, variable regions that bind a specific antigen, constant region, hinge. They agglutinate, neutralise toxins and help phagocytes.
+- Monoclonal antibodies: fuse a B cell with a myeloma cell to make a hybridoma. Used in tests and treatment.
+- Active: own antibodies and memory. Passive: given antibodies. Natural or artificial. Herd immunity protects those who can't be vaccinated.
+! Writing 'memory cells make antibodies' straight away. They first divide into plasma cells.
+? Tell the story in order: present, activate, clone, act, remember.
+
+## ab-respiration | Respiration
+# Stages
+- Glycolysis (cytoplasm): glucose is phosphorylated with 2 ATP, split into two triose phosphates, oxidised to 2 pyruvate. Net 2 ATP, 2 reduced NAD.
+- Link reaction (matrix): pyruvate + CoA → acetyl CoA + CO₂ + reduced NAD.
+- Krebs cycle (matrix): acetyl (2C) + oxaloacetate (4C) → citrate (6C). Per turn: 2 CO₂, 3 reduced NAD, 1 reduced FAD, 1 ATP.
+- Oxidative phosphorylation (inner membrane): electrons pass along the electron transport chain; energy pumps H⁺ into the intermembrane space; H⁺ flows back through ATP synthase, making ATP (chemiosmosis). Oxygen is the final electron acceptor, forming water.
+# Without oxygen
+- Mammals: pyruvate → lactate. Yeast: pyruvate → ethanal + CO₂ → ethanol. Both remake NAD so glycolysis can carry on. Only 2 ATP.
+= \(RQ=\frac{CO_2\text{ produced}}{O_2\text{ used}}\) | carbohydrate 1.0, protein about 0.9, lipid 0.7
+# Measuring
+- Respirometer: soda lime absorbs CO₂, so the liquid moves as oxygen is used. Control: dead or no organisms.
+! Saying ATP is made by the electron transport chain directly. ATP synthase makes it.
+? State where each stage happens; it's nearly always a mark.
+
+## ab-muscle | Muscles and movement
+# Structure
+- Myofibrils have repeating sarcomeres. Thin filaments: actin with tropomyosin and troponin. Thick: myosin with heads.
+- During contraction the sarcomere, I band and H zone shorten; the A band stays the same.
+# Sliding filaments
+- Action potential reaches the sarcoplasmic reticulum, Ca²⁺ is released and binds troponin, tropomyosin moves, myosin heads bind to actin, tilt (power stroke), ADP and Pi leave, ATP binds and heads detach, ATP hydrolysis resets the head.
+- Fast twitch: quick, anaerobic, tire easily. Slow twitch: many mitochondria and capillaries, much myoglobin, endurance.
+# Exercise
+- Heart rate is controlled from the medulla through sympathetic and parasympathetic nerves. Cardiac output = stroke volume × heart rate. Breathing rises in response to CO₂ lowering blood pH.
+! Saying filaments shorten. They slide.
+? ATP has two jobs here: detaching the heads and moving Ca²⁺ back.
+
+## ab-photosynthesis | Photosynthesis
+# Light-dependent stage (thylakoids)
+- Pigments absorb light; electrons in PSII and PSI are excited and passed along carriers, pumping H⁺; ATP synthase makes ATP. Photolysis of water replaces the electrons: H₂O → 2H⁺ + 2e⁻ + ½O₂. NADP is reduced.
+- Cyclic photophosphorylation uses only PSI and makes only ATP.
+# Calvin cycle (stroma)
+- CO₂ + RuBP (5C) → 2 GP (3C), using rubisco. GP is reduced to TP with ATP and reduced NADP. Most TP remakes RuBP using ATP; the rest makes glucose, amino acids and lipids.
+# Limiting factors
+- Light intensity, CO₂ and temperature. In low light GP rises and RuBP falls. In low CO₂, RuBP rises and GP falls.
+- Absorption spectrum: light absorbed by each pigment. Action spectrum: rate at each wavelength. They match closely.
+- Hill reaction: DCPIP is reduced from blue to colourless by isolated chloroplasts.
+! Calling the second stage 'dark'. It needs products of the light stage.
+? Learn one turn of the cycle with numbers of carbons.
+
+## ab-homeostasis | Homeostasis
+# Principles
+- Negative feedback: receptor detects a change, effector reverses it, returning to the set point.
+# Kidney
+- Ultrafiltration: high pressure in the glomerulus, through the basement membrane into Bowman's capsule. Selective reabsorption in the proximal tubule: Na⁺ is pumped out, and glucose and amino acids enter by co-transport; water follows.
+- Loop of Henle makes a low water potential in the medulla. ADH: osmoreceptors in the hypothalamus, released by the posterior pituitary, more aquaporins in the collecting duct, more water reabsorbed.
+# Blood glucose
+- High: β cells release insulin; more GLUT4 carriers, more uptake, glycogenesis. Low: α cells release glucagon; it activates adenylyl cyclase, cAMP, protein kinase A, a cascade, and glycogenolysis in the liver.
+- Dip sticks: glucose oxidase makes gluconic acid and hydrogen peroxide; a colour shows the amount.
+# Temperature and stomata
+- The hypothalamus controls sweating, vasodilation, vasoconstriction and shivering. Stomata open when K⁺ enters guard cells and water follows; abscisic acid closes them in drought.
+! Writing that glucagon breaks down glycogen itself. It activates enzymes that do.
+? Name the receptor, the hormone, the target and the effect.
+
+## ab-coordination | Nervous control
+# Impulses
+- Resting potential about −70 mV: the Na⁺/K⁺ pump moves 3 Na⁺ out and 2 K⁺ in; K⁺ leaks out.
+- Action potential: stimulus reaches threshold, Na⁺ channels open and Na⁺ floods in (depolarisation, +30 mV); they close, K⁺ channels open and K⁺ leaves (repolarisation), then hyperpolarisation. All or nothing.
+- The refractory period keeps impulses separate and one-way. Myelin makes them faster by saltatory conduction between nodes of Ranvier.
+# Synapses
+- Impulse arrives, Ca²⁺ channels open, vesicles release acetylcholine by exocytosis, it diffuses and binds receptors, Na⁺ enters the next neurone. Acetylcholinesterase breaks it down.
+# Other coordination
+- Rods: rhodopsin splits in light, the cell hyperpolarises and stops releasing its inhibitor, so the bipolar cell fires.
+- Plants: auxin acidifies walls so cells elongate; gibberellin starts amylase production in germinating barley; phytochrome detects red and far-red light.
+- Dopamine loss is linked to Parkinson's disease; serotonin to depression.
+! Saying a stronger stimulus gives a bigger action potential. It gives a higher frequency.
+? Always name the ion and its direction.
+
+## ab-inheritance | Inheritance
+# Meiosis
+- Two divisions give four haploid cells. Variation comes from crossing over in prophase I, independent assortment in metaphase I, and random fertilisation.
+# Crosses
+- Dihybrid, both heterozygous: 9 : 3 : 3 : 1. Linked genes are on the same chromosome, so they are inherited together and the ratio changes. Epistasis: one gene affects the expression of another (9 : 3 : 4, 9 : 7).
+- Sex-linked recessive conditions such as haemophilia appear more in males.
+= \(\chi^2=\sum\frac{(O-E)^2}{E}\) | degrees of freedom = classes − 1
+- If χ² is greater than the critical value at p = 0.05, the difference is significant: reject the null hypothesis.
+# Gene control
+- lac operon: without lactose, the repressor binds the operator. Lactose binds the repressor, which changes shape and leaves, so the genes are transcribed.
+- Eukaryotes: transcription factors; epigenetics: DNA methylation switches genes off, histone changes loosen or tighten chromatin.
+! Forgetting to define your allele symbols.
+? State the conclusion fully: 'difference is not significant, due to chance'.
+
+## ab-evolution | Selection and evolution
+# Selection
+- Variation from mutation, meiosis and fertilisation. Stabilising selection keeps the middle; directional moves the mean; disruptive favours both extremes.
+- Genetic drift: chance changes, strongest in small populations. Founder effect and bottlenecks reduce variation.
+= \(p+q=1,\quad p^2+2pq+q^2=1\) | Hardy–Weinberg: large population, random mating, no mutation, migration or selection
+# Speciation
+- A population is separated (allopatric: geography; sympatric: ecology or behaviour), different selection pressures act, allele frequencies change, until they can't interbreed to give fertile offspring.
+- Evidence: DNA and protein sequence comparison, fossils.
+- Artificial selection: disease-resistant wheat and rice, milk yield in cattle. Inbreeding depression reduces fitness; outbreeding restores it.
+! Finding p first. Start with q² from the recessive phenotype.
+? Use 'selection pressure', 'allele frequency' and 'over many generations'.
+
+## ab-biodiversity | Biodiversity and conservation
+# Measuring
+- Biodiversity: ecosystems, number and evenness of species, and genetic variety within a species.
+= \(D=1-\sum\left(\frac{n}{N}\right)^2\) | Simpson's index (Cambridge); near 1 is high diversity
+= \(H=\frac{\text{number of heterozygotes}}{\text{number of individuals}}\) | heterozygosity index (Edexcel)
+- Random quadrats, transects where there is a gradient, mark–release–recapture for animals.
+= \(N=\frac{n_1\times n_2}{m_2}\) | Lincoln index
+# Classification
+- Domains: Archaea, Bacteria, Eukarya. Kingdoms of eukaryotes: Protoctista, Fungi, Plantae, Animalia. Then phylum, class, order, family, genus, species.
+- Three domains came from differences in ribosomal RNA and membranes.
+# Conservation
+- Zoos and captive breeding (keep genetic variety, reintroduce), seed banks (dry, cold, test germination), national parks, CITES, controlling alien species. Endemic: found in only one place.
+! Counting only species richness. Evenness matters too.
+? Give a reason for conserving: ecological, economic, or ethical, with an example.
+
+## ab-genetech | Gene technology
+# Tools
+- Restriction enzymes cut at specific sequences; ligase joins sugar–phosphate backbones; reverse transcriptase makes cDNA from mRNA; vectors are plasmids, viruses and liposomes. Promoters and marker genes (fluorescent) are added.
+- PCR: 95 °C separates strands, about 55 °C primers anneal, 72 °C Taq polymerase extends. DNA doubles each cycle.
+- Gel electrophoresis: DNA is negative, moves to the anode; shorter pieces travel further. Used in DNA profiling.
+- CRISPR/Cas9: guide RNA leads Cas9 to a sequence, which it cuts so genes can be edited. Microarrays show which genes are expressed.
+# Uses
+- Making insulin, factor VIII and adenosine deaminase; gene therapy for SCID and inherited eye disease; genetic screening (BRCA); GM soybean, cotton, salmon.
+- Stem cells: totipotent, pluripotent, multipotent; induced pluripotent cells are made from adult cells with transcription factors.
+! Saying human DNA is put in 'the bacterium's nucleus'. Bacteria have none: it's a plasmid.
+? For ethical questions, balance benefit against risk and name who is affected.
+
+## ab-ecology | Energy flow and ecosystems
+# Productivity
+= \(NPP=GPP-R\) | net = gross primary productivity − respiration
+- Energy is lost between levels as respiration, faeces, urine and uneaten parts.
+= \(\text{efficiency}=\frac{\text{energy passed on}}{\text{energy available}}\times 100\) | trophic transfer
+# Succession and distribution
+- Pioneer species colonise, change the soil, others outcompete them, until a climax community. Abiotic and biotic factors decide each niche.
+# Climate change
+- Evidence: ice cores, tree rings (dendrochronology), pollen in peat, temperature records. CO₂ and methane absorb and re-emit infrared.
+- Effects: changes in distribution, timing of life cycles, and enzyme-controlled rates. Models have limits, because they extrapolate.
+- Reduce with biofuels, reforestation and sustainable use.
+! Treating correlation as proof of cause.
+? In data questions quote figures with units, then explain.
+
+## ab-micro | Microbiology and forensics
+# Growing bacteria
+- Aseptic technique: flame loops, sterilise media, work near a flame, don't seal plates fully, incubate at 25 °C at school.
+- Count with a haemocytometer (all cells), dilution plating (living cells), turbidity or mass. Growth curve: lag, log, stationary, death.
+= \(N_t=N_0\times 2^{kt}\) | exponential growth rate constant k
+# Time of death
+- Body temperature, rigor mortis, stage of decomposition, insect succession (forensic entomology). DNA profiling uses short tandem repeats with PCR and gel electrophoresis.
+# Decomposition
+- Microbes break down organic matter and return CO₂ to the air: part of the carbon cycle.
+! Incubating at 37 °C in school: it favours human pathogens.
+? One clue is never enough: estimates of time of death improve by combining evidence.
+
+## ab-development | Reproduction and development
+# Gametes and fertilisation
+- Sperm: acrosome with enzymes, mitochondria, haploid nucleus, tail. Egg: zona pellucida, cortical granules, food store.
+- Mammals: acrosome reaction, membranes fuse, cortical reaction hardens the zona and stops other sperm, nuclei fuse.
+- Flowering plants: pollen tube grows, one nucleus fuses with the egg (zygote), the other with two polar nuclei (endosperm): double fertilisation.
+# Differentiation
+- Stem cells switch some genes on and others off with transcription factors and epigenetic changes. Active genes make mRNA, then proteins that change the cell permanently.
+- Phenotype = genotype + environment. Polygenic features show continuous variation.
+! Saying specialised cells lose genes. They keep them all, but many are switched off.
+? Use the chain: signal, genes activated, mRNA, protein, cell structure and function changed.
+
+## ab-plantuse | Plant structure and uses
+# Fibres
+- Cellulose microfibrils in a net with hemicelluloses and pectin. Sclerenchyma fibres: lignified, dead, support. Xylem: water and support. Phloem: organic solutes.
+- Uses of plant fibres and starch: ropes, fabrics, bioplastics. More sustainable than oil-based products because plants can be regrown.
+# Drugs
+- Trials: laboratory and animal tests, then Phase I healthy volunteers, Phase II small group of patients, Phase III large double-blind randomised trial with a placebo. Withering's digitalis was found by trial and error.
+- Plants need nitrate for amino acids, calcium for cell walls and magnesium for chlorophyll.
+! Mixing up tensile strength of fibres with thickness. Control the diameter and length.
+? Double blind: neither patients nor doctors know who has the drug, which prevents bias.
+
+## ab-brain | Brain and behaviour
+# The brain
+- Cerebral hemispheres: thinking, vision, movement. Hypothalamus: temperature and hormones. Cerebellum: balance and coordination. Medulla: heart rate and breathing.
+- CT uses X-rays (structure); MRI uses magnetic fields and radio waves (detailed soft tissue); fMRI and PET show activity.
+# Learning
+- Habituation: repeated harmless stimulus, fewer Ca²⁺ ions enter, less neurotransmitter, smaller response. Critical windows for vision show that nerve connections need use.
+- Nature and nurture: twin studies, animal experiments and studies of newborns give evidence.
+# Drugs at synapses
+- L-dopa is turned into dopamine to treat Parkinson's. MDMA blocks serotonin reuptake.
+! Saying MRI uses X-rays.
+? For debates on animal testing, give one point for and one against, with a reason.
+
+## ab-practical | Practical skills
+# Doing it
+- Serial and simple dilutions: know the final volumes. Record to the precision of the instrument.
+- Tables: full borders, independent variable first, units in headings only, consistent decimal places.
+- Low-power plan: only tissue outlines, no cells. High-power: a few cells with double lines for walls. Sharp pencil, no shading, large, correct proportions.
+# Analysing
+- Graph axes labelled with units; ruled lines point to point or a smooth curve.
+= \(\%\text{ change}=\frac{\text{final}-\text{start}}{\text{start}}\times 100\) | allows samples of different sizes to be compared
+- Improvements: more values close to the optimum, more replicates, better control of a named variable.
+! Drawing individual cells in a plan diagram.
+? Difference between error and mistake: an error comes from the method; don't list mistakes.
+
+## ab-planning | Planning, analysis and evaluation
+# Planning
+- Give a testable hypothesis, five values of the independent variable, how the dependent one is measured, two or more controlled variables with how, a control experiment, at least three replicates and a risk with a precaution.
+# Statistics
+- Standard deviation: spread. Standard error gives 95% confidence limits; overlapping bars suggest no significant difference.
+- t-test: compare two means. Chi-squared: categories. Pearson's: linear correlation of normal data. Spearman's rank: ranked data.
+= \(S_M=\frac{s}{\sqrt{n}}\) | standard error
+- Null hypothesis: there is no significant difference (or correlation).
+! Saying results 'prove' the hypothesis. They support it.
+? State the test, why it suits the data, and the degrees of freedom.

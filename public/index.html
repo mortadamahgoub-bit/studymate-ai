@@ -393,6 +393,28 @@ button.danger{color:var(--bad);border-color:rgba(229,72,77,.5)}
 #spBox .spdays{display:flex;flex-wrap:wrap;gap:4px 10px}#spBox .spdays .tick{margin:0}
 .sptask{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}.sptask>span:nth-child(2){flex:1}.sptask .spi{width:22px;text-align:center}
 .sptask.done b{text-decoration:line-through;opacity:.6}.spweek{margin:6px 0;border:1px solid var(--line);border-radius:10px;padding:6px 10px}.spweek summary{cursor:pointer}.spday{margin:6px 0 2px}
+
+/* Revision notes, lessons, handwriting (3.17) */
+.rvlist{display:grid;gap:8px}.rvrow>div:first-child{flex:1 1 240px}.rvrow .row{flex-wrap:nowrap}
+.rvacts{margin:6px 0 14px}.rvnotes{line-height:1.7}.rvnotes .nb{font-size:24px;margin:26px 0 4px;padding-top:18px;border-top:1px solid var(--line)}.rvnotes .nb:first-child{margin-top:0;padding-top:0;border:0}
+.neq{border:1px solid var(--line);border-radius:12px;background:var(--soft);padding:8px 14px;margin:10px 0;text-align:center}.neq>div{overflow-x:auto;overflow-y:hidden}.neq .katex-display{margin:.4em 0}
+.nmiss{border-left:3px solid var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--surface));border-radius:0 12px 12px 0;padding:10px 14px;margin:10px 0}.nmiss b,.fixbox>b:first-child{margin-right:4px}
+dialog.full{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;border:0;border-radius:0;padding:calc(12px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom));background:var(--bg)}
+dialog.full[open]{display:flex;flex-direction:column;gap:10px}
+.lstop{display:flex;align-items:center;gap:12px}.lstop .meter{flex:1}
+.lsslide{flex:1;overflow-y:auto;width:100%;max-width:900px;margin:0 auto;display:flex;flex-direction:column;padding:2vh 4px}.lsslide::before,.lsslide::after{content:"";margin:auto}
+.lsslide h2{font-size:clamp(26px,5vw,44px);line-height:1.15;margin:4px 0 18px}.lsslide.cover,.lsslide.end{text-align:center}.lsslide.cover .lsitem{padding:4px;border:0;background:none}
+.lsitems{display:grid;gap:12px}.lsitem{font-size:clamp(17px,2.4vw,22px);line-height:1.5;border-left:3px solid var(--line);padding:4px 0 4px 16px;transition:opacity .3s,border-color .3s}.lsitem.wait{opacity:0}.lsitem.now{border-color:var(--gold)}
+.lsitem .neq{font-size:1.15em;margin:0}.lsitem .figure{margin:0}.lsitem:has(.nmiss,.fixbox){border:0;padding:0}.lsitem .nmiss,.lsitem .fixbox{margin:0}
+.lsend{justify-content:center}.lscap{max-width:900px;margin:0 auto;text-align:center;background:var(--soft);border-radius:12px;padding:8px 14px;font-size:15px;max-height:22vh;overflow-y:auto}
+.lsctl{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}.lsctl select{width:auto}.lsctl #lsPlay{min-width:120px}
+.listen .lsitems{display:none}.listen .lsslide{text-align:center}.listen .lscap{font-size:18px;max-height:34vh}
+.pntop,.pnbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.pntop b{font-size:20px}.pnbar select{width:auto;min-height:34px;padding:4px 8px;font-size:14px}
+.pnq{max-height:32vh;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--surface);flex:none}.pnq summary{cursor:pointer;font-weight:600;font-size:14px}
+.pnpage{flex:1;min-height:0;overflow-y:auto;border:1px solid var(--line);border-radius:12px;background:#fff}#pnCanvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none}
+.inks{display:flex;gap:6px}.inks button{width:30px;min-height:30px;padding:0;border-radius:50%;background:var(--c);border:3px solid var(--surface);outline:1px solid var(--line)}.inks button.on{outline:2px solid var(--gold)}
+#syncDlg .row{margin-top:14px}
+@media(max-width:700px){.rvrow .row{width:100%}.rvrow .row button{flex:1}.pnpage{margin:0 -8px}.lsitem{padding-left:12px}}
 </style>
 </head>
 <body>
@@ -412,7 +434,7 @@ button.danger{color:var(--bad);border-color:rgba(229,72,77,.5)}
   <div class="err" id="authErr" role="alert"></div>
   <button type="submit" id="authGo" class="authbtn gold">Sign in</button>
   <p class="privnote" id="aPlanNote" hidden></p>
-  <p class="privnote" id="aPriv" hidden>The owner and admins of this app can see your progress, marks and how much you use the AI. Your chats are saved only on your own device, so they can't see them. The app doesn't show them your written answers or photos. To answer you, the app sends what you write and upload to an outside AI service.</p>
+  <p class="privnote" id="aPriv" hidden>The owner and admins of this app can see your progress, marks and how much you use the AI. The app doesn't show them your chats, notes, written answers or photos. You choose whether your chats and notes stay on your device or are also saved to your account. To answer you, the app sends what you write and upload to an outside AI service.</p>
   <p class="authswitch"><span id="authQ">New here?</span> <button type="button" class="linkbtn" id="authSwitch">Create an account</button></p>
   <p class="authswitch" id="authForgot"><button type="button" class="linkbtn" id="authForgotBtn">Forgot your password?</button></p>
  </form>
@@ -519,6 +541,24 @@ button.danger{color:var(--bad);border-color:rgba(229,72,77,.5)}
   </div>
  </section>
 
+ <section class="pane" id="p-rev">
+  <div class="paper">
+   <h2 class="serif" id="rvTitle">Revision notes</h2>
+   <p class="lead" id="rvLead"></p>
+   <div id="rvAll"><label class="noprint">Find a topic<input id="rvQ" type="search" placeholder="e.g. electrolysis"></label><div id="rvList" style="margin-top:12px"></div></div>
+   <div id="rvOne"></div>
+  </div>
+ </section>
+
+ <section class="pane" id="p-lessons">
+  <div class="paper">
+   <h2 class="serif">Lessons</h2>
+   <p class="lead" id="lsLead"></p>
+   <label>Find a topic<input id="lsQ" type="search" placeholder="e.g. electrolysis"></label><div id="lsList" style="margin-top:12px"></div>
+   <p class="muted small">The voice is your phone's or computer's own, so how it sounds depends on your device. Keep the screen on while you listen: most phones stop the voice when the screen locks. The lessons use the same notes as Revision notes, which were written with AI for this app and not checked by the exam board.</p>
+  </div>
+ </section>
+
  <section class="pane" id="p-pp">
   <div class="paper">
    <button type="button" class="linkbtn" id="ppChange">← Change subject</button>
@@ -538,6 +578,7 @@ button.danger{color:var(--bad);border-color:rgba(229,72,77,.5)}
      <div class="tile"><h3><b>5</b>Advanced</h3>
       <label>Questions from<div class="pills" id="ppSrc"><button type="button" data-v="unseen" class="on">Unseen first</button><button type="button" data-v="unseenonly">Unseen only</button><button type="button" data-v="weak">My weak topics</button><button type="button" data-v="mistakes">My mistakes</button></div></label>
       <label style="margin-top:10px">Explanations<div class="pills" id="ppExp"><button type="button" data-v="now" class="on">Straight away</button><button type="button" data-v="end">At the end</button></div></label>
+      <label style="margin-top:10px">Difficulty<div class="pills" id="ppDiff"><button type="button" data-v="adapt" class="on">Gets harder or easier as I answer</button><button type="button" data-v="any">Any order</button></div></label>
       <label class="tick" style="margin-top:12px"><input type="checkbox" id="ppExam"> Exam mode: 1 minute per mark, no explanations until the end, and it hands in when time runs out</label>
      </div>
     </div>
@@ -602,6 +643,7 @@ button.danger{color:var(--bad);border-color:rgba(229,72,77,.5)}
     <textarea id="askIn" rows="1" placeholder="Ask anything about your syllabus"></textarea>
     <div class="ctools">
      <button class="iconbtn" id="askPhoto" type="button" title="Add a photo" aria-label="Add a photo"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/></svg></button>
+     <button class="iconbtn" id="askPen" type="button" title="Write by hand" aria-label="Write by hand"><svg class="ico" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
      <button class="iconbtn" id="askUpload" type="button" title="Upload a PDF or text file" aria-label="Upload a file"><svg class="ico" viewBox="0 0 24 24"><path d="M21 12.5 12.6 21a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8"/></svg></button>
      <select id="askMode" class="pillsel" title="How the tutor answers">
       <option value="normal">Explain fully</option>
@@ -630,7 +672,7 @@ button.danger{color:var(--bad);border-color:rgba(229,72,77,.5)}
     <label style="flex:2">Topic<input id="qTopic" placeholder="Leave blank for a mix of the whole syllabus"></label>
     <label style="flex:1">Questions<select id="qNum"><option>5</option><option selected>8</option><option>12</option></select></label>
     <label style="flex:1">Type<select id="qType"><option value="mix">Mixed</option><option value="mcq">Multiple choice</option><option value="written">Written</option></select></label>
-    <label style="flex:1">Difficulty<select id="qDiff"><option>Foundation</option><option selected>Exam standard</option><option>Challenging (A*)</option></select></label>
+    <label style="flex:1">Difficulty<select id="qDiff"><option value="me" selected>My level (moves as I answer)</option><option>Foundation</option><option>Exam standard</option><option>Challenging (A*)</option></select></label>
     <button id="qGo" type="button">Make quiz</button>
    </div>
    <label class="tick" style="margin-top:10px"><input type="checkbox" id="qLib" checked> Use real questions from my Library's past papers when it has them</label>
@@ -686,6 +728,7 @@ button.danger{color:var(--bad);border-color:rgba(229,72,77,.5)}
    </div>
    <div class="row" style="margin-top:12px">
     <label style="max-width:160px">Marks available<input id="mMarks" type="number" min="1" max="100" value="6"></label>
+    <button class="ghost" id="mPen" type="button">Write by hand</button>
     <button class="ghost" id="mPhoto" type="button">Add photos</button>
     <button id="mGo" type="button">Mark it</button>
    </div>
@@ -817,6 +860,11 @@ button.danger{color:var(--bad);border-color:rgba(229,72,77,.5)}
     <h3 style="margin-top:0">Exam session planner</h3>
     <p class="muted">A day-by-day plan up to your exams, built from your own results: weakest topics and nearest exams first, weak topics come back every few days, regular timed mocks, and lighter final days. Tasks tick themselves off when you do the work, and missed ones move to the days left.</p>
     <div id="spBox"></div>
+   </div>
+   <div class="box" id="rmdWrap">
+    <h3 style="margin-top:0">Study reminders</h3>
+    <p class="muted">A notification on your phone or computer at the time you choose, with the next thing to do.</p>
+    <div id="rmdBox"></div>
    </div>
    <div class="box" id="ttBox">
     <div class="cardhead"><h3 style="margin:0">My exam timetable</h3><span class="row"><button type="button" class="ghost small" id="ttIcs">Add to my calendar</button><a class="ghost small btnlink" id="ttOfficial" target="_blank" rel="noopener">Official timetable</a></span></div>
@@ -984,6 +1032,29 @@ button.danger{color:var(--bad);border-color:rgba(229,72,77,.5)}
 </div>
 </div>
 
+<dialog id="syncDlg" aria-labelledby="syncT">
+ <h2 id="syncT" class="serif">Keep your chats and notes safe?</h2>
+ <p>Until now, your chats, notes, formula sheets and exam-night plans were saved only on this device. You can now save them to your account too, so they aren't lost if you change phone or browser.</p>
+ <p class="muted">Only you see them in the app: the owner and admins have no page that shows them. They are stored in the app's online database, which the person who runs the app looks after. Photos aren't saved. You can change this any time in Settings, which also deletes the copies on your account.</p>
+ <div class="row"><button type="button" class="gold" id="syncYes">Save to my account</button><button type="button" class="ghost" id="syncNo">Keep on this device only</button></div>
+</dialog>
+<dialog id="lsDlg" class="full" aria-label="Lesson">
+ <div class="lstop"><button type="button" class="ghost small" id="lsX">✕ Close</button><span class="meter"><i id="lsBar"></i></span><span class="muted" id="lsCount"></span></div>
+ <div class="lsslide" id="lsSlide" aria-live="off"></div>
+ <p class="lscap" id="lsCaption" hidden></p>
+ <div class="lsctl"><button type="button" class="ghost" id="lsPrev" aria-label="Back">⏮</button><button type="button" class="gold" id="lsPlay">▶ Play</button><button type="button" class="ghost" id="lsNext" aria-label="Next">⏭</button>
+  <select id="lsSpeed" aria-label="Speed"><option value="0.75">0.75×</option><option value="0.9">0.9×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select>
+  <label class="tick"><input type="checkbox" id="lsCap" checked> Captions</label><button type="button" class="ghost small" id="lsMode">Sound only</button></div>
+</dialog>
+<dialog id="pnDlg" class="full" aria-labelledby="pnTitle">
+ <div class="pntop"><b class="serif" id="pnTitle">Write your answer</b><span class="grow"></span><button type="button" class="ghost small" id="pnX">Cancel</button><button type="button" class="gold small" id="pnDone">Done</button></div>
+ <details class="pnq" id="pnQWrap" open><summary>Question</summary><div id="pnQ"></div></details>
+ <div class="pnbar"><span class="seg small"><button type="button" data-tool="pen" class="on">Pen</button><button type="button" data-tool="erase">Rubber</button></span>
+  <span class="inks"><button type="button" data-ink="#14204a" class="on" style="--c:#14204a" aria-label="Dark blue ink"></button><button type="button" data-ink="#c0392b" style="--c:#c0392b" aria-label="Red ink"></button><button type="button" data-ink="#1f8a4c" style="--c:#1f8a4c" aria-label="Green ink"></button></span>
+  <select id="pnSize" aria-label="Pen thickness"><option value="0.7">Fine</option><option value="1" selected>Medium</option><option value="1.8">Thick</option></select>
+  <button type="button" class="ghost small" id="pnUndo">Undo</button><button type="button" class="ghost small" id="pnRedo">Redo</button><button type="button" class="ghost small" id="pnMore">More space</button></div>
+ <div class="pnpage" id="pnPage"><canvas id="pnCanvas" aria-label="Writing area"></canvas></div>
+</dialog>
 <dialog id="dlg">
  <h2>Settings</h2>
  <p class="muted">Paste an <b>OpenRouter</b> key (free models, get one at <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a>) or an <b>Anthropic</b> key (<a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com</a>). It's stored only on this computer, in the app folder's config.json. Never share it.</p>
@@ -1018,8 +1089,9 @@ button.danger{color:var(--bad);border-color:rgba(229,72,77,.5)}
  </div>
  <h3>Your account</h3>
  <p class="muted" id="accInfo"></p>
- <div class="row"><button type="button" class="ghost small" id="accRen">Change my name</button><button type="button" class="ghost small" id="accPw">Change password</button><button type="button" class="ghost small" id="accInstall" hidden>Install the app</button><button type="button" class="ghost small" id="accCode">Recovery code</button><button type="button" class="ghost small" id="accInvite" hidden>Copy invite link</button><button type="button" class="ghost small" id="accTest" hidden>Test the marking</button><button type="button" class="ghost small" id="accOut">Log out</button><button type="button" class="ghost small" id="accDel">Delete my account</button></div>
- <p class="muted small">The owner and admins of this app can see your progress, marks and how much you use the AI. Your chats are saved only on your own device, so they can't see them. The app doesn't show them your written answers or photos. To answer you, the app sends what you write and upload to an outside AI service.</p>
+ <div class="row"><button type="button" class="ghost small" id="accRen">Change my name</button><button type="button" class="ghost small" id="accPw">Change password</button><button type="button" class="ghost small" id="accInstall" hidden>Install the app</button><button type="button" class="ghost small" id="accRemind">Study reminders</button><button type="button" class="ghost small" id="accCode">Recovery code</button><button type="button" class="ghost small" id="accInvite" hidden>Copy invite link</button><button type="button" class="ghost small" id="accTest" hidden>Test the marking</button><button type="button" class="ghost small" id="accOut">Log out</button><button type="button" class="ghost small" id="accDel">Delete my account</button></div>
+ <p class="muted small">The owner and admins of this app can see your progress, marks and how much you use the AI. The app doesn't show them your chats, notes, written answers or photos. You choose whether your chats and notes stay on your device or are also saved to your account. To answer you, the app sends what you write and upload to an outside AI service.</p>
+ <div id="syncBox"></div>
  <div id="accForm"></div>
  <div id="accTestOut" style="margin-top:10px"></div>
  <div id="limBox" hidden>

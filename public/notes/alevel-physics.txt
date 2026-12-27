@@ -1,0 +1,393 @@
+## ap-units | Quantities, units and uncertainty
+# Units
+- SI base units: kilogram, metre, second, ampere, kelvin, mole. Everything else is built from these, for example 1 N = 1 kg m s⁻².
+- An equation is homogeneous if every term has the same base units. That doesn't prove it is right, because numbers have no units.
+- Prefixes: pico 10⁻¹², nano 10⁻⁹, micro 10⁻⁶, milli 10⁻³, kilo 10³, mega 10⁶, giga 10⁹, tera 10¹².
+# Uncertainty
+- Systematic error shifts every reading the same way, such as a zero error. Random error scatters readings; reduce it by repeating.
+- Accurate means close to the true value. Precise means little spread.
+- Adding or subtracting: add absolute uncertainties. Multiplying or dividing: add percentage uncertainties. For a power, multiply the percentage uncertainty by the power.
+- For repeated readings, uncertainty is half the range.
+# Vectors
+= \(F_x=F\cos\theta,\quad F_y=F\sin\theta\) | components, with θ from the x direction
+! Adding percentage uncertainties when quantities are subtracted.
+? Quote the uncertainty to 1 significant figure and match the value's decimal places to it.
+
+## ap-kinematics | Kinematics
+# Equations for constant acceleration
+= \(v=u+at\) | no s
+= \(s=ut+\frac{1}{2}at^2\) | no v
+= \(v^2=u^2+2as\) | no t
+= \(s=\frac{(u+v)}{2}t\) | no a
+# Graphs
+- Displacement–time: gradient is velocity. Velocity–time: gradient is acceleration, area is displacement. Acceleration–time: area is change in velocity.
+# Projectiles
+- Horizontal velocity stays constant; vertical motion has acceleration g downwards. Time is the link between the two.
+- At the highest point the vertical velocity is zero, but the horizontal velocity isn't.
+~ {"title":"Path of a projectile","x":[0,40],"y":[0,12],"xlabel":"horizontal distance / m","ylabel":"height / m","functions":[{"f":"x-0.025*x^2","label":"path"}],"points":[{"x":20,"y":10,"label":"highest point"}]}
+# Measuring g
+- Drop a ball between light gates or from an electromagnet, plot s against t², and the gradient is ½g.
+! Using these equations when the acceleration changes.
+? Write a list of s, u, v, a, t for each direction, with signs, before choosing an equation.
+
+## ap-dynamics | Newton's laws and momentum
+# Newton's laws
+- First: a body stays at rest or at constant velocity unless a resultant force acts.
+- Second: the resultant force equals the rate of change of momentum, in the same direction.
+- Third: when A exerts a force on B, B exerts an equal and opposite force of the same type on A.
+= \(F=\frac{\Delta p}{\Delta t}\) | becomes F = ma when mass is constant
+# Falling through a fluid
+- Drag increases with speed. Terminal velocity is reached when the drag (plus any upthrust) equals the weight, so the resultant force is zero.
+# Momentum
+- Total momentum is conserved if no resultant external force acts. In two dimensions, conserve it separately in two perpendicular directions.
+- Impulse = FΔt = change in momentum = area under a force–time graph.
+- Elastic: kinetic energy is conserved, and relative speed of approach = relative speed of separation. Inelastic: some kinetic energy is transferred to other forms.
+= \(E_k=\frac{p^2}{2m}\) | useful link for non-relativistic particles
+! Pairing weight with the normal contact force as a third-law pair. They are different types and act on the same body.
+? State the law in words first in 'explain' questions, then apply it to the object named.
+
+## ap-forces | Moments, density and pressure
+# Turning effects
+- Moment = force × perpendicular distance from the pivot to the line of action.
+- A couple is two equal, opposite, parallel forces that don't act along the same line. It gives rotation only.
+= \(\tau=Fd\) | torque of a couple: one force × perpendicular distance between them
+- Equilibrium needs zero resultant force and zero resultant torque. Three forces in equilibrium make a closed triangle.
+# Fluids
+= \(\Delta p=\rho g\Delta h\) | pressure in a fluid
+= \(F=\rho gV\) | upthrust = weight of fluid displaced (Archimedes)
+- Upthrust exists because the pressure on the bottom of an object is greater than on the top.
+# Viscous drag
+= \(F=6\pi\eta rv\) | Stokes' law: small sphere, slow speed, laminar flow (Edexcel)
+- Viscosity of a liquid falls as temperature rises.
+! Using the volume of the whole object when only part is under the surface.
+? Take moments about the point with the most unknown forces.
+
+## ap-energy | Work, energy and power
+# Work and energy
+- Work done = force × displacement in the direction of the force. Energy is conserved.
+= \(W=Fs\cos\theta\) | θ is between force and displacement
+= \(E_k=\frac{1}{2}mv^2,\quad\Delta E_p=mg\Delta h\) | kinetic and gravitational potential energy
+= \(P=\frac{W}{t}=Fv\) | power at constant velocity
+- Efficiency = useful output energy (or power) ÷ total input.
+- With friction: loss in potential energy = gain in kinetic energy + work done against friction.
+! Using F = ma along a curved slope where the acceleration changes. Use energy instead.
+? You may need to derive ½mv²: start from W = Fs, F = ma and v² = u² + 2as.
+
+## ap-materials | Deformation of solids
+# Stress and strain
+= \(\sigma=\frac{F}{A}\) | stress in Pa
+= \(\varepsilon=\frac{x}{L}\) | strain has no unit
+= \(E=\frac{\sigma}{\varepsilon}=\frac{FL}{Ax}\) | Young modulus in Pa
+- Hooke's law: F = kx up to the limit of proportionality. The elastic limit is the point beyond which it no longer returns to its original length.
+- Elastic: returns to the original shape. Plastic: permanent extension.
+# Energy
+= \(E=\frac{1}{2}Fx=\frac{1}{2}kx^2\) | while Hooke's law holds; area under the force–extension graph
+- Area under a stress–strain graph is energy per unit volume.
+~ {"title":"Stress–strain graph for a ductile metal","x":[0,12],"y":[0,12],"xlabel":"strain","ylabel":"stress","series":[{"label":"copper","points":[[0,0],[2,7],[2.6,8],[4,8.8],[6,9.6],[8,10.1],[10,10],[11,9.4]],"line":true}]}
+# Measuring the Young modulus
+- Long thin wire, micrometer for diameter in several places, marker and scale for extension, add loads. Gradient of stress against strain.
+! Forgetting that area uses the radius, and that doubling the diameter makes the area four times bigger.
+? Say why the wire is long and thin: a bigger extension, so a smaller percentage uncertainty.
+
+## ap-waves | Waves
+# Describing waves
+- Displacement: distance from equilibrium in a stated direction. Phase difference: how far one point is behind another, in degrees or radians. One wavelength is 360° or 2π.
+- Transverse: oscillations perpendicular to energy transfer; only these can be polarised. Longitudinal: parallel.
+= \(v=f\lambda\) | wave equation
+= \(I=\frac{P}{A}\) | intensity; it is proportional to amplitude²
+= \(I\propto\frac{1}{r^2}\) | point source spreading in all directions
+# Polarisation
+- A polarised wave oscillates in one plane that contains the direction of travel.
+= \(I=I_0\cos^2\theta\) | Malus's law (Cambridge)
+# Doppler effect
+= \(f_o=\frac{f_sv}{v\pm v_s}\) | moving source of sound; minus when approaching (Cambridge)
+# Electromagnetic waves
+- All travel at c in a vacuum. Visible light is about 400 nm to 700 nm.
+! Treating amplitude and intensity as directly proportional. Double the amplitude gives four times the intensity.
+? On an oscilloscope, find the period from the time-base, then the frequency.
+
+## ap-superposition | Superposition
+# Interference
+- Principle of superposition: where waves meet, the resultant displacement is the sum of the individual displacements.
+- Coherent sources have a constant phase difference (and so the same frequency).
+- Constructive: path difference nλ. Destructive: path difference (n + ½)λ, for sources in phase.
+= \(\lambda=\frac{ax}{D}\) | double slit: a slit separation, x fringe spacing, D screen distance
+= \(d\sin\theta=n\lambda\) | diffraction grating
+- Diffraction is greatest when the gap is about one wavelength wide.
+# Stationary waves
+- Made when two waves of the same frequency and similar amplitude travel in opposite directions and superpose.
+- Node: zero amplitude. Antinode: maximum amplitude. Distance between neighbouring nodes is λ/2.
+- Points between two nodes are in phase; no energy is transferred along the wave.
+= \(v=\sqrt{\frac{T}{\mu}}\) | wave speed on a string (Edexcel)
+! Taking the node-to-node distance as one wavelength.
+? For the number of orders, put sin θ = 1, then round n down.
+
+## ap-refraction | Refraction and lenses
+# Refraction
+= \(n=\frac{c}{v}\) | refractive index
+= \(n_1\sin\theta_1=n_2\sin\theta_2\) | Snell's law
+= \(\sin C=\frac{1}{n}\) | critical angle to air
+- Total internal reflection: going from higher to lower refractive index, with the angle greater than the critical angle.
+# Lenses
+= \(P=\frac{1}{f}\) | power in dioptres; powers of thin lenses in contact add
+= \(\frac{1}{u}+\frac{1}{v}=\frac{1}{f}\) | real is positive
+= \(m=\frac{v}{u}\) | magnification
+! Using centimetres when finding the power in dioptres.
+? A negative v means a virtual image. Say so.
+
+## ap-quantum | Quantum physics
+# Photons
+= \(E=hf=\frac{hc}{\lambda}\) | photon energy
+- 1 eV = 1.60 × 10⁻¹⁹ J.
+# Photoelectric effect
+- Electrons are emitted when light above the threshold frequency hits a metal. One photon gives all its energy to one electron.
+- Work function: the minimum energy to release an electron from the surface.
+= \(hf=\Phi+\frac{1}{2}mv_{max}^2\) | Einstein's equation
+- More intensity means more photons per second, so more electrons, but the same maximum kinetic energy.
+- Evidence for photons: there is a threshold frequency, emission is immediate, and maximum energy depends on frequency, not intensity.
+~ {"title":"Maximum kinetic energy against frequency","x":[0,12],"y":[-5,7],"xlabel":"frequency / 10¹⁴ Hz","ylabel":"max kinetic energy","functions":[{"f":"0.9*x-4.5","label":"gradient = h"}],"points":[{"x":5,"y":0,"label":"threshold"}]}
+# Energy levels and wave–particle duality
+- Electrons in atoms have discrete energy levels. A photon is emitted when one falls: hf = E₂ − E₁. This gives line spectra.
+= \(\lambda=\frac{h}{p}\) | de Broglie wavelength
+- Electron diffraction shows electrons behave as waves.
+! Saying brighter light gives faster electrons.
+? Always change eV into joules before using h in J s.
+
+## ap-electricity | Electricity
+# Current and p.d.
+- Current is the rate of flow of charge. Potential difference is energy transferred per unit charge from electrical to other forms.
+= \(Q=It\) | charge
+= \(V=\frac{W}{Q}\) | p.d. in J C⁻¹
+= \(I=nAvq\) | n is number density, v drift velocity
+- Metals have large n. Semiconductors have smaller n, which rises with temperature.
+# Resistance and power
+= \(R=\frac{V}{I}\) | definition
+= \(R=\frac{\rho L}{A}\) | resistivity, in Ω m
+= \(P=VI=I^2R=\frac{V^2}{R}\) | power
+- Metal, hotter: lattice ions vibrate more, more collisions, resistance rises. NTC thermistor, hotter: many more charge carriers, resistance falls. LDR, brighter: resistance falls.
+- Filament lamp I–V curve flattens as it heats. A diode conducts one way, above about 0.6 V.
+! Defining resistance as the gradient of a V–I graph. It is V ÷ I at that point.
+? For resistivity: plot R against L, gradient × A. Measure the diameter with a micrometer.
+
+## ap-circuits | d.c. circuits
+# Kirchhoff's laws
+- First: total current into a junction = total current out (conservation of charge).
+- Second: around a closed loop, sum of e.m.f.s = sum of p.d.s (conservation of energy).
+- Series: R = R₁ + R₂. Parallel: 1/R = 1/R₁ + 1/R₂.
+# e.m.f. and internal resistance
+- e.m.f. is the energy transferred per unit charge from chemical (or other) to electrical by the source.
+= \(V=\varepsilon-Ir\) | terminal p.d.; plot V against I: intercept ε, gradient −r
+~ {"title":"Finding e.m.f. and internal resistance","x":[0,3],"y":[0,1.8],"xlabel":"I / A","ylabel":"V / V","functions":[{"f":"1.5-0.4*x","label":"V = 1.5 − 0.4 I"}]}
+# Potential dividers
+= \(V_{out}=V_{in}\frac{R_2}{R_1+R_2}\) | p.d. across R₂
+- With an LDR or thermistor, the output p.d. changes with light or temperature.
+- Potentiometer: at balance the galvanometer reads zero, so no current flows from the cell being tested.
+! Using e.m.f. as the p.d. across the external circuit when there is internal resistance.
+? Say which way the resistance changes first, then its share of the p.d.
+
+## ap-particles | Particle and nuclear structure
+# The atom
+- Alpha scattering: most went straight through (mostly empty space); a few were deflected by large angles (small, dense, positively charged nucleus).
+- Isotopes: same proton number, different nucleon number.
+# Fundamental particles
+- Quarks: up (+⅔), down (−⅓), strange (−⅓), charm (+⅔), bottom (−⅓), top (+⅔). Proton uud, neutron udd.
+- Hadrons feel the strong force: baryons have three quarks, mesons a quark and an antiquark. Leptons (electron, neutrino) are fundamental.
+- β⁻: n → p + e⁻ + electron antineutrino (d changes to u). β⁺: p → n + e⁺ + electron neutrino.
+- Every particle has an antiparticle with the same mass and opposite charge.
+# Conservation
+- Charge, baryon number, lepton number, momentum and mass-energy are always conserved.
+= \(\Delta E=c^2\Delta m\) | creation and annihilation
+# Detectors and accelerators (Edexcel)
+- Curved tracks in a magnetic field: r = p/BQ. Opposite curves mean opposite charges. High energies are needed to see small structure (short wavelength) and to create massive particles.
+- Relativity: fast unstable particles last longer in our frame than at rest.
+! Forgetting the neutrino or antineutrino in beta decay.
+? Beta particles have a range of energies: this was the evidence for the neutrino.
+
+## ap-circular | Circular motion
+# Angular quantities
+- One radian is the angle at the centre when the arc length equals the radius. 2π radians = 360°.
+= \(\omega=\frac{\Delta\theta}{\Delta t}=\frac{2\pi}{T}\) | angular speed
+= \(v=r\omega\) | linear speed
+# Centripetal acceleration
+= \(a=\frac{v^2}{r}=r\omega^2\) | towards the centre
+= \(F=\frac{mv^2}{r}=mr\omega^2\) | the resultant force towards the centre
+- The speed is constant but the velocity changes direction, so there is an acceleration.
+- The force is perpendicular to the motion, so it does no work.
+- Top of a vertical circle: weight + contact force = mv²/r. Bottom: contact force − weight = mv²/r.
+! Drawing 'centripetal force' as an extra force. It is the resultant of the real ones.
+? Name what provides the force: tension, friction, gravity or a contact force.
+
+## ap-gravity | Gravitational fields
+# Force and field
+- Gravitational field strength is the force per unit mass.
+= \(F=\frac{Gm_1m_2}{r^2}\) | Newton's law, point masses
+= \(g=\frac{GM}{r^2}\) | field strength outside a sphere
+# Potential
+- Gravitational potential is the work done per unit mass in bringing a small test mass from infinity to that point. It is negative because gravity attracts.
+= \(\phi=-\frac{GM}{r}\) | potential
+= \(E_p=-\frac{GMm}{r}\) | potential energy
+# Orbits
+= \(T^2=\frac{4\pi^2r^3}{GM}\) | from GMm/r² = mv²/r
+- A geostationary orbit: period 24 hours, above the equator, west to east.
+~ {"title":"Field strength outside a planet of radius R","x":[1,6],"y":[0,10],"xlabel":"distance from centre / R","ylabel":"g / N/kg","functions":[{"f":"9.8/x^2","label":"g = GM/r²"}]}
+! Using height above the surface as r. Add the planet's radius.
+? 'Show that T² is proportional to r³': start by equating the gravitational and centripetal forces.
+
+## ap-thermal | Temperature, ideal gases and thermodynamics
+# Temperature and heat
+- Two objects in thermal equilibrium have the same temperature: no net energy flows. Kelvin = Celsius + 273.15.
+= \(\Delta E=mc\Delta\theta\) | specific heat capacity
+= \(\Delta E=mL\) | specific latent heat: energy per unit mass to change state at constant temperature
+# Ideal gas
+= \(pV=nRT=NkT\) | T in kelvin
+= \(pV=\frac{1}{3}Nm\langle c^2\rangle\) | kinetic theory
+= \(\frac{1}{2}m\langle c^2\rangle=\frac{3}{2}kT\) | mean kinetic energy of a molecule
+- Assumptions: large number of molecules in random motion, elastic collisions, negligible volume of molecules, no forces except in collisions, negligible collision time.
+# Internal energy
+- Internal energy is the sum of the random kinetic and potential energies of the molecules. For an ideal gas it is only kinetic.
+= \(\Delta U=q+W\) | first law: heating plus work done on the gas (Cambridge)
+= \(W=p\Delta V\) | work done at constant pressure
+! Using °C in pV = nRT.
+? For pressure explanations: change in momentum at the wall, rate of change gives force, force over area gives pressure.
+
+## ap-shm | Oscillations
+# Simple harmonic motion
+- S.H.M.: the acceleration is directly proportional to the displacement from a fixed point and always directed towards it.
+= \(a=-\omega^2x\) | definition as an equation
+= \(x=x_0\sin\omega t\) | starting from the centre; use cos when starting from the end
+= \(v=\pm\omega\sqrt{x_0^2-x^2}\) | maximum speed is ωx₀ at the centre
+= \(T=2\pi\sqrt{\frac{m}{k}}\) | mass on a spring
+= \(T=2\pi\sqrt{\frac{l}{g}}\) | simple pendulum, small angles
+# Energy
+= \(E=\frac{1}{2}m\omega^2x_0^2\) | total energy
+~ {"title":"Energy in S.H.M.","x":[-1,1],"y":[0,1.2],"xlabel":"displacement ÷ amplitude","ylabel":"energy","functions":[{"f":"1-x^2","label":"kinetic"},{"f":"x^2","label":"potential"}]}
+# Damping and resonance
+- Damping takes energy out. Light: amplitude falls slowly. Critical: returns fastest without oscillating. Heavy: returns slowly.
+- Resonance: the driving frequency equals the natural frequency and the amplitude is a maximum. More damping gives a lower, broader peak.
+! Having the calculator in degrees for sin ωt. Use radians.
+? For the definition, both parts count: proportional to displacement, and directed towards the fixed point.
+
+## ap-electricfields | Electric fields
+# Field and force
+- Electric field strength is the force per unit positive charge.
+= \(E=\frac{F}{Q}\) | definition
+= \(E=\frac{V}{d}\) | uniform field between parallel plates
+= \(F=\frac{Q_1Q_2}{4\pi\varepsilon_0r^2}\) | Coulomb's law
+= \(E=\frac{Q}{4\pi\varepsilon_0r^2}\) | field of a point charge
+# Potential
+- Electric potential is the work done per unit positive charge in bringing a small test charge from infinity.
+= \(V=\frac{Q}{4\pi\varepsilon_0r}\) | point charge; keep the sign of Q
+- Field strength = − potential gradient. Equipotential lines are perpendicular to field lines.
+# Charged particles between plates
+- Constant force and acceleration at right angles to the plates, so the path is a parabola.
+! Mixing up 1/r (potential) and 1/r² (field and force).
+? Compare with gravity: both follow an inverse square law, but electric forces can attract or repel.
+
+## ap-capacitors | Capacitance
+# Storing charge
+= \(C=\frac{Q}{V}\) | farads
+= \(W=\frac{1}{2}QV=\frac{1}{2}CV^2=\frac{Q^2}{2C}\) | energy stored; area under a V–Q graph
+- Parallel: C = C₁ + C₂. Series: 1/C = 1/C₁ + 1/C₂. This is the opposite of resistors.
+# Discharging
+= \(Q=Q_0e^{-\frac{t}{RC}}\) | the same shape for V and I
+= \(\tau=RC\) | time constant: time to fall to 37% of the start value
+- Plot ln V against t: a straight line with gradient −1/RC.
+~ {"title":"Discharging a capacitor (RC = 2 s)","x":[0,10],"y":[0,12],"xlabel":"time / s","ylabel":"p.d. / V","functions":[{"f":"10*exp(-x/2)","label":"V = 10e^(−t/2)"}],"points":[{"x":2,"y":3.68,"label":"37% at t = RC"}]}
+! Using ½ in Q = CV. The half is only for energy.
+? Half-life of the discharge is RC ln 2. Handy for checking a graph.
+
+## ap-magnetic | Magnetic fields and induction
+# Forces
+- Magnetic flux density is the force per unit current per unit length on a wire at right angles to the field, in tesla.
+= \(F=BIL\sin\theta\) | wire in a field
+= \(F=BQv\sin\theta\) | moving charge
+= \(r=\frac{mv}{BQ}\) | circular path of a charge at right angles to the field
+- Crossed electric and magnetic fields select one speed: v = E/B.
+- Hall voltage: charges are pushed to one side until the electric force balances the magnetic force.
+# Induction
+= \(\Phi=BA\cos\theta\) | flux, θ between the field and the normal to the area
+= \(\varepsilon=-N\frac{\Delta\Phi}{\Delta t}\) | Faraday's law with Lenz's law
+- Faraday: the induced e.m.f. is proportional to the rate of change of flux linkage. Lenz: its direction opposes the change that causes it.
+! Saying e.m.f. depends on the flux. It depends on how fast the flux linkage changes.
+? Lenz's law answers finish with conservation of energy.
+
+## ap-ac | Alternating currents
+# r.m.s.
+- The r.m.s. value of an alternating current is the steady direct current that gives the same mean power in the same resistor.
+= \(I_{rms}=\frac{I_0}{\sqrt{2}}\) | sine wave; the same for voltage
+= \(P_{mean}=\frac{1}{2}P_{max}=I_{rms}^2R\) | in a resistor
+# Rectification
+- Half-wave: one diode. Full-wave: a bridge of four diodes, two conducting at a time.
+- A capacitor in parallel with the load smooths the output. A larger C or larger R gives a smaller ripple.
+! Using the peak value in power calculations without the half.
+? 230 V mains is an r.m.s. value: its peak is about 325 V.
+
+## ap-nuclear | Nuclear physics
+# Mass and energy
+- Mass defect: the difference between the total mass of the separate nucleons and the mass of the nucleus. Binding energy: the energy needed to separate the nucleus completely.
+= \(E=\Delta mc^2\) | 1 u is about 931.5 MeV
+- Binding energy per nucleon peaks near iron-56. Fusion of light nuclei and fission of heavy nuclei both increase it, so both release energy.
+# Decay
+- Decay is random (can't predict which nucleus or when) and spontaneous (not affected by outside conditions).
+= \(A=\lambda N\) | activity in becquerels
+= \(N=N_0e^{-\lambda t}\) | the same for A and count rate
+= \(\lambda=\frac{\ln 2}{t_{1/2}}\) | decay constant and half-life
+- Plot ln A against t: gradient −λ.
+# Conditions for fusion
+- Very high temperature, so nuclei have enough kinetic energy to overcome electrostatic repulsion, and high density for enough collisions.
+! Using days for time and seconds for the decay constant.
+? Subtract the background count before anything else.
+
+## ap-medical | Medical physics
+# Ultrasound
+- Piezoelectric crystal: an alternating p.d. makes it vibrate; returning waves make it produce a p.d.
+= \(Z=\rho c\) | acoustic impedance
+= \(\frac{I_R}{I_0}=\frac{(Z_1-Z_2)^2}{(Z_1+Z_2)^2}\) | fraction reflected
+- Gel removes the air, because the skin–air boundary reflects nearly everything.
+# X-rays
+- Made when fast electrons hit a metal target. A CT scan takes X-ray images of a slice from many angles and builds up a 3D image.
+= \(I=I_0e^{-\mu x}\) | attenuation, also for ultrasound
+# PET
+- A tracer emits positrons. A positron annihilates with an electron, giving two gamma photons travelling in opposite directions. Arrival times give the position.
+! Mixing up contrast (difference in blackening) and sharpness (how clear the edges are).
+? For each scan: how it is produced, what it detects, and one advantage.
+
+## ap-space | Astrophysics and cosmology
+# Stars
+= \(L=4\pi\sigma r^2T^4\) | Stefan–Boltzmann law
+= \(\lambda_{max}T=2.898\times 10^{-3}\) | Wien's law, in m K
+= \(F=\frac{L}{4\pi d^2}\) | radiant flux intensity
+- A standard candle has a known luminosity, so its distance can be found from the flux we receive. Trigonometric parallax works for nearby stars.
+- Hertzsprung–Russell diagram: luminosity against temperature (hottest on the left). Main sequence, red giants top right, white dwarfs bottom left.
+# The Universe
+= \(z=\frac{\Delta\lambda}{\lambda}\approx\frac{v}{c}\) | red-shift
+= \(v=H_0d\) | Hubble's law
+- Galaxies' spectral lines are red-shifted, so the Universe is expanding; it had a beginning (Big Bang). Age is about 1/H₀.
+- Dark matter: galaxies rotate faster than their visible mass allows.
+! Using d in light-years without changing it to metres.
+? To compare two stars, use ratios. Constants cancel.
+
+## ap-practical | Practical skills
+# Measuring and recording
+- Table headings: quantity / unit. Give raw readings to the same number of decimal places, matching the instrument. Calculated values keep the same significant figures as the data, or one more.
+- Take at least six readings over the widest range, repeat and average.
+# Graphs
+- Scales that fill at least half the grid in both directions, using 1, 2 or 5. Plot to half a small square. Thin, balanced line of best fit.
+- Gradient: triangle with a hypotenuse more than half the line, points read from the line, not the table.
+- For y = mx + c: match the equation to find what the gradient and intercept mean.
+- Powers: plot lg y against lg x, gradient is the power. Exponentials: plot ln y against x.
+# Improving
+- Limitations must be specific: 'hard to judge when it reached the mark; use a video with a timer in view'.
+! Writing 'human error' or 'be more careful'. Neither gets a mark.
+? Percentage difference smaller than the percentage uncertainty means the results support the statement.
+
+## ap-planning | Planning, analysis and evaluation
+# Planning a method
+- State the independent, dependent and control variables. Draw a labelled diagram. Say how each quantity is measured and with what.
+- Include one safety point with its reason, and one detail that improves accuracy.
+# Analysis
+- Turn the equation into a straight line, say which graph to plot, and give the gradient and intercept in symbols.
+- Error bars: draw the best line and the worst acceptable line.
+= \(\Delta m=|m_{best}-m_{worst}|\) | uncertainty in the gradient
+! Forgetting to say how a control variable is kept constant.
+? Percentage uncertainty in ln values comes from subtracting: Δ(ln x) = ln(x + Δx) − ln x.

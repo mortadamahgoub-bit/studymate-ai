@@ -1,0 +1,310 @@
+## gb-living | Living things and classification
+# Characteristics
+- MRS GREN: movement, respiration, sensitivity, growth, reproduction, excretion, nutrition.
+# Groups
+- Plants: chloroplasts, cellulose cell walls, make food by photosynthesis, store starch or sucrose.
+- Animals: no cell walls, feed on other organisms, store glycogen.
+- Fungi: cell walls of chitin, hyphae, feed by saprotrophic nutrition (enzymes released onto food). Yeast is a single-celled fungus.
+- Protoctists: mostly single-celled with a nucleus, such as Amoeba. Bacteria (prokaryotes): no nucleus, circular DNA, may have plasmids.
+- Viruses are not cells: a protein coat with DNA or RNA. They only reproduce inside living cells.
+- A pathogen is an organism that causes disease.
+# Naming
+- Binomial name: genus with a capital letter, then species, as in Homo sapiens. A species can breed together to give fertile offspring.
+- A dichotomous key uses pairs of choices to identify an organism.
+- Arthropods have jointed legs and an exoskeleton: insects 3 pairs of legs, arachnids 4 pairs.
+! Saying respiration is breathing. Respiration releases energy in cells.
+? When classifying, give the feature you can see, not only the group's name.
+
+## gb-cells | Cells and organisation
+# Cell parts
+- Nucleus: contains DNA, controls the cell. Cytoplasm: where many reactions happen. Cell membrane: controls what goes in and out.
+- Mitochondria: aerobic respiration. Ribosomes: make proteins.
+- Plant cells also have a cellulose cell wall (support), chloroplasts (photosynthesis) and a large vacuole of cell sap.
+# Levels
+- Cell, tissue, organ, organ system, organism.
+- Specialised cells: red blood cells (no nucleus, carry oxygen), root hair cells (large surface area), ciliated cells (move mucus), sperm, nerve cells.
+- Stem cells can divide and become other types of cell.
+# Magnification
+= \(\text{magnification}=\frac{\text{image size}}{\text{actual size}}\) | same units; 1 mm = 1000 µm
+! Forgetting to change millimetres into micrometres.
+? Link structure to job every time: 'many mitochondria, to release the energy needed for…'
+
+## gb-molecules | Biological molecules
+# What they are made of
+- Carbohydrates: carbon, hydrogen, oxygen. Starch and glycogen are made from glucose.
+- Proteins: also nitrogen. Made from amino acids. Lipids: made from fatty acids and glycerol.
+- DNA: a double helix of two strands, with base pairs A–T and C–G.
+# Food tests
+- Starch: iodine solution goes from orange-brown to blue-black.
+- Glucose (reducing sugar): heat with Benedict's solution; blue to green, yellow, orange or brick red.
+- Protein: biuret; blue to purple. Fat: shake with ethanol, add water; a white cloudy emulsion. Vitamin C: decolourises DCPIP.
+! Forgetting to heat the Benedict's test.
+? Give the reagent, whether it's heated, and the start and end colours.
+
+## gb-enzymes | Enzymes
+# How they work
+- Enzymes are proteins that act as biological catalysts: they speed up reactions and aren't used up.
+- The substrate fits the active site because their shapes are complementary (lock and key), forming an enzyme–substrate complex.
+# Temperature and pH
+- Warmer: more kinetic energy, more frequent successful collisions. Above the optimum, the enzyme is denatured: its active site changes shape and the substrate no longer fits.
+- Each enzyme has an optimum pH. Pepsin in the stomach works best around pH 2; most others near 7.
+~ {"title":"Enzyme activity and temperature","x":[0,65],"y":[0,11],"xlabel":"temperature / °C","ylabel":"rate of reaction","series":[{"label":"rate","points":[[0,0.6],[10,2],[20,4.5],[30,8],[37,10],[42,9],[48,5],[54,1.5],[60,0]],"line":true}]}
+# Experiment
+- Mix amylase and starch, test drops with iodine every 30 seconds, and time how long until it stops going blue-black. Use a water bath to control temperature.
+! Saying an enzyme is killed. Enzymes aren't alive; they are denatured.
+? For high temperatures, use the words 'active site' and 'shape'.
+
+## gb-transportcells | Diffusion, osmosis and active transport
+# The three processes
+- Diffusion: net movement of particles from a higher to a lower concentration, down the gradient. No energy from respiration needed.
+- Osmosis: net movement of water from a higher to a lower water potential through a partially permeable membrane.
+- Active transport: movement from a lower to a higher concentration, against the gradient, using energy from respiration.
+# What changes the rate
+- Faster with a larger surface area, thinner surface, higher temperature and steeper concentration gradient.
+# Water and cells
+- Plant cell in water: turgid, the wall stops it bursting. Turgor pressure supports the plant. In strong solution: flaccid, then plasmolysed.
+- Animal cell in water: takes in water and may burst.
+- Experiment: potato pieces in different sugar solutions; find the percentage change in mass.
+! Talking about sugar moving in osmosis. It is only water.
+? Say 'partially permeable membrane' and 'net movement' for the full definition.
+
+## gb-plants | Plant nutrition
+# Photosynthesis
+= \(6CO_2+6H_2O\rightarrow C_6H_{12}O_6+6O_2\) | needs light and chlorophyll
+- Light energy is changed into chemical energy. Glucose is used for respiration, stored as starch, made into cellulose, or used with nitrates to make amino acids.
+# Limiting factors
+- Light intensity, carbon dioxide concentration and temperature. The one in shortest supply limits the rate.
+~ {"title":"Rate of photosynthesis and light","x":[0,10],"y":[0,12],"xlabel":"light intensity","ylabel":"rate","functions":[{"f":"11*(1-exp(-0.7*x))","label":"higher CO₂"},{"f":"6*(1-exp(-1.1*x))","label":"low CO₂"}]}
+# The leaf
+- Thin and broad: short distance and large area. Palisade cells near the top with many chloroplasts. Air spaces let gases diffuse. Stomata let gases in and out; guard cells open and close them.
+# Minerals
+- Nitrate: amino acids and proteins; lack gives stunted growth and yellow older leaves. Magnesium: chlorophyll; lack gives yellow leaves.
+# Testing a leaf for starch
+- Boil in water, warm in ethanol in a water bath to remove chlorophyll, rinse, add iodine. Destarch the plant in the dark first.
+! Heating ethanol with a flame. It's flammable, so use hot water.
+? To explain a flat part of a graph: another factor is now limiting. Name it.
+
+## gb-nutrition | Human nutrition
+# Balanced diet
+- Carbohydrate: energy. Lipid: energy store and insulation. Protein: growth and repair. Fibre: helps food move through the gut (peristalsis).
+- Vitamin A: vision. Vitamin C: healthy tissues, lack gives scurvy. Vitamin D: absorbs calcium, lack gives rickets. Calcium: bones and teeth. Iron: haemoglobin, lack gives anaemia.
+# Digestion
+- Amylase breaks starch into maltose; maltase breaks maltose into glucose. Protease breaks protein into amino acids. Lipase breaks lipids into fatty acids and glycerol.
+- Stomach acid kills microbes and gives the right pH for pepsin.
+- Bile is made in the liver and stored in the gall bladder. It neutralises stomach acid and emulsifies fats, giving a larger surface area for lipase.
+# Absorption
+- The small intestine has villi: large surface area, wall one cell thick, good blood supply and a lacteal to absorb fats. The large intestine absorbs water.
+! Saying bile is an enzyme. It isn't.
+? Physical digestion makes pieces smaller; chemical digestion makes molecules smaller.
+
+## gb-respiration | Respiration
+# Aerobic
+= \(C_6H_{12}O_6+6O_2\rightarrow 6CO_2+6H_2O\) | releases a lot of energy, in the mitochondria
+- Energy is used for muscle contraction, making proteins, active transport, cell division and keeping warm. ATP carries it.
+# Anaerobic
+- Without oxygen, much less energy is released.
+- In muscles: glucose → lactic acid. In yeast: glucose → ethanol + carbon dioxide.
+- After hard exercise you breathe fast and deeply to repay the oxygen debt: oxygen breaks down the lactic acid in the liver.
+# Experiments
+- Germinating seeds give out carbon dioxide (hydrogen-carbonate indicator goes yellow, limewater goes cloudy) and heat (use a vacuum flask).
+! Writing that respiration 'makes' energy. It releases or transfers it.
+? Compare the two types by oxygen, products and the amount of energy.
+
+## gb-gas | Gas exchange
+# The lungs
+- Path of air: trachea, bronchi, bronchioles, alveoli.
+- Breathing in: external intercostal muscles contract and the ribs move up and out; the diaphragm contracts and flattens; volume increases, so pressure falls and air goes in.
+- Alveoli: many (large surface area), walls one cell thick, moist, good blood supply, well ventilated.
+- Goblet cells make mucus that traps dust and microbes; cilia sweep it up.
+- Exercise raises the rate and depth of breathing because more carbon dioxide is detected in the blood.
+# Smoking
+- Tar: cancer and damaged cilia. Nicotine: addictive, raises heart rate. Carbon monoxide: joins to haemoglobin, so less oxygen is carried. Emphysema: alveoli walls break down.
+# Plants
+- Gases diffuse through stomata. In bright light a leaf takes in CO₂ and gives out O₂. In the dark it does the opposite, because only respiration happens.
+! Saying air going in pushes the ribs out. The volume changes first, then air moves.
+? Breathing answers need the chain: muscles, volume, pressure, air movement.
+
+## gb-planttransport | Transport in plants
+# Vessels
+- Xylem carries water and minerals up from the roots, and supports the plant. Its cells are dead, hollow, with lignin walls.
+- Phloem carries sucrose and amino acids from sources (leaves) to sinks (roots, fruits): translocation.
+# Water
+- Root hair cells have a large surface area. Water enters by osmosis, minerals by active transport.
+- Path: root hair, cortex, xylem, mesophyll cells.
+- Transpiration: water evaporates from the mesophyll cells into air spaces, then diffuses out through stomata as vapour. This pulls up more water.
+- Faster when hotter, windier, brighter or drier. Measure it with a potometer, which really measures water uptake.
+- Wilting happens when more water is lost than taken up, so cells lose turgor.
+! Saying humid air speeds up transpiration. It slows it, because the gradient is smaller.
+? For each factor, explain through the concentration gradient of water vapour or the stomata.
+
+## gb-blood | Transport in animals
+# The heart
+- Right side pumps blood to the lungs; left side pumps it to the body. The left ventricle has a thicker wall because it pumps further, at higher pressure.
+- Valves stop blood flowing backwards. The coronary arteries feed the heart muscle.
+- Order: vena cava, right atrium, right ventricle, pulmonary artery, lungs, pulmonary vein, left atrium, left ventricle, aorta.
+# Vessels
+- Arteries: thick, elastic, muscular walls, high pressure. Veins: thin walls, wide, valves. Capillaries: one cell thick, for exchange.
+# Blood
+- Plasma carries CO₂, glucose, urea, hormones and heat. Red cells: haemoglobin, no nucleus, biconcave. White cells: phagocytes engulf microbes, lymphocytes make antibodies. Platelets: clotting.
+# Heart disease
+- Fat builds up in the coronary arteries, so less oxygen reaches the heart muscle. Risks: diet high in saturated fat, smoking, stress, no exercise, age, genes.
+! Mixing up left and right. The diagram faces you, so the left side is on your right.
+? Double circulation keeps the pressure high to the body and lower to the lungs. Learn that sentence.
+
+## gb-immunity | Disease and immunity
+# Defences
+- Pathogens spread by direct contact, or through air, food, water, surfaces and animals.
+- Barriers: skin, nose hairs, mucus, stomach acid.
+- Phagocytes engulf and digest pathogens. Lymphocytes make antibodies whose shape fits the antigens on the pathogen.
+# Immunity
+- Active immunity: your body makes antibodies, after an infection or vaccine. Slow to start but long-lasting, because memory cells are made.
+- Passive immunity: you are given antibodies, for example across the placenta or in breast milk. Fast but short-lived.
+- A vaccine contains a weakened or dead pathogen or its antigens. Memory cells then respond faster and make more antibodies if the real one arrives.
+- If enough people are vaccinated, the disease can't spread easily.
+- Cholera: bacteria make a toxin; chloride ions and then water enter the gut, causing diarrhoea and dehydration.
+! Writing that antibodies and antibiotics are the same.
+? Use 'specific' and 'complementary shape' for antibodies.
+
+## gb-excretion | Excretion and the kidneys
+# Excretion
+- Excretion removes waste products of metabolism: carbon dioxide by the lungs, urea and extra water and salts by the kidneys.
+- Urea is made in the liver from extra amino acids (deamination).
+# The nephron
+- Ultrafiltration: high pressure in the glomerulus pushes water, glucose, urea and salts into the Bowman's capsule. Cells and proteins are too big.
+- Selective reabsorption: all the glucose, some salts and most of the water go back into the blood.
+- What is left is urine: ureter, bladder, urethra.
+# Water balance
+- Too little water in the blood: the pituitary releases more ADH, the collecting duct lets more water back into the blood, so the urine is less in volume and more concentrated.
+! Mixing up ureter (kidney to bladder) and urethra (bladder to outside).
+? Glucose in urine suggests diabetes: too much to be reabsorbed.
+
+## gb-coordination | Coordination and response
+# Nerves
+- Reflex arc: stimulus, receptor, sensory neurone, relay neurone, motor neurone, effector, response. Fast, automatic, protective.
+- At a synapse a chemical (neurotransmitter) diffuses across the gap and binds to receptors, so impulses go one way.
+# The eye
+- Bright light: circular muscles contract, radial relax, pupil gets smaller.
+- Near object: ciliary muscles contract, suspensory ligaments slacken, lens becomes fatter and refracts more. Distant: the opposite.
+# Hormones
+- Hormones are chemicals made by glands and carried in the blood. Slower and longer lasting than nerves.
+- Adrenaline: raises heart rate and blood glucose. Insulin: lowers blood glucose by turning it into glycogen in the liver. Glucagon raises it.
+# Temperature
+- Too hot: sweat evaporates and cools; vasodilation sends more blood near the skin. Too cold: shivering, vasoconstriction, hairs stand up.
+- This is negative feedback: a change is detected and reversed.
+# Plants
+- Phototropism: auxin moves to the shaded side of the shoot, those cells elongate more, so it bends towards light. Roots grow down (gravitropism).
+! Saying blood vessels move nearer to the skin. They get wider or narrower.
+? In eye questions, state the muscle, the ligaments and the lens, in that order.
+
+## gb-drugs | Drugs
+# Medicines and misuse
+- A drug is a substance taken into the body that changes or affects chemical reactions in it.
+- Antibiotics kill bacteria but not viruses. Resistant bacteria such as MRSA survive and pass on resistance, so use antibiotics only when needed and finish the course.
+- Misused: heroin and alcohol slow the nervous system. Alcohol slows reactions and long-term use damages the liver.
+! Giving antibiotics for a cold. Colds are caused by viruses.
+? Explain resistance as natural selection: mutation, survival, reproduction.
+
+## gb-reproduction | Reproduction
+# Asexual and sexual
+- Asexual: one parent, genetically identical offspring, fast. Sexual: two gametes join to make a zygote, genetically different offspring.
+# Flowers
+- Anther makes pollen; stigma receives it; ovary contains ovules.
+- Insect-pollinated: bright petals, scent, nectar, sticky pollen. Wind-pollinated: small dull petals, feathery stigmas and anthers outside, lots of light pollen.
+- After pollination a pollen tube grows to the ovule, and the nuclei fuse. The ovule becomes the seed, the ovary the fruit.
+- Germination needs water, oxygen and warmth.
+# Humans
+- Fertilisation happens in the oviduct; the embryo implants in the uterus lining.
+- The placenta exchanges materials: oxygen, glucose and amino acids to the fetus; CO₂ and urea to the mother. The blood doesn't mix.
+- Cycle: FSH makes the follicle mature; oestrogen repairs the lining and triggers LH; LH causes ovulation at about day 14; progesterone keeps the lining thick. When it falls, menstruation starts.
+- Testosterone and oestrogen cause secondary sexual characteristics at puberty.
+! Mixing up pollination (pollen to stigma) and fertilisation (nuclei fuse).
+? Learn the job of each of the four hormones in one short line each.
+
+## gb-inheritance | Inheritance
+# Words
+- Gene: a length of DNA that codes for a protein. Allele: a version of a gene. Genotype: the alleles. Phenotype: what you see.
+- Homozygous: two the same. Heterozygous: two different. Dominant shows with one copy; recessive needs two.
+# Cell division
+- Mitosis: 2 identical cells with the full number of chromosomes, for growth and repair.
+- Meiosis: 4 different cells with half the number, for gametes. Humans: 46 and 23.
+# Crosses
+- Heterozygous × heterozygous gives 3 : 1. Heterozygous × homozygous recessive gives 1 : 1.
+- Sex: XX female, XY male, so there is a 50% chance of each.
+- Codominance: both alleles show, as in blood group AB. Sex-linked conditions (colour blindness) are more common in males, who have only one X.
+# Making proteins
+- DNA → mRNA in the nucleus (transcription) → protein at the ribosome (translation). Three bases code for one amino acid.
+! Giving a ratio when a probability is asked for. 1 in 4 is 25%.
+? Write out parents, gametes, offspring genotypes and phenotypes, every time.
+
+## gb-evolution | Variation and selection
+# Variation
+- Continuous: a range, such as height; genes and environment. Discontinuous: separate groups, such as blood group; genes only.
+- Mutation is a random change in DNA. Ionising radiation and some chemicals increase it.
+# Natural selection
+- There is variation; more offspring are produced than survive; there is competition; the best adapted survive, reproduce and pass on their alleles; over many generations the feature becomes common.
+# Selective breeding
+- Humans choose parents with the wanted feature, breed them, choose the best offspring and repeat for many generations.
+- It reduces variety, so a new disease could affect them all.
+! Saying organisms change because they need to. The variation is already there by chance.
+? Natural selection answers want: variation, survive, reproduce, pass on alleles.
+
+## gb-ecology | Organisms and their environment
+# Words
+- Population: all of one species in an area. Community: all the species. Ecosystem: the community and its non-living surroundings.
+- Biotic factors are living (food, predators, disease). Abiotic are non-living (light, temperature, water).
+# Feeding
+- Producer, primary consumer, secondary consumer, tertiary consumer. Arrows show the energy flow. Decomposers break down dead material.
+- Only about 10% of energy passes to the next level. The rest is lost in respiration (heat), movement, waste and uneaten parts, so food chains are short.
+- Pyramids of energy are always upright; pyramids of number may not be.
+# Sampling
+- Place quadrats at random, count, find the mean per quadrat, and multiply up to the whole area.
+# Population growth
+- Lag, exponential (log), stationary, death. Limited by food, space, waste, disease and predators.
+! Drawing food chain arrows the wrong way. They point to the eater.
+? For quadrats, say how you made it random: random numbers used as coordinates.
+
+## gb-cycles | Cycles in ecosystems
+# Carbon
+- Into the air: respiration, combustion, decomposition. Out of the air: photosynthesis. Feeding passes it along.
+# Nitrogen
+- Nitrogen-fixing bacteria (in soil and root nodules) turn nitrogen gas into ammonia or ammonium.
+- Decomposers turn dead matter and urea into ammonium. Nitrifying bacteria turn ammonium into nitrites, then nitrates. Plants absorb nitrates to make proteins.
+- Denitrifying bacteria turn nitrates back into nitrogen gas, in waterlogged soil without oxygen.
+# Water
+- Evaporation, transpiration, condensation, precipitation.
+! Saying plants take in nitrogen gas. They take in nitrates.
+? Learn the four bacteria jobs: fixing, decomposing, nitrifying, denitrifying.
+
+## gb-humans | Human effects on the environment
+# Pollution
+- CO₂ and methane: enhanced greenhouse effect, warming, ice melting, sea level rise. Sulfur dioxide: acid rain, which kills trees and fish.
+- Eutrophication: fertiliser washes into water, algae grow fast and block light, plants die, bacteria decompose them and use up oxygen in respiration, fish die.
+# Habitats
+- Deforestation: loss of species, soil erosion, flooding, more CO₂. Habitat loss also comes from farming, housing and pollution.
+- Conservation: protected areas, captive breeding, seed banks, replanting, fishing quotas, education.
+- Sustainable resource: one that is replaced as fast as it is used.
+! Stopping eutrophication answers at 'algae block light'. The oxygen story is where the marks are.
+? Set out eutrophication as a chain, one link per line.
+
+## gb-food | Food production
+# Crops and animals
+- Glasshouses: control temperature, extra CO₂, light and water. Fertilisers add nitrates and phosphates.
+- Pests: pesticides are quick but may harm other species and become less effective. Biological control uses a predator: long-lasting and no chemicals, but slower.
+- Large fields of one crop use machines well, but pests spread fast and biodiversity falls.
+- Fish farms: control food, remove waste, separate sizes, protect from predators; disease can spread.
+# Microbes
+- Yeast respires anaerobically: CO₂ makes bread rise. Lactobacillus turns milk sugar into lactic acid, which thickens milk into yoghurt.
+- Industrial fermenter: sterilise with steam, control temperature (cooling jacket) and pH, add oxygen and nutrients, stir.
+! Forgetting why it is stirred: to spread the heat, oxygen, nutrients and microbes evenly.
+? Give each condition with its reason; the reason is often the mark.
+
+## gb-gm | Genetic modification and cloning
+# Making GM bacteria
+- Cut out the gene with a restriction enzyme, leaving sticky ends. Cut a plasmid with the same enzyme. Join them with DNA ligase. Put the recombinant plasmid into bacteria, which multiply in a fermenter and make the protein, such as human insulin.
+- Crops can be modified to resist herbicides or insects, or to give more vitamins, such as golden rice.
+- For: higher yields, less pesticide, cheap medicines. Against: genes may spread to wild plants, seed costs, unknown long-term effects.
+# Cloning
+- Micropropagation: small pieces of plant (explants) grow on sterile nutrient medium with plant hormones, giving many identical plants.
+- Cloning a mammal: take the nucleus from a body cell of the animal to be copied, put it into an egg cell with its nucleus removed, use a small electric shock, and put the embryo into a surrogate mother.
+! Mixing up the enzymes. Restriction enzymes cut; ligase joins.
+? Use 'the same restriction enzyme' and 'complementary sticky ends'.
