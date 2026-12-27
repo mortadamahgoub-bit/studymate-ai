@@ -30,12 +30,17 @@ Learn
 - Ask            : chat with a tutor that follows your syllabus. Photos, PDFs
                    (even scanned ones) and voice. Draws graphs and diagrams.
                    Modes: explain fully, step-by-step hints, or explain it back.
+- Revision notes : ready-made notes for every topic in 20 subjects. No AI used.
+                   Written by AI and not checked by a teacher.
+- Lessons        : listen to a topic, or watch it as slides with a voice.
 - Notes maker    : one-page notes from a topic, a PDF or your class notes.
 - Formula sheets, Command words, Practical skills, Essay coach, Coding.
 Practise
 - Quiz me        : exam-style questions, marked for you. Send a quiz to a friend.
 - Mock exam      : real papers with the official time limit and a grade estimate.
 - By topic       : every past-paper question on a topic.
+- My level       : practice gets harder or easier as you answer.
+- Write by hand  : answer on the screen with a pen or finger.
 - Mark my work   : photo or typed answer, marked line by line, with a model answer.
 - Mistakes       : every wrong answer saved, to retry until it's fixed.
 - Flashcards     : spaced repetition.
@@ -43,11 +48,15 @@ Plan
 - Topic patterns : which topics come up most in your past papers.
 - Exam night     : a short review sheet for the night before.
 - Plan & countdown, Progress (predicted grade, points, badges, weekly report).
+- Study reminders: a daily reminder on your phone, at the time you choose.
+                   Needs the online app. On iPhone, add it to the Home Screen first.
 - Focus timer    : the Focus button at the top (25-minute sessions).
 
 STUDENTS
 Each student gets their own progress, plan, flashcards and chats. Pick the
 student at the top; add students in Settings.
+Each student chooses whether chats and notes stay on their own device or are
+also saved to their account, so they are there on a new phone or browser.
 
 DOUBLE-CHECK MODE (Settings)
 A second AI checks marks and maths answers and warns you when they disagree.

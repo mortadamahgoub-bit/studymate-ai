@@ -1,0 +1,368 @@
+## gc-states | States of matter and diffusion
+# The three states
+- Solid: particles close together in a regular pattern, vibrating. Liquid: close together, random, sliding past each other. Gas: far apart, moving fast and randomly.
+- Melting, boiling, evaporating and subliming take in energy to overcome the forces between particles. Freezing and condensing give out energy.
+- The temperature stays the same during a change of state.
+# Diffusion
+- Diffusion is particles spreading from high to low concentration because of their random motion.
+- It is faster in gases than liquids, faster when hotter, and faster for particles with a smaller relative molecular mass.
+- Ammonia (Mr 17) and hydrogen chloride (Mr 36.5) meet nearer the hydrochloric acid end of the tube, because ammonia diffuses faster.
+# Solubility
+- A solute dissolves in a solvent to make a solution. A saturated solution can't dissolve any more at that temperature.
+! Saying gas particles are 'spread out and light'. Talk about spacing and movement.
+? Describe arrangement, distance and movement separately: that is usually three marks.
+
+## gc-mixtures | Elements, compounds, mixtures and separation
+# Definitions
+- Element: one kind of atom only. Compound: two or more elements chemically joined in fixed amounts. Mixture: substances not chemically joined, easily separated.
+- A pure substance melts and boils at one exact temperature. A mixture melts or boils over a range.
+# Separating
+- Filtration: an insoluble solid from a liquid. Crystallisation: a soluble solid from its solution.
+- Simple distillation: the solvent from a solution. Fractional distillation: liquids with different boiling points.
+# Chromatography
+- Draw the start line in pencil, above the level of the solvent. More soluble dyes travel further.
+- A pure substance gives one spot. Matching heights with a known sample identifies it. Colourless spots need a locating agent.
+= \(R_f=\frac{\text{distance moved by spot}}{\text{distance moved by solvent}}\) | always less than 1
+! Measuring from the bottom of the paper. Measure from the start line.
+? To choose a method, ask: is it soluble, and which substance do I want to keep?
+
+## gc-atoms | Atomic structure, isotopes and the Periodic Table
+# Inside the atom
+- Proton: mass 1, charge +1. Neutron: mass 1, charge 0. Electron: mass about 1/1840, charge −1.
+- Atomic number = protons. Mass number = protons + neutrons. A neutral atom has equal protons and electrons.
+- Electron shells hold 2, 8, 8. Chlorine (17) is 2, 8, 7.
+# Isotopes
+- Isotopes are atoms of the same element with the same number of protons but different numbers of neutrons.
+- They react the same way because they have the same electron arrangement.
+= \(A_r=\frac{\text{sum of (isotope mass}\times\text{abundance)}}{100}\) | using % abundance
+# The Periodic Table
+- Elements are in order of atomic number. Group number = outer-shell electrons. Period number = number of shells.
+- Metals are on the left, non-metals on the right. Metals lose electrons; non-metals usually gain or share them.
+- Group 0 (noble gases) are unreactive, single atoms, because their outer shells are full.
+! Saying isotopes have different numbers of electrons.
+? Relative atomic mass is a weighted average, so it should be nearest the most common isotope. Check that.
+
+## gc-ionic | Ionic bonding
+# Ions
+- Metal atoms lose outer electrons to form positive ions. Non-metal atoms gain electrons to form negative ions. Both usually end with full outer shells.
+- Ionic bonding is the strong electrostatic attraction between oppositely charged ions.
+- Charges cancel in the formula: Mg²⁺ and Cl⁻ give MgCl₂. Al³⁺ and O²⁻ give Al₂O₃.
+# Properties
+- Giant ionic lattice: a regular arrangement of alternating positive and negative ions.
+- High melting point: a lot of energy is needed to overcome the strong attraction between the ions.
+- Conducts when molten or dissolved, because the ions can move. Doesn't conduct as a solid, because the ions are fixed.
+! Saying electrons carry the current in a molten salt. It is the ions.
+? In dot-and-cross diagrams, draw brackets and the charge on each ion.
+
+## gc-covalent | Covalent bonding and structures
+# Covalent bonds
+- A covalent bond is a shared pair of electrons between two atoms. Both nuclei are attracted to the shared pair.
+- Know the diagrams for H₂, Cl₂, HCl, H₂O, NH₃, CH₄, O₂ (double), CO₂ (two doubles), N₂ (triple), C₂H₄.
+# Simple molecules
+- Low melting and boiling points: only the weak forces between molecules are overcome, not the covalent bonds.
+- Larger molecules have stronger forces between them, so higher boiling points. They don't conduct.
+# Giant covalent structures
+- Diamond: each carbon has 4 strong bonds, so it is very hard with a very high melting point. It doesn't conduct.
+- Graphite: each carbon has 3 bonds, in layers with weak forces between them, so it is slippery. One electron per atom is delocalised, so it conducts.
+- Silicon(IV) oxide has a structure like diamond. C₆₀ fullerene is a simple molecule.
+! Saying covalent bonds break when water boils. The forces between the molecules are overcome.
+? For any melting point question, name the structure, name the force, then compare the energy needed.
+
+## gc-metals | Metallic bonding, metals and alloys
+# Bonding
+- Metals are a lattice of positive ions in a sea of delocalised electrons. The attraction between them is the metallic bond.
+- They conduct because the delocalised electrons move. They are malleable because layers of ions can slide.
+# Alloys
+- An alloy is a mixture of a metal with other elements. It is harder than the pure metal because different-sized atoms stop the layers sliding.
+- Mild steel: car bodies. Stainless steel (with chromium and nickel): cutlery, doesn't rust. Brass is copper and zinc.
+# Uses
+- Aluminium: aircraft (low density, resists corrosion), food containers. Copper: wiring (good conductor, ductile).
+! Saying the atoms in an alloy are chemically joined in a fixed formula. It is a mixture.
+? 'Different sizes' and 'layers can't slide easily' are the two marks for alloys.
+
+## gc-formulae | Formulae, equations and calculations
+# Moles
+= \(n=\frac{m}{M_r}\) | moles = mass in g ÷ relative formula mass
+= \(n=\frac{V}{24}\) | gas volume in dm³ at room temperature and pressure
+= \(n=c\times V\) | concentration in mol/dm³ × volume in dm³
+- One mole contains 6.02 × 10²³ particles (the Avogadro constant).
+# Reacting masses
+- First write the balanced equation, then find the moles of what you know, use the ratio, and change back to mass or volume.
+- The limiting reactant is the one that runs out first, and it decides how much product you get.
+# Empirical and molecular formula
+- Divide each mass or percentage by Ar, then divide by the smallest, then make whole numbers.
+- Molecular formula = empirical formula × (Mr ÷ empirical mass).
+= \(\%\text{ yield}=\frac{\text{actual}}{\text{theoretical}}\times 100\) | and % purity = pure mass ÷ sample mass × 100
+! Leaving a volume in cm³. Divide by 1000 to get dm³ first.
+? Write what each mole number is for, such as 'moles of HCl ='. You get method marks even if the arithmetic slips.
+
+## gc-electrolysis | Electrolysis and fuel cells
+# How it works
+- Electrolysis breaks down an ionic compound, molten or in solution, using electricity.
+- Positive ions go to the cathode (negative) and gain electrons: reduction. Negative ions go to the anode (positive) and lose electrons: oxidation.
+# Predicting products
+- Molten salt: metal at the cathode, non-metal at the anode. Molten lead(II) bromide gives lead and bromine.
+- In solution, at the cathode: hydrogen, unless the metal is less reactive than hydrogen (copper, silver).
+- In solution, at the anode: the halogen if a concentrated halide is there, otherwise oxygen.
+= \(2H^++2e^-\rightarrow H_2\) | at the cathode
+= \(4OH^-\rightarrow O_2+2H_2O+4e^-\) | at the anode
+# Uses
+- Electroplating: the object is the cathode, the plating metal is the anode, the solution contains its ions.
+- Aluminium is extracted from aluminium oxide dissolved in molten cryolite. The carbon anodes burn away as carbon dioxide.
+- A hydrogen–oxygen fuel cell uses hydrogen and oxygen to make electricity; the only product is water.
+! Mixing up oxidation and reduction. OIL RIG: oxidation is loss, reduction is gain of electrons.
+? Look at whether the electrolyte is molten or in solution first. It changes the answer.
+
+## gc-energetics | Energetics
+# Exothermic and endothermic
+- Exothermic: heat given out, temperature of the surroundings rises, ΔH is negative (combustion, neutralisation).
+- Endothermic: heat taken in, temperature of the surroundings falls, ΔH is positive (thermal decomposition).
+- On a reaction pathway diagram, the activation energy is from the reactants up to the peak.
+# Calorimetry
+= \(Q=mc\Delta T\) | m is the mass of water or solution, c = 4.18 J/g °C
+= \(\Delta H=-\frac{Q}{n}\) | in kJ/mol after dividing by 1000
+- Heat lost to the surroundings makes the result too small. Use a lid, insulation and a draught shield.
+# Bond energies
+- Breaking bonds takes in energy; making bonds gives out energy.
+= \(\Delta H=\text{bonds broken}-\text{bonds made}\) | total bond energies
+! Using the mass of the fuel in Q = mcΔT. Use the mass of the water.
+? Always give ΔH a sign, + or −.
+
+## gc-rates | Rates of reaction
+# Collision theory
+- Particles react when they collide with at least the activation energy.
+- Higher concentration or gas pressure: more particles in the same volume, so more frequent collisions.
+- Larger surface area (powder): more frequent collisions.
+- Higher temperature: particles move faster, so collide more often, and more of them have the activation energy.
+- A catalyst speeds up a reaction by giving a different route with a lower activation energy. It isn't used up.
+# Measuring rate
+- Collect gas in a syringe, record the loss of mass, or time how long a cross takes to disappear.
+- On a graph, a steeper curve is faster. When it goes flat, a reactant has been used up.
+~ {"title":"Volume of gas against time","x":[0,10],"y":[0,60],"xlabel":"time / min","ylabel":"volume of gas / cm³","functions":[{"f":"50*(1-exp(-0.9*x))","label":"hotter: faster, same total"},{"f":"50*(1-exp(-0.4*x))","label":"cooler"}]}
+! Writing 'more collisions' without 'more frequent' or 'per second'.
+? If only the rate changes and not the amounts, the curve is steeper but ends at the same height.
+
+## gc-equilibrium | Reversible reactions and equilibrium
+# Dynamic equilibrium
+- In a closed system, the forward and reverse reactions happen at the same rate, and the concentrations stay constant.
+- Hydrated copper(II) sulfate is blue. Heating gives white anhydrous copper(II) sulfate; adding water turns it blue again.
+# Shifting the equilibrium
+- Raise the temperature: shifts in the endothermic direction.
+- Raise the pressure: shifts to the side with fewer gas molecules.
+- Raise a concentration: shifts to use up what was added.
+- A catalyst doesn't move the equilibrium; it only gets there faster.
+# Industry
+- Haber process: N₂ + 3H₂ ⇌ 2NH₃, 450 °C, 200 atm, iron catalyst.
+- Contact process: 2SO₂ + O₂ ⇌ 2SO₃, 450 °C, 2 atm, vanadium(V) oxide catalyst.
+- The temperature is a compromise: lower gives a better yield but too slow a rate.
+! Saying the reactions stop at equilibrium. They carry on at equal rates.
+? Say which way it shifts, then why: 'to the right, because there are fewer gas molecules on that side'.
+
+## gc-redox | Redox
+# Definitions
+- Oxidation is gain of oxygen or loss of electrons. Reduction is loss of oxygen or gain of electrons. They always happen together.
+- An oxidising agent oxidises something else and is itself reduced.
+- Oxidation numbers: elements are 0, simple ions equal their charge, and the numbers in a neutral compound add up to 0.
+# Tests
+- Acidified potassium manganate(VII) goes from purple to colourless with a reducing agent.
+- Potassium iodide goes from colourless to brown with an oxidising agent.
+! Saying the oxidising agent is oxidised. It is reduced.
+? Show the electrons moving: Zn → Zn²⁺ + 2e⁻ earns the oxidation mark clearly.
+
+## gc-acids | Acids, bases and salts
+# Acids and bases
+- Acids give H⁺ ions in water, pH below 7. Alkalis give OH⁻ ions, pH above 7. An acid is a proton donor; a base is a proton acceptor.
+- Strong acids are fully ionised (HCl, H₂SO₄, HNO₃). Weak acids are partly ionised (ethanoic acid).
+- Litmus: red in acid, blue in alkali. Methyl orange: red in acid, yellow in alkali. Phenolphthalein: colourless in acid, pink in alkali.
+# Reactions
+- acid + metal → salt + hydrogen
+- acid + base → salt + water
+- acid + carbonate → salt + water + carbon dioxide
+= \(H^++OH^-\rightarrow H_2O\) | neutralisation
+# Oxides
+- Metal oxides are usually basic, non-metal oxides usually acidic. ZnO and Al₂O₃ are amphoteric: they react with both. CO, NO and H₂O are neutral.
+# Solubility rules
+- All sodium, potassium, ammonium and nitrate salts dissolve. Chlorides dissolve except silver and lead(II). Sulfates dissolve except barium, calcium and lead(II). Carbonates mostly don't dissolve.
+# Making salts
+- Soluble salt from an insoluble base: add excess to warm acid, filter, heat to reduce the volume, leave to crystallise, filter and dry.
+- Soluble salt with Na, K or NH₄: titration. Insoluble salt: mix two solutions, filter, wash with distilled water, dry.
+! Evaporating to dryness when the question asks for crystals. Stop when crystals start to form, then cool.
+? Say why the solid is added in excess: to make sure all the acid has reacted.
+
+## gc-titration | Titrations
+# Method
+- Use a pipette to put 25.0 cm³ of alkali in a conical flask. Add a few drops of indicator. Put acid in the burette.
+- Add acid, swirling, then drop by drop near the end until the colour just changes. Read to the nearest 0.05 cm³.
+- Repeat until two results are within 0.2 cm³ (concordant), and average those.
+- Use a white tile to see the colour change clearly.
+# Calculation
+- Find the moles of the solution you know, use the equation ratio, then divide by the other volume in dm³.
+= \(c=\frac{n}{V}\) | V in dm³
+! Including the rough titration in the mean.
+? Rinse the burette with the acid, not just water, or the acid is diluted.
+
+## gc-group1 | Group 1: alkali metals
+# Trends
+- Soft metals with low melting points and low density. They have one outer electron and form 1+ ions.
+- Down the group: reactivity increases, melting point decreases.
+- Why: the outer electron is further from the nucleus and more shielded, so it is lost more easily.
+# With water
+- metal + water → metal hydroxide + hydrogen. The solution is alkaline.
+- Lithium fizzes steadily. Sodium melts into a ball and moves on the surface. Potassium burns with a lilac flame.
+= \(2Na+2H_2O\rightarrow 2NaOH+H_2\) | sodium with water
+! Saying the products are a metal oxide and hydrogen. It is the hydroxide.
+? When asked to predict rubidium or caesium, say what you'd see: more violent, may explode.
+
+## gc-group7 | Group 7: halogens
+# Trends
+- Chlorine is a pale yellow-green gas, bromine a red-brown liquid, iodine a grey-black solid giving a purple vapour. They are molecules of two atoms.
+- Down the group: reactivity decreases, boiling point increases, colour gets darker.
+- Why: the outer shell is further from the nucleus, so an extra electron is attracted less strongly.
+# Displacement
+- A more reactive halogen displaces a less reactive one: Cl₂ + 2KBr → 2KCl + Br₂. The solution turns orange.
+- Bromine displaces iodine (brown), but iodine doesn't displace bromine.
+= \(Cl_2+2Br^-\rightarrow 2Cl^-+Br_2\) | ionic equation: bromide is oxidised
+! Mixing up halogen and halide. Chlorine is the element; chloride is the ion.
+? State the colour change of the solution, not only the name of the product.
+
+## gc-transition | Transition elements and noble gases
+# Transition elements
+- High melting points, high densities, form coloured compounds, act as catalysts, and have more than one oxidation number, such as Fe²⁺ and Fe³⁺.
+# Noble gases
+- Group VIII or 0: unreactive, monatomic gases, because they have full outer shells.
+- Helium in balloons (low density), argon in lamps (unreactive), neon in signs.
+! Saying noble gases are molecules of two atoms. They are single atoms.
+? Compare transition metals with Group I: harder, denser, higher melting, less reactive.
+
+## gc-reactivity | Reactivity series and corrosion
+# The order
+- Potassium, sodium, lithium, calcium, magnesium, aluminium, (carbon), zinc, iron, (hydrogen), copper, silver, gold.
+- Metals above hydrogen react with dilute acids to give a salt and hydrogen.
+- A more reactive metal displaces a less reactive one from its compound: Zn + CuSO₄ → ZnSO₄ + Cu.
+- Aluminium seems unreactive because a thin oxide layer protects it.
+# Rusting
+- Iron rusts only with both oxygen and water. Rust is hydrated iron(III) oxide.
+- Barrier methods: paint, oil, plastic. Sacrificial protection: a more reactive metal such as zinc corrodes instead. Galvanising is coating with zinc.
+! Saying copper reacts with dilute hydrochloric acid. It doesn't.
+? To explain sacrificial protection: zinc is more reactive, so it loses electrons (is oxidised) instead of iron.
+
+## gc-extraction | Extraction of metals
+# Choosing a method
+- Metals above carbon (aluminium and up) need electrolysis. Metals below carbon are reduced with carbon. Gold and silver are found native.
+# Iron: the blast furnace
+- Raw materials: iron ore (hematite), coke, limestone, hot air.
+- C + O₂ → CO₂ (gives heat), then CO₂ + C → 2CO, then Fe₂O₃ + 3CO → 2Fe + 3CO₂.
+- Limestone breaks down to calcium oxide, which removes silica as slag: CaO + SiO₂ → CaSiO₃.
+# Aluminium
+- Electrolysis of aluminium oxide in molten cryolite. Cryolite lowers the operating temperature and so the energy cost.
+- Cathode: Al³⁺ + 3e⁻ → Al. Anode: 2O²⁻ → O₂ + 4e⁻. The carbon anodes react with oxygen and must be replaced.
+# Recycling
+- It saves ore and energy, and less waste goes to landfill.
+! Saying carbon reduces aluminium oxide. Aluminium is more reactive than carbon.
+? The main substance that reduces iron oxide is carbon monoxide. Name it.
+
+## gc-tests | Chemical tests
+# Gases
+- Hydrogen: lighted splint gives a squeaky pop. Oxygen: relights a glowing splint. Carbon dioxide: limewater turns milky.
+- Ammonia: turns damp red litmus blue. Chlorine: bleaches damp litmus paper.
+# Positive ions
+- Flame colours: lithium red, sodium yellow, potassium lilac, calcium orange-red, copper blue-green.
+- With sodium hydroxide: Cu²⁺ blue precipitate, Fe²⁺ green, Fe³⁺ red-brown. NH₄⁺ gives ammonia gas when warmed.
+# Negative ions
+- Carbonate: add acid, carbon dioxide is given off.
+- Halides: nitric acid, then silver nitrate. Chloride white, bromide cream, iodide yellow.
+- Sulfate: acid, then barium chloride or barium nitrate gives a white precipitate.
+# Water
+- Anhydrous copper(II) sulfate turns white to blue. Pure water boils at exactly 100 °C.
+! Using hydrochloric acid before silver nitrate. It adds chloride ions, so use nitric acid.
+? Give the test and the result: each is a separate mark.
+
+## gc-air | Air, water and the environment
+# The air
+- About 78% nitrogen, 21% oxygen, 0.9% argon, 0.04% carbon dioxide.
+- Find the oxygen content with copper, iron or phosphorus: the volume falls by about one fifth.
+- Magnesium burns with a bright white flame giving a white solid. Sulfur burns blue giving an acidic gas. Hydrogen burns to give water.
+# Pollution
+- Carbon monoxide: from incomplete combustion, toxic. Sulfur dioxide and oxides of nitrogen: acid rain and breathing problems. Particulates: breathing problems.
+- Carbon dioxide and methane are greenhouse gases: they absorb infrared radiation from the Earth and cause global warming.
+- Catalytic converters change CO and NO into CO₂ and N₂.
+# Water
+- Treatment: sedimentation and filtration remove solids, carbon removes tastes and smells, chlorine kills microbes.
+# Fertilisers
+- NPK fertilisers supply nitrogen, phosphorus and potassium. Ammonium salts and nitrates are common.
+! Mixing up the greenhouse effect and acid rain.
+? For each pollutant learn three things: source, effect, and how it is reduced.
+
+## gc-orgintro | Organic chemistry: the basics
+# Words to know
+- A hydrocarbon contains only carbon and hydrogen. A homologous series has the same general formula, similar chemical reactions, and each member differs by CH₂.
+- A functional group is the atoms that decide how the molecule reacts.
+- Isomers have the same molecular formula but different structures.
+- Saturated: only single carbon–carbon bonds. Unsaturated: at least one C=C.
+# Naming
+- 1 meth, 2 eth, 3 prop, 4 but, 5 pent, 6 hex. Endings: -ane, -ene, -ol, -oic acid, -oate.
+- Show formulae in the way asked: molecular C₂H₆O, structural CH₃CH₂OH, displayed with every bond drawn.
+! Leaving out the O–H bond in a displayed formula.
+? Count the bonds: every carbon must have exactly four.
+
+## gc-crude | Crude oil and fuels
+# Fractional distillation
+- Crude oil is a mixture of hydrocarbons. It is heated to turn it into vapour, which rises up a column that is cooler at the top. Each fraction condenses where the temperature is below its boiling point.
+- From the top: refinery gas, gasoline, kerosene, diesel, fuel oil, bitumen.
+- Longer molecules have higher boiling points, are more viscous, darker and burn less easily.
+# Combustion
+- Complete combustion gives carbon dioxide and water. Incomplete combustion, with too little oxygen, gives carbon monoxide or soot.
+# Cracking
+- Cracking breaks long alkanes into shorter alkanes and alkenes. It uses heat (about 600 to 700 °C) and a catalyst such as silica or alumina.
+- It is done because short molecules are more useful and in demand, and alkenes make polymers.
+! Saying fractional distillation breaks bonds. Only cracking breaks covalent bonds.
+? Balance a cracking equation by counting carbons and hydrogens on both sides.
+
+## gc-hydrocarbons | Alkanes and alkenes
+# Alkanes
+= \(C_nH_{2n+2}\) | general formula
+- Saturated and fairly unreactive. They burn, and react with halogens in ultraviolet light by substitution: CH₄ + Br₂ → CH₃Br + HBr.
+# Alkenes
+= \(C_nH_{2n}\) | general formula
+- Unsaturated, with a C=C double bond. They take part in addition reactions.
+- With bromine: C₂H₄ + Br₂ → C₂H₄Br₂. With hydrogen (nickel catalyst): an alkane. With steam (acid catalyst): an alcohol.
+# The test
+- Bromine water: orange to colourless with an alkene; stays orange with an alkane.
+! Writing 'goes clear'. The word needed is 'colourless'.
+? Addition gives one product; substitution gives two. Check your equation.
+
+## gc-alcohols | Alcohols, carboxylic acids and esters
+# Alcohols
+- Functional group –OH. Ethanol is C₂H₅OH.
+- Making ethanol by fermentation: glucose, yeast, about 30 °C, no oxygen. Slow and impure, but renewable.
+- Making it by hydration: ethene + steam, 300 °C, 60 to 70 atm, phosphoric acid catalyst. Fast and pure, but uses crude oil.
+- Ethanol burns, and is oxidised to ethanoic acid by air with microbes, or by heating with acidified potassium dichromate(VI) (orange to green) or manganate(VII).
+# Carboxylic acids
+- Functional group –COOH. They are weak acids and react with metals, bases and carbonates like other acids.
+# Esters
+- alcohol + carboxylic acid ⇌ ester + water, with concentrated sulfuric acid as the catalyst.
+- Ethanol + ethanoic acid gives ethyl ethanoate. Esters smell sweet; used in perfumes and flavourings.
+! Naming the ester the wrong way round. The first part comes from the alcohol.
+? Compare the two ways of making ethanol by rate, purity, raw material and conditions.
+
+## gc-polymers | Polymers
+# Addition polymers
+- Many alkene molecules join; the double bond opens. Ethene gives poly(ethene). Nothing else is made.
+- To draw the repeat unit: single bond between the two carbons, bonds sticking out at both ends, brackets and an n.
+# Condensation polymers
+- Two different monomers join, and a small molecule such as water is lost each time.
+- A dicarboxylic acid and a diol make a polyester. A dicarboxylic acid and a diamine make a polyamide (nylon). Proteins are natural polyamides made from amino acids.
+# Problems
+- Most addition polymers are not biodegradable, so they fill landfill, harm sea life, and can give toxic gases when burned.
+! Leaving the double bond in the repeat unit.
+? To find the monomer, take the repeat unit and put the C=C back.
+
+## gc-experiments | Experimental design
+# Apparatus
+- Time: stop-watch. Temperature: thermometer. Mass: balance. Volume: burette (accurate, variable), volumetric pipette (one fixed volume), measuring cylinder (rough), gas syringe (gases).
+# Good experiments
+- Change one variable, measure another, and keep all the others the same.
+- Repeat to find anomalies, then average. Insulate when measuring heat. Wear eye protection; use a fume cupboard for toxic gases.
+- Physical change: no new substance, easy to reverse. Chemical change: a new substance is made.
+! Naming a beaker for measuring volume. Its scale is only a rough guide.
+? In planning questions give: apparatus, amounts, what to measure, what to keep the same, and repeats.

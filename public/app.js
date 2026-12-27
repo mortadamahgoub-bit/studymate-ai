@@ -40,7 +40,7 @@ const DAY = 864e5;
 const fmtMin = (m) => (m >= 60 ? `${Math.floor(m / 60)} h ${m % 60 ? (m % 60) + " min" : ""}` : `${m} min`).trim();
 
 // ================= Saved data (kept in the app folder by the server) =================
-const saved = { progress: [], deck: [], exams: [], mistakes: [], study: [], badges: [], seen: [], asked: [], splan: [] };   // seen: past-paper questions given ("key|paper#num"); asked: AI-written ones
+const saved = { progress: [], deck: [], exams: [], mistakes: [], study: [], badges: [], seen: [], asked: [], splan: [], level: [], lessons: [] };   // seen: past-paper questions given ("key|paper#num"); asked: AI-written ones; level: practice level per subject; lessons: finished lessons
 async function loadSaved() {
   for (const k of Object.keys(saved)) {
     try { const v = await (await fetch("/api/data/" + k + "?p=" + PROFILE)).json(); if (Array.isArray(v)) saved[k] = v; } catch {}
@@ -212,7 +212,8 @@ function busy(btn, on, label) {
 }
 function thumbs(box, imgs) {
   const draw = () => { box.innerHTML = imgs.map((i, n) => `<span><img src="${i.url}" alt="Photo ${n + 1}"><button type="button" data-n="${n}" aria-label="Remove photo">×</button></span>`).join("");
-    box.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { imgs.splice(+b.dataset.n, 1); draw(); })); };
+    box.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { imgs.splice(+b.dataset.n, 1); draw(); }));
+    box.querySelectorAll("img").forEach((el, n) => { const p = imgs[n]?.pen; if (!p) return; el.style.cursor = "pointer"; el.title = "Open and change what you wrote"; el.addEventListener("click", () => openPen({ strokes: p.strokes, h: p.h, w: p.w, done: (im) => { imgs[n] = im; draw(); } })); }); };
   draw();
 }
 const fileURL = (rel, page) => "/file/" + rel.split("/").map(encodeURIComponent).join("/") + (page ? "#page=" + page : "");
@@ -225,7 +226,7 @@ const scoreOf = (t) => { const m = String(t).match(/Score:\s*(\d+(?:\.\d+)?)\s*\
 const topicOf = (t) => (String(t).match(/^\s*Topic:\s*(.+)$/im) || [])[1]?.trim();
 
 // ================= Tabs =================
-const TABS = [["users", "Users"], ["home", "Dashboard"], ["subjects", "My subjects"], ["pp", "Practice"], ["script", "Script checker"], ["room", "Practice room"], ["ask", "Ask"], ["notes", "Notes maker"], ["quiz", "Quiz me"], ["mock", "Mock exam"], ["topic", "By topic"], ["mark", "Mark my work"], ["mist", "Mistakes"], ["cards", "Flashcards"],
+const TABS = [["users", "Users"], ["home", "Dashboard"], ["subjects", "My subjects"], ["pp", "Practice"], ["script", "Script checker"], ["room", "Practice room"], ["ask", "Ask"], ["rev", "Revision notes"], ["lessons", "Lessons"], ["notes", "Notes maker"], ["quiz", "Quiz me"], ["mock", "Mock exam"], ["topic", "By topic"], ["mark", "Mark my work"], ["mist", "Mistakes"], ["cards", "Flashcards"],
   ["sheets", "Formula sheets"], ["cmd", "Command words"], ["prac", "Practical skills"], ["essay", "Essay coach"], ["code", "Coding"],
   ["pattern", "Topic patterns"], ["night", "Exam night"], ["plan", "Plan & countdown"], ["progress", "Progress"], ["review", "Review"], ["lib", "Library"]];
 const ICONS = { users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.7.8 2.8 2.5 3 5.2"/>',
@@ -235,6 +236,8 @@ const ICONS = { users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3
   script: '<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8"/>',
   room: '<rect x="3" y="4" width="8" height="16" rx="1.5"/><rect x="13" y="4" width="8" height="16" rx="1.5"/>',
   ask: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
+  rev: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19a2 2 0 0 0 2 2h13v-2M8 8h7M8 12h5"/>',
+  lessons: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="m10.5 8 4 2.5-4 2.5zM8 21h8"/>',
   notes: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
   quiz: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12 3 3 5-6"/>',
   mock: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>',
@@ -254,7 +257,7 @@ const ICONS = { users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3
   review: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M8 15l2.5 2.5L16 13"/>',
   lib: '<path d="M4 4h6a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4z"/><path d="M20 4h-6a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h7z"/>',
 };
-const GROUPS = [["", ["home", "ask"]], ["Study", ["pp", "mock", "cards", "script", "mark", "quiz", "mist"]], ["Subjects", ["subjects", "progress", "review", "plan", "room", "lib"]],
+const GROUPS = [["", ["home", "ask"]], ["Study", ["rev", "lessons", "pp", "mock", "cards", "script", "mark", "quiz", "mist"]], ["Subjects", ["subjects", "progress", "review", "plan", "room", "lib"]],
   ["More tools", ["notes", "sheets", "cmd", "prac", "essay", "code", "topic", "pattern", "night"]], ["Owner", ["users"]]];
 const tabName = (k) => (k === "ask" ? "AI tutor" : TABS.find((t) => t[0] === k)[1]);
 $("tabs").innerHTML = GROUPS.map(([g, ks]) => `<div class="navgroup">${g ? `<span>${g}</span>` : ""}${ks.map((k) => `<button role="tab" type="button" data-k="${k}" aria-selected="false"><svg class="ico" viewBox="0 0 24 24">${ICONS[k]}</svg>${tabName(k)}</button>`).join("")}</div>`).join("");
@@ -296,17 +299,17 @@ function renderMode() {
 $("askMode").addEventListener("change", () => { local.set("askMode", $("askMode").value); renderMode(); });
 $("starters").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; const t = ctx().topic;
   $("askIn").value = b.textContent + (t ? ` (topic: ${t})` : ""); $("askIn").focus(); });
-// Every visit starts with a fresh chat. Earlier chats are kept per subject (the last 30) and can be reopened.
+// Every visit starts with a fresh chat. Earlier chats are kept per subject (the last 50) and can be reopened.
 let chatId = null;
 const chatHistory = () => {
   const k = ctx().key, old = local.get("chat:" + k, null);
-  if (old?.length) { const h = local.get("chats:" + k, []); h.unshift({ id: rid(), d: Date.now(), msgs: old }); local.set("chats:" + k, h.slice(0, 30)); local.set("chat:" + k, null); }
+  if (old?.length) { const h = local.get("chats:" + k, []); h.unshift({ id: rid(), d: Date.now(), msgs: old }); local.set("chats:" + k, h.slice(0, KEEP)); local.set("chat:" + k, null); }
   return local.get("chats:" + k, []);
 };
 function loadChat() { chat = []; chatId = null; $("chatList").hidden = true; renderChat(); renderChatCount(); }
 function renderChatCount() {
   const h = chatHistory();
-  $("sideChats").innerHTML = h.length ? h.slice(0, 30).map((c) => { const first = c.msgs.find((m) => m.role === "user"); return `<button type="button" class="chatitem${c.id === chatId ? " on" : ""}" data-chat="${c.id}" title="${esc(new Date(c.d).toLocaleString())}">${esc((first?.text || "Chat").slice(0, 60))}</button>`; }).join("")
+  $("sideChats").innerHTML = h.length ? h.slice(0, KEEP).map((c) => { const first = c.msgs.find((m) => m.role === "user"); return `<button type="button" class="chatitem${c.id === chatId ? " on" : ""}" data-chat="${c.id}" title="${esc(new Date(c.d).toLocaleString())}">${esc((first?.text || "Chat").slice(0, 60))}</button>`; }).join("")
     : '<span class="muted">Your chats for this subject appear here.</span>';
 }
 $("sideChats").addEventListener("click", (e) => {
@@ -320,7 +323,7 @@ function saveChat() {
   if (!chat.length) return;
   const h = chatHistory(), msgs = chat.slice(-40).map((m) => ({ role: m.role, text: m.text, imgs: m.imgs ? (m.imgs.length ?? m.imgs) : 0, src: m.src, docs: m.docs?.map((d) => d.name || d) }));
   chatId ||= rid(); const i = h.findIndex((c) => c.id === chatId), entry = { id: chatId, d: Date.now(), msgs };
-  if (i >= 0) h.splice(i, 1); h.unshift(entry); local.set("chats:" + ctx().key, h.slice(0, 30)); renderChatCount();
+  if (i >= 0) h.splice(i, 1); h.unshift(entry); local.set("chats:" + ctx().key, h.slice(0, KEEP)); renderChatCount(); syncSoon();
 }
 $("askHist").addEventListener("click", () => {
   const box = $("chatList"); if (!box.hidden) { box.hidden = true; return; }
@@ -331,7 +334,7 @@ $("askHist").addEventListener("click", () => {
 $("chatList").addEventListener("click", (e) => {
   const o = e.target.closest("[data-copen]"), d = e.target.closest("[data-cdel]");
   if (o) { const c = chatHistory().find((x) => x.id === o.dataset.copen); chat = c.msgs; chatId = c.id; $("chatList").hidden = true; renderChat(); $("log").lastElementChild?.scrollIntoView({ block: "nearest" }); }
-  if (d) { local.set("chats:" + ctx().key, chatHistory().filter((x) => x.id !== d.dataset.cdel)); if (chatId === d.dataset.cdel) chatId = null; d.closest(".file").remove(); renderChatCount(); }
+  if (d) { local.set("chats:" + ctx().key, chatHistory().filter((x) => x.id !== d.dataset.cdel)); forgetItem("chats", d.dataset.cdel); if (chatId === d.dataset.cdel) chatId = null; d.closest(".file").remove(); renderChatCount(); }
 });
 const docChip = (d) => `<span class="file">📄 ${esc(d.name || d)}</span>`;
 function renderChat() {
@@ -532,7 +535,7 @@ function makeQuiz(box, { onDone, onAnswer } = {}) {
     box.innerHTML = (qs.length ? `<div style="margin:18px 0"><div class="score">${got} / ${max}</div><div class="muted">${done} of ${qs.length} questions answered</div></div>` : "") +
       qs.map((q, i) => `<div class="q" data-i="${i}"><h4>Question ${i + 1} · ${q.marks} mark${q.marks > 1 ? "s" : ""}${q.topic ? " · " + esc(q.topic) : ""}${q.source ? ` · <span class="tag">Real past-paper question: ${esc(q.source)}</span>` : ' · <span class="tag">AI-written question</span>'}</h4>${q.raw ? `<div class="rawq">${esc(q.question)}</div><p class="muted"><a href="${fileURL(q.rel, q.page)}" target="_blank" rel="noopener">Open the original question (page ${q.page})</a>: use it for diagrams, graphs and exact symbols.</p>` : `<div class="md">${md(q.question)}</div>`}
       ${q.kind === "mcq" ? q.options.map((o, j) => `<button type="button" class="opt ${q.pick != null ? (j === q.correct ? "right" : j === q.pick ? "wrong" : "") : ""}" data-j="${j}" ${q.pick != null ? "disabled" : ""}>${String.fromCharCode(65 + j)}. ${mdInline(o)}</button>`).join("")
-        : `<textarea data-a="${i}" placeholder="Write your answer as you would in the exam" ${q.got != null ? "disabled" : ""}>${esc(q.answer || "")}</textarea><div class="row" style="margin-top:8px"><button type="button" class="markq" ${q.got != null ? "disabled" : ""}>Mark my answer</button><button type="button" class="ghost showms">Show mark scheme</button><button type="button" class="ghost modelq">Compare with a model answer</button></div>`}
+        : `<textarea data-a="${i}" placeholder="Write your answer as you would in the exam" ${q.got != null ? "disabled" : ""}>${esc(q.answer || "")}</textarea><div class="row" style="margin-top:8px"><button type="button" class="markq" ${q.got != null ? "disabled" : ""}>Mark my answer</button><button type="button" class="ghost showms">Show mark scheme</button><button type="button" class="ghost modelq">Compare with a model answer</button>${q.got == null ? `<button type="button" class="ghost penq">${PEN_BTN}</button>` : ""}</div>`}
       ${q.fb ? `<div class="fb md">${md(q.fb)}</div>` : ""}${q.model ? `<div class="fb">${q.model}</div>` : ""}</div>`).join("");
   };
   const finish = (q) => {
@@ -548,6 +551,7 @@ function makeQuiz(box, { onDone, onAnswer } = {}) {
     if (opt && q.pick == null) { q.pick = +opt.dataset.j; q.got = q.pick === q.correct ? q.marks : 0;
       q.fb = (q.got ? "**Correct.** " : `**Not quite.** The answer is ${String.fromCharCode(65 + q.correct)}. `) + q.explanation; finish(q); render(); return; }
     const ta = card.querySelector("textarea"); if (ta) q.answer = ta.value;
+    const pb = e.target.closest(".penq"); if (pb) { penToText(ta, q.raw ? esc(q.question) : md(q.question), pb, (t) => { q.answer = (q.answer?.trim() ? q.answer.trim() + "\n" : "") + t; render(); }); return; }
     if (e.target.closest(".showms")) { q.fb = "**Mark scheme**\n\n" + q.markScheme + "\n\n" + q.explanation; render(); return; }
     const mb2 = e.target.closest(".modelq");
     if (mb2) { busy(mb2, true, "Writing a model answer…"); try { q.model = await modelAnswerHTML({ question: q.question, marks: q.marks, markScheme: q.markScheme, answer: q.answer }); } catch (err) { q.model = `<p class="err">${esc(err.message)}</p>`; } render(); return; }
@@ -568,7 +572,7 @@ function makeQuiz(box, { onDone, onAnswer } = {}) {
   return { set(list) { qs = list || []; render(); }, get: () => qs, render };
 }
 
-const quiz = makeQuiz($("quizBox"), { onDone: () => quizDone() });
+const quiz = makeQuiz($("quizBox"), { onDone: () => quizDone(), onAnswer: (q) => { moveLevel("quiz", q.got / q.marks); } });
 let quizFile = null;
 $("qGo").addEventListener("click", async () => {
   const n = +$("qNum").value, type = $("qType").value, topic = $("qTopic").value.trim() || ctx().topic;
@@ -576,7 +580,7 @@ $("qGo").addEventListener("click", async () => {
   const lib = $("qLib").checked, fromFile = lib ? quizFile : null;
   try {
     const d = await getQuestions({ system: system(), schema: QUIZ_SCHEMA, fromFile, library: lib && !fromFile ? libReq(topic || ctx().subject + " exam question", ["Question paper", "Mark scheme", "Specimen paper", "Specimen mark scheme"], { k: 10 }) : null, prompt:
-      `Write ${n} exam-style questions ${topic ? `on "${topic}"` : "covering a spread of the whole syllabus"} at ${$("qDiff").value} level, in the style of real ${ctx().board} ${ctx().level} ${ctx().subject} papers.
+      `Write ${n} exam-style questions ${topic ? `on "${topic}"` : "covering a spread of the whole syllabus"} at ${$("qDiff").value === "me" ? quizLevel() : $("qDiff").value + " level,"} in the style of real ${ctx().board} ${ctx().level} ${ctx().subject} papers.
 Question types: ${type === "mcq" ? "all multiple choice" : type === "written" ? "all written (short answer, calculation, explain/describe)" : "about half multiple choice and half written"}.
 If past-paper excerpts are given, prefer reusing those real questions (with their real mark schemes) over writing new ones.
 ${QUIZ_RULES}` });
@@ -807,18 +811,19 @@ function renderMockRun() {
     box.innerHTML = timerHTML() + mockLabel() + `<p class="muted">Work through the paper below (or print it). Write your answers in the box with question numbers, like "1(a) …", or photograph your answer sheets. For multiple choice just write "1 B, 2 D, …".</p>
       <iframe class="pdf" src="${fileURL(mock.src)}" title="Question paper"></iframe>
       <label style="margin-top:12px">Your answers<textarea id="mkAns" style="min-height:220px" placeholder="1(a) …&#10;1(b) …"></textarea></label>
-      <div class="row" style="margin-top:8px"><button class="ghost" id="mkPhoto" type="button">Add photos of my answers</button></div><div class="thumbs" id="mkThumbs" style="margin-top:8px"></div>
+      <div class="row" style="margin-top:8px"><button class="ghost" id="mkPen" type="button">${PEN_BTN}</button><button class="ghost" id="mkPhoto" type="button">Add photos of my answers</button></div><div class="thumbs" id="mkThumbs" style="margin-top:8px"></div>
       <input type="file" id="mkFile" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>`;
-    $("mkPhoto").addEventListener("click", () => $("mkFile").click());
+    $("mkPhoto").addEventListener("click", () => $("mkFile").click()); $("mkPen").addEventListener("click", () => penInto(mock.imgs, $("mkThumbs")));
     $("mkFile").addEventListener("change", async (e) => { mock.imgs.push(...await readImages(e.target.files)); e.target.value = ""; thumbs($("mkThumbs"), mock.imgs); });
   } else {
     box.innerHTML = timerHTML() + mockLabel() + mock.qs.map((q, i) => `<div class="q"><h4>Question ${esc(q.number || String(i + 1))} · ${q.marks} mark${q.marks > 1 ? "s" : ""}${q.source && q.source !== "AI exam" ? " · " + esc(q.source) : ""}</h4>${q.raw ? `<div class="qshots" data-shot="${i}"><div class="rawq">${esc(q.question)}</div><p class="muted">Loading the original question…</p></div>` : `<div class="md">${md(q.question)}</div>`}
-      ${q.kind === "mcq" ? q.options.map((o, j) => `<button type="button" class="opt mkopt" data-i="${i}" data-j="${j}">${String.fromCharCode(65 + j)}. ${mdInline(o)}</button>`).join("") : `<textarea class="mkw" data-i="${i}" placeholder="Your answer"></textarea>`}</div>`).join("");
+      ${q.kind === "mcq" ? q.options.map((o, j) => `<button type="button" class="opt mkopt" data-i="${i}" data-j="${j}">${String.fromCharCode(65 + j)}. ${mdInline(o)}</button>`).join("") : `<textarea class="mkw" data-i="${i}" placeholder="Your answer"></textarea><button type="button" class="ghost small mkpen" data-i="${i}" style="margin-top:6px">${PEN_BTN}</button>`}</div>`).join("");
     box.querySelectorAll("[data-shot]").forEach(async (el) => {
       const q = mock.qs[+el.dataset.shot];
       try { el.innerHTML = shotsHTML(await questionShots(q), "Question " + (+el.dataset.shot + 1)); }
       catch { el.querySelector(".muted").innerHTML = `Couldn't load the picture of this question. <a href="${fileURL(q.rel, q.page)}" target="_blank" rel="noopener">Open the original (page ${q.page})</a>`; }
     });
+    box.querySelectorAll(".mkpen").forEach((b) => b.addEventListener("click", () => { const q = mock.qs[+b.dataset.i]; penToText(box.querySelector(`.mkw[data-i="${b.dataset.i}"]`), q.raw ? box.querySelector(`[data-shot="${b.dataset.i}"]`).innerHTML : md(q.question), b); }));
     box.querySelectorAll(".mkopt").forEach((b) => b.addEventListener("click", () => { const q = mock.qs[+b.dataset.i]; q.pick = +b.dataset.j;
       box.querySelectorAll(`.mkopt[data-i="${b.dataset.i}"]`).forEach((x) => x.classList.toggle("sel", x === b)); }));
   }
@@ -915,14 +920,13 @@ $("mOut").addEventListener("click", async (e) => {
 });
 $("mPhoto").addEventListener("click", () => $("mFile").click());
 $("mFile").addEventListener("change", async (e) => { mImgs.push(...await readImages(e.target.files)); e.target.value = ""; thumbs($("mThumbs"), mImgs); });
-let mChecked = 0;
 $("mGo").addEventListener("click", async () => {
   const q = $("mQ").value.trim(), a = $("mA").value.trim(), marks = +$("mMarks").value || 6;
   $("mErr").textContent = ""; if (!a && !mImgs.length) { $("mErr").textContent = "Add your answer or a photo of it."; return; }
-  if (mImgs.length && mChecked !== mImgs.length) {   // read the handwriting first, so the student can fix anything misread
+  const fresh = mImgs.filter((i) => !i.read); if (fresh.length) {   // read the handwriting first, so the student can fix anything misread
     busy($("mGo"), true, "Reading your handwriting…");
-    try { const t = await readHandwriting(mImgs); $("mA").value = (a ? a + "\n" : "") + t; mChecked = mImgs.length;
-      const out = $("mOut"); out.style.display = "block"; out.innerHTML = "<p><b>Check what we read from your photo</b> in the answer box. Fix anything we got wrong, then press <b>Mark it</b> again.</p>"; }
+    try { const t = await readHandwriting(fresh); fresh.forEach((i) => (i.read = true)); $("mA").value = (a ? a + "\n" : "") + t;
+      const out = $("mOut"); out.style.display = "block"; out.innerHTML = "<p><b>Check what we read from your writing</b> in the answer box. Fix anything we got wrong, then press <b>Mark it</b> again.</p>"; }
     catch (e) { $("mErr").textContent = e.message; }
     busy($("mGo"), false); return;
   }
@@ -1012,7 +1016,7 @@ $("shGo").addEventListener("click", async () => {
     const t = await streamChat({ system: system(), fromFile: spec?.rel, effort: "medium", messages: [{ role: "user", content:
       `Make a revision sheet of ${what} for ${topic ? `the topic "${topic}"` : "the whole syllabus"}. Organise it under the syllabus's own topic headings, in its order. Mark Extended/Supplement or A2-only content clearly. Say which formulas are given on the exam's formula/data sheet and which must be learnt, if the syllabus says. Be complete but compact; use tables where it helps.` }],
       onText: (x) => { out.innerHTML = md(x); } });
-    local.set("sheet:" + ctx().key, t);
+    saveText("sheet", t);
   } catch (e) { $("shErr").textContent = e.message; showSheet(); }
   busy($("shGo"), false);
 });
@@ -1583,19 +1587,44 @@ function safeSvg(src) {
 
 // ================= Voice: speak your question, hear the answer =================
 const speakBtn = () => '<button type="button" class="ghost small spk">🔊 Read aloud</button>';
-function plainForSpeech(t) {
-  return String(t).replace(/```[\s\S]*?(```|$)/g, " (see the diagram on screen) ").replace(/\\\(|\\\)|\\\[|\\\]/g, " ")
-    .replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, " $1 over $2 ").replace(/\\times/g, " times ").replace(/\\div/g, " divided by ").replace(/\\(?:approx|sim)/g, " about ")
-    .replace(/\\sqrt\{([^}]*)\}/g, " the square root of $1 ").replace(/\^\{?2\}?/g, " squared ").replace(/\^\{?3\}?/g, " cubed ").replace(/\^\{?([^}\s]+)\}?/g, " to the power $1 ")
-    .replace(/_\{?([^}\s]+)\}?/g, " $1").replace(/\\(?:text|mathrm|mathbf)\{([^}]*)\}/g, "$1").replace(/\\[a-zA-Z]+/g, " ").replace(/[{}]/g, "")
-    .replace(/\|/g, ", ").replace(/[*#>`_]/g, " ").replace(/\s+/g, " ").trim();
+// Turns maths and chemistry into words, so "\frac{1}{2}mv^2" is heard as "1 over 2 m v squared" instead of symbols.
+const SAY = { times: "times", cdot: "times", div: "divided by", approx: "is about", sim: "is about", propto: "is proportional to", le: "is less than or equal to", leq: "is less than or equal to", ge: "is greater than or equal to", geq: "is greater than or equal to", ne: "is not equal to", neq: "is not equal to",
+  pm: "plus or minus", mp: "minus or plus", to: "gives", rightarrow: "gives", Rightarrow: "so", rightleftharpoons: "is in equilibrium with", infty: "infinity", sum: "the sum of", int: "the integral of", partial: "d", Delta: "delta", circ: "degrees", ln: "natural log of", log: "log", lg: "log", exp: "e to the", sin: "sine", cos: "cos", tan: "tan", sec: "sec", csc: "cosec", cot: "cot",
+  cup: "union", cap: "intersection", in: "is in", subset: "is a subset of", dots: "and so on", ldots: "and so on", cdots: "and so on", prime: "prime", hbar: "h bar", ominus: "standard", theta: "theta", cap_: "" };
+const GREEK = { α: "alpha", β: "beta", γ: "gamma", Γ: "gamma", δ: "delta", Δ: "delta", ε: "epsilon", η: "eta", θ: "theta", λ: "lambda", μ: "mu", ν: "nu", π: "pi", ρ: "rho", σ: "sigma", Σ: "the sum of", τ: "tau", φ: "phi", Φ: "phi", ψ: "psi", ω: "omega", χ: "chi" };
+const UNIT = { m: "metre", km: "kilometre", cm: "centimetre", dm: "decimetre", kg: "kilogram", g: "gram", N: "newton", J: "joule", kJ: "kilojoule", C: "coulomb", W: "watt", V: "volt", A: "amp", mol: "mole", s: "second", h: "hour" };
+const SUPS = "⁰¹²³⁴⁵⁶⁷⁸⁹", SUBS = "₀₁₂₃₄₅₆₇₈₉", powSay = (a) => { const v = a.trim(); return v === "2" ? " squared " : v === "3" ? " cubed " : v === "\\circ" ? " degrees " : /^['′]+$/.test(v) ? " prime " : v === "+" ? " plus " : /^[-−]$/.test(v) ? " minus " : ` to the power ${v} `; };
+function mathSay(src) {
+  const keep = [], h = (w) => "\u0001" + (keep.push(w) - 1) + "\u0001", one = (a) => a.replace(/\u0001\d+\u0001/g, "x").trim().length <= 3 ? "" : ", all";
+  let s = String(src).replace(/\\[dt]?frac\{1\}\{([234])\}/g, (m, n) => h({ 2: " half ", 3: " one third ", 4: " one quarter " }[n])).replace(/\\(?:text|mathrm|mathbf|mathit|textbf|operatorname)\{([^{}]*)\}/g, (m, a) => h(` ${a} `)).replace(/\bVar(?=\()/g, () => h(" the variance of ")).replace(/_\{(max|min)\}/g, (m, a) => h(` ${a} `)).replace(/\\[,;:! ]/g, " ").replace(/\\q?quad\b/g, " , ").replace(/\\(?:left|right|displaystyle|[bB]ig[lrgG]*)(?![a-zA-Z])/g, " "), was;
+  do { was = s;
+    s = s.replace(/\\[dt]?frac\{([^{}]*)\}\{([^{}]*)\}/g, (m, a, b) => ` ${a} ${h(`${one(a)} over `)} ${b} `).replace(/\\binom\{([^{}]*)\}\{([^{}]*)\}/g, (m, a, b) => ` ${a} ${h(" choose ")} ${b} `)
+      .replace(/\\sqrt\[([^\]]*)\]\{([^{}]*)\}/g, (m, n, a) => `${h(` the root of order `)} ${n} ${h(" of ")} ${a} `).replace(/\\sqrt\{([^{}]*)\}/g, (m, a) => `${h(" the square root of ")} ${a} `)
+      .replace(/\\(?:bar|overline)\{([^{}]*)\}/g, (m, a) => ` ${a} ${h(" bar ")}`).replace(/\\(?:hat|vec|dot|ddot|tilde|underline)\{([^{}]*)\}/g, " $1 ")
+      .replace(/\^\{([^{}]*)\}/g, (m, a) => { const w = powSay(a); return /power/.test(w) ? (/^\d*[-−+]$/.test(a.trim()) ? ` ${a} ` : `${h(" to the power ")} ${a} `) : h(w); }).replace(/_\{([^{}]*)\}/g, " $1 ");
+  } while (s !== was);
+  s = s.replace(/\^(\\[a-zA-Z]+|[^\s\\])/g, (m, a) => (/^[23+\-−]$|circ/.test(a) ? h(powSay(a)) : `${h(" to the power ")} ${a} `)).replace(/_/g, " ")
+    .replace(/\\([a-zA-Z]+)/g, (m, w) => h(` ${SAY[w] ?? (/^(alpha|beta|gamma|delta|epsilon|varepsilon|eta|theta|lambda|mu|nu|pi|rho|sigma|tau|phi|psi|omega|chi|Omega|Phi|Sigma)$/.test(w) ? w.replace("var", "").toLowerCase() : "")} `))
+    .replace(/[{}&\\]/g, " ").replace(/[A-Za-z]{2,}/g, (w) => w.split("").join(" ")).replace(/(\d)(?=[A-Za-z])/g, "$1 ").replace(/[\[\]]/g, " ").replace(/=/g, " equals ").replace(/\+/g, " plus ").replace(/[-−]/g, " minus ").replace(/</g, " is less than ").replace(/>/g, " is greater than ").replace(/\//g, " over ").replace(/\|/g, " ").replace(/'/g, " prime ");
+  while (/\u0001\d+\u0001/.test(s)) s = s.replace(/\u0001(\d+)\u0001/g, (m, i) => keep[+i]);
+  return ` ${s} `;
 }
+function plainForSpeech(t) {
+  return String(t).replace(/```[\s\S]*?(```|$)/g, " (see the diagram on screen) ").replace(/\\\(([\s\S]+?)\\\)|\\\[([\s\S]+?)\\\]|\$\$([\s\S]+?)\$\$/g, (m, a, b, c) => mathSay(a ?? b ?? c))
+    .replace(/([²³⁴]?)([⁺⁻])(?![⁰¹²³⁴⁵⁶⁷⁸⁹])/g, (m, n, s) => ` ${n ? SUPS.indexOf(n) : ""} ${s === "⁺" ? "plus" : "minus"} `).replace(/⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, (m) => { const v = m.replace("⁻", "minus ").replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, (c) => SUPS.indexOf(c)); return powSay(v); })
+    .replace(/[₀₁₂₃₄₅₆₇₈₉]/g, (c) => SUBS.indexOf(c) + " ").replace(/(\d ?|^|\s)(m|km|cm|kg|g|N|J|C|W|V|mol|kJ)\/(s|h|m|cm|kg|g|C|A|mol|dm)(?![a-z])/g, (m, a, x, y) => `${a} ${UNIT[x]}s per ${UNIT[y]} `).replace(/([ˣⁿᵏʳᵗ]+)/g, (m) => " to the power " + [...m].map((c) => "xnkrt"["ˣⁿᵏʳᵗ".indexOf(c)]).join(" ") + " ")
+    .replace(/[αβγΓδΔεηθλμνπρσΣτφΦψωχ]/g, (c) => ` ${GREEK[c]} `).replace(/Ω/g, " ohms ").replace(/[½⅓⅔¼¾]/g, (c) => ({ "½": " a half ", "⅓": " one third ", "⅔": " two thirds ", "¼": " a quarter ", "¾": " three quarters " })[c]).replace(/±/g, " plus or minus ").replace(/∩/g, " intersection ").replace(/∪/g, " union ").replace(/∅/g, " the empty set ").replace(/(\w)\^/g, "$1 to the power ").replace(/′/g, " prime ").replace(/ < /g, " is less than ").replace(/ > /g, " is greater than ").replace(/→/g, " gives ").replace(/⇌/g, " is in equilibrium with ").replace(/×/g, " times ").replace(/÷/g, " divided by ").replace(/≈/g, " is about ")
+    .replace(/≤/g, " is less than or equal to ").replace(/≥/g, " is greater than or equal to ").replace(/≠/g, " is not equal to ").replace(/ [=] /g, " equals ").replace(/ \+ /g, " plus ").replace(/−/g, " minus ").replace(/√/g, " the square root of ").replace(/°(?!C|F)/g, " degrees ")
+    .replace(/\|/g, ", ").replace(/[*#>`_]/g, " ").replace(/\s+/g, " ").replace(/ ([,.;:!?])/g, "$1").replace(/([,.;:])(?:\s*[,.;:])+/g, "$1").trim();
+}
+// Short pieces, because browsers stop reading long ones part-way. A decimal point doesn't end a sentence.
+const speechParts = (text) => text.split(/(?<=[.!?;:])\s+/).flatMap((s) => (s.length <= 200 ? [s] : s.match(/.{1,180}(?:\s|$)/g) || [s])).map((s) => s.trim()).filter((s) => /[\p{L}\d]/u.test(s));
 let spkBtn = null;
 function speak(text, btn) {
   if (!("speechSynthesis" in window)) { toast("This browser can't read aloud."); return; }
   speechSynthesis.cancel();
   const voices = speechSynthesis.getVoices(), voice = voices.find((v) => /en-GB/i.test(v.lang)) || voices.find((v) => /^en/i.test(v.lang));
-  const parts = (plainForSpeech(text).match(/[^.!?]{1,220}[.!?]*/g) || []);
+  const parts = speechParts(plainForSpeech(text));
   spkBtn = btn || null; if (btn) btn.textContent = "⏹ Stop";
   parts.forEach((p, n) => { const u = new SpeechSynthesisUtterance(p); if (voice) u.voice = voice; u.rate = 1;
     if (n === parts.length - 1) u.onend = () => { if (spkBtn) spkBtn.textContent = "🔊 Read aloud"; spkBtn = null; };
@@ -1740,7 +1769,7 @@ function showNotes(t) { nText = t; $("nOut").style.display = "block"; $("nOut").
 $("nList").addEventListener("click", (e) => {
   const o = e.target.closest("[data-nopen]"), d = e.target.closest("[data-ndel]");
   if (o) showNotes(notesList().find((n) => n.id === o.dataset.nopen).text);
-  if (d) { local.set("notes:" + ctx().key, notesList().filter((n) => n.id !== d.dataset.ndel)); renderNotesList(); }
+  if (d) { local.set("notes:" + ctx().key, notesList().filter((n) => n.id !== d.dataset.ndel)); forgetItem("notes", d.dataset.ndel); renderNotesList(); }
 });
 $("nUpload").addEventListener("click", () => $("nFile").click());
 $("nFile").addEventListener("change", async (e) => {
@@ -1764,7 +1793,7 @@ $("nGo").addEventListener("click", async () => {
     const t = await streamChat({ system: system(), library: !src ? libReq(topic + " notes", ["Syllabus", "Book", "Document", "Mark scheme"], { k: 6 }) : null,
       messages: [{ role: "user", content: nDoc?.imgs?.length ? [...imgBlocks(nDoc.imgs), { type: "text", text }] : text }], onText: (x) => { $("nOut").innerHTML = md(x); } });
     showNotes(t);
-    const l = notesList(); l.unshift({ id: rid(), title: topic || nDoc?.name || paste.slice(0, 40) || "Notes", text: t, d: Date.now() }); local.set("notes:" + ctx().key, l.slice(0, 30)); renderNotesList();
+    const l = notesList(); l.unshift({ id: rid(), title: topic || nDoc?.name || paste.slice(0, 40) || "Notes", text: t, d: Date.now() }); local.set("notes:" + ctx().key, l.slice(0, KEEP)); renderNotesList(); syncSoon();
   } catch (e) { $("nErr").textContent = e.message; }
   busy($("nGo"), false);
 });
@@ -1927,7 +1956,7 @@ $("enGo").addEventListener("click", async () => {
 5. Exam-day checklist: equipment, and time per question using the official paper times.
 6. Two lines of encouragement.
 ${sheet ? "\nMy formula sheet, to pick from:\n" + sheet.slice(0, 6000) : ""}` }], onText: (x) => { $("enOut").innerHTML = md(x); } });
-    local.set("night:" + c.key, t); } catch (e) { $("enErr").textContent = e.message; $("enOut").innerHTML = ""; }
+    saveText("night", t, c.key); } catch (e) { $("enErr").textContent = e.message; $("enOut").innerHTML = ""; }
   busy($("enGo"), false);
 });
 $("enQuiz").addEventListener("click", async () => {
@@ -2292,7 +2321,7 @@ $("accRen").addEventListener("click", () => accForm(`<label>Your name<input id="
   const r = await post("/api/account/rename", { name: $("afName").value }); if (r.ok) { me.name = $("afName").value.trim(); profiles = [me]; renderMe(); toast("Name changed."); } return r; }));
 $("accPw").addEventListener("click", () => accForm(`<div class="grid2"><label>Current password<input id="afOld" type="password" autocomplete="current-password"></label><label>New password<input id="afNew" type="password" autocomplete="new-password"></label></div>`, async () => {
   const r = await post("/api/account/password", { old: $("afOld").value, password: $("afNew").value }); if (r.ok) toast("Password changed. Other devices were signed out."); return r; }));
-$("accDel").addEventListener("click", () => accForm(`<p style="margin:0 0 8px">This removes your account. Your saved progress stays in the app's data folder on the computer. Type your password to confirm.</p><label>Password<input id="afDel" type="password" autocomplete="current-password"></label>`, async () => {
+$("accDel").addEventListener("click", () => accForm(`<p style="margin:0 0 8px">This removes your account. Chats and notes saved to your account, and your reminders, are deleted. Your saved progress stays with the app. Type your password to confirm.</p><label>Password<input id="afDel" type="password" autocomplete="current-password"></label>`, async () => {
   const r = await post("/api/account/delete", { password: $("afDel").value }); if (r.ok) location.reload(); return r; }));
 async function renderInvite() {
   const r = await fetch("/api/invite").catch(() => null); if (!r?.ok) { $("sInvite").hidden = true; return; }
@@ -2347,7 +2376,7 @@ $("updBtn").addEventListener("click", async () => {
 });
 // ================= Boot =================
 function subjectChanged() {
-  saveSel(); refreshTopicList(); subjLabelUpdate(); loadChat(); if (run) ppReset(); $("ppBox").innerHTML = ""; $("rmBox").innerHTML = ""; preloadOnline(); quiz.set([]); tpQuiz.set([]); quizFile = null; $("qFrom").textContent = ""; cdTask = null; $("cdTask").innerHTML = "";
+  saveSel(); refreshTopicList(); subjLabelUpdate(); loadChat(); syncSoon(100); if (run) ppReset(); $("ppBox").innerHTML = ""; $("rmBox").innerHTML = ""; preloadOnline(); quiz.set([]); tpQuiz.set([]); quizFile = null; $("qFrom").textContent = ""; cdTask = null; $("cdTask").innerHTML = "";
   if (!mock) { $("mockRun").innerHTML = ""; }
   const on = local.get("tab", "ask"); onShow[on]?.();
   if (on === "lib") { renderLib(); renderOnlineLib(); }
@@ -2372,13 +2401,13 @@ function markMiss(id, wrong, text) { const l = local.get(missKey(), []).filter((
 const dayKey = () => "daily:" + ctx().key + ":" + todayStr(new Date());
 const DAILY_GOAL = 20;
 function bumpDaily() { local.set(dayKey(), local.get(dayKey(), 0) + 1); }
-const ses = Object.assign({ format: "mcq", topicMode: "mix", topics: [], n: 20, time: 0, src: "unseen", exp: "now", exam: false }, local.get("ppSet", {}));
+const ses = Object.assign({ format: "mcq", topicMode: "mix", topics: [], n: 20, time: 0, src: "unseen", exp: "now", exam: false, diff: "adapt" }, local.get("ppSet", {}));
 const segOn = (box, v) => document.querySelector(box).querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === String(v)));
 function saveSes() { local.set("ppSet", ses); drawSum(); }
 function drawSum() {
   const fm = { mcq: "Multiple choice", written: "Structured (written)", any: "Mixed" }[ses.format];
   const tp = ses.src === "weak" ? "My weak topics" : ses.src === "mistakes" ? "My mistakes" : ses.topicMode === "mix" ? "Mix of all topics" : ses.topics.length ? `${ses.topics.length} topic${ses.topics.length > 1 ? "s" : ""}` : "Pick a topic";
-  const rows = [["Format", fm], ["Topics", tp], ["Papers", $("ppPaper").selectedOptions[0]?.textContent || "All papers"], ["Questions", ses.n], ["Time limit", ses.exam ? "1 minute per mark" : ses.time ? ses.time + " min" : "None"], ["Explanations", ses.exam || ses.exp === "end" ? "At the end" : "Straight away"], ["Source", { unseen: "Unseen first", unseenonly: "Unseen only", weak: "Weak topics", mistakes: "My mistakes" }[ses.src]]];
+  const rows = [["Format", fm], ["Topics", tp], ["Difficulty", adaptOn() ? "Adapts to you" : "Any order"], ["Papers", $("ppPaper").selectedOptions[0]?.textContent || "All papers"], ["Questions", ses.n], ["Time limit", ses.exam ? "1 minute per mark" : ses.time ? ses.time + " min" : "None"], ["Explanations", ses.exam || ses.exp === "end" ? "At the end" : "Straight away"], ["Source", { unseen: "Unseen first", unseenonly: "Unseen only", weak: "Weak topics", mistakes: "My mistakes" }[ses.src]]];
   $("ppSum").innerHTML = rows.map(([a, b]) => `<div class="sumrow"><span>${a}</span><b>${esc(String(b))}</b></div>`).join("");
   const needTopic = ses.topicMode === "choose" && !ses.topics.length && !["weak", "mistakes"].includes(ses.src);
   $("ppGo").disabled = needTopic || !papers().some((p) => p.m); $("ppGo").textContent = needTopic ? "Pick a topic to start" : "Start session";
@@ -2387,7 +2416,7 @@ function fillPP() {
   const ps = papers().filter((p) => p.m), keep = $("ppPaper").value;
   $("ppPaper").innerHTML = (ps.length > 1 ? '<option value="all">All papers</option>' : "") + papers().map((p, i) => p.m ? `<option value="${i}">${esc(p.p)}</option>` : "").join("");
   if ([...$("ppPaper").options].some((o) => o.value === keep)) $("ppPaper").value = keep;
-  $("ppTitle").textContent = ctx().label; segOn("#ppFormat", ses.format); segOn("#ppTopicMode", ses.topicMode); segOn("#ppN", ses.n); segOn("#ppTime", ses.time); segOn("#ppSrc", ses.src); segOn("#ppExp", ses.exp); $("ppExam").checked = ses.exam;
+  $("ppTitle").textContent = ctx().label; segOn("#ppFormat", ses.format); segOn("#ppTopicMode", ses.topicMode); segOn("#ppN", ses.n); segOn("#ppTime", ses.time); segOn("#ppSrc", ses.src); segOn("#ppExp", ses.exp); segOn("#ppDiff", ses.diff); $("ppExam").checked = ses.exam;
   $("ppInfo").textContent = ps.length ? `Today: ${local.get(dayKey(), 0)} of ${DAILY_GOAL}. You've seen ${seenList().length} past-paper questions in this subject.` : "Past-paper practice isn't available for this subject yet.";
   drawTopics(); drawSum();
 }
@@ -2402,7 +2431,7 @@ function drawTopics() {
   box.innerHTML = `<p class="muted">Tick as many topics as you like. Questions are matched to topics by their key words, so a few may sit across two topics.${off ? ` Topics are from the official ${esc(ctx().board.split(" ")[0])} specification${off.length < S.topics.length ? ", for the papers in your plan" : ""}.` : ""}</p><div class="unit"><div class="tops">${topics.map((t, i) => { const s2 = st[i]; return `<label class="tick"><input type="checkbox" data-t="${esc(t.name)}" ${ses.topics.includes(t.name) ? "checked" : ""}> ${esc(t.name)} ${off && t.units ? `<span class="muted small">(${esc(topicUnits(t))})</span>` : ""} <span class="muted">${s2?.pct != null ? s2.pct + "%" : ""}</span></label>`; }).join("")}</div></div>`;
 }
 $("ppTopics").addEventListener("change", (e) => { const t = e.target.dataset.t; if (!t) return; ses.topics = e.target.checked ? [...new Set([...ses.topics, t])] : ses.topics.filter((x) => x !== t); saveSes(); });
-for (const [id, key, num] of [["ppFormat", "format"], ["ppTopicMode", "topicMode"], ["ppN", "n", 1], ["ppTime", "time", 1], ["ppSrc", "src"], ["ppExp", "exp"]])
+for (const [id, key, num] of [["ppFormat", "format"], ["ppTopicMode", "topicMode"], ["ppN", "n", 1], ["ppTime", "time", 1], ["ppSrc", "src"], ["ppExp", "exp"], ["ppDiff", "diff"]])
   $(id).addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; ses[key] = num ? +b.dataset.v : b.dataset.v; ses.minMarks = 0; segOn("#" + id, b.dataset.v); if (key === "topicMode") drawTopics(); saveSes(); });
 $("ppExam").addEventListener("change", () => { ses.exam = $("ppExam").checked; saveSes(); });
 $("ppPaper").addEventListener("change", drawSum);
@@ -2415,11 +2444,21 @@ function topicFilter() {
   let names = ses.topicMode === "choose" ? ses.topics : null;
   if (ses.src === "weak") names = (topicStats() || []).filter((t) => t.pct != null).sort((a, b) => a.pct - b.pct).slice(0, 3).map((t) => t.name);
   if (!names?.length) return null;
-  const words = topics.filter((t) => names.includes(t.name)).flatMap((t) => [t.name, ...(t.keywords || [])]).map((w) => w.toLowerCase()).filter((w) => w.length > 3);
+  const words = topics.filter((t) => names.includes(t.name)).flatMap((t) => [t.name, ...(t.keywords?.length ? t.keywords : noteWords[ctx().key + "|" + t.name] || [])]).map((w) => w.toLowerCase()).filter((w) => w.length > 3);
   return (q) => { const x = q.text.toLowerCase(); return words.some((w) => x.includes(w)); };
 }
+// Until the topic key words have been made (that takes an AI request), the headings and terms in the ready-made notes stand in for them.
+const noteWords = {}, DULL = /^(uses?|units?|basics|the basics|graphs?|tests?|methods?|examples?|practicals?|principles?|language|structure|rules?|stages?|types?|formulas?|definitions?|how (they|it) works?|measuring|solving|working|key .*|in the exam|properties|effects?|equations?|words|reactions?|conditions?|testing|safety|advantages|disadvantages|other .*|new .*|standard .*)$/i;
+async function wordsFromNotes() {
+  const k = ctx().key, names = ses.src === "weak" ? (topicStats() || []).map((t) => t.name) : ses.topicMode === "choose" ? ses.topics : [];
+  for (const t of (officialTopics() || []).filter((t) => names.includes(t.name) && !t.keywords.length && !noteWords[k + "|" + t.name])) {
+    const bl = await topicNotes(t.name, k).catch(() => []), said = bl.flatMap((b) => [b.title, ...b.parts.flatMap((p) => [p.h, ...p.items.filter((i) => i.t === "-").map((i) => (i.v.match(/^([A-Z][^:.;(]{3,40}):/) || [])[1])])]);
+    noteWords[k + "|" + t.name] = [...new Set(said.filter(Boolean).flatMap((x) => x.replace(/\\\(.*?\\\)/g, "").split(/,| and | or |:/)).map((x) => x.toLowerCase().replace(/^(the|a|an|in|of|using|finding) /, "").trim()).filter((x) => x.length > 4 && !DULL.test(x)))];
+  }
+}
 async function fetchMore() {
-  const want = run.n - run.qs.length; if (want <= 0) return 0;
+  const R = run, want = run.n - run.qs.length; if (want <= 0) return 0;
+  if (R.adapt) { if (R.fetching) return R.fetching; R.fetching = fetchPool(R).finally(() => (R.fetching = null)); return R.fetching; }
   const filt = topicFilter() || (ses.minMarks ? () => true : null), body = { code: ctx().code, m: ppPattern(), kind: ses.format, n: Math.min(20, filt ? 20 : want), seen: [...seenList(), ...run.qs.map((q) => q.id)], prefer: prefVersion() };
   if (ses.src === "mistakes") { const ids = local.get(missKey(), []).filter((id) => !run.qs.some((q) => q.id === id)).slice(-want); if (!ids.length) return 0; body.ids = ids; body.seen = []; }
   let got = 0;
@@ -2434,17 +2473,32 @@ async function fetchMore() {
   }
   return got;
 }
+// When the practice adapts, more questions than needed are collected first, so there's always one near the student's level.
+async function fetchPool(R) {
+  const filt = topicFilter() || (ses.minMarks ? () => true : null), aim = Math.min(12, R.n - R.qs.length + 5); let got = 0;
+  const body = { code: ctx().code, m: ppPattern(), kind: ses.format, n: 20, seen: [...seenList(), ...R.qs.map((q) => q.id), ...R.pool.map((q) => q.id), ...R.passed], prefer: prefVersion() };
+  for (let t = 0; t < (filt ? 5 : 2) && R.pool.length < aim; t++) {
+    const r = await fetch("/api/pp/practice", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }), j = await r.json(); if (!r.ok) throw new Error(j.error);
+    let qs = j.questions.filter((q) => ![...R.qs, ...R.pool].some((x) => x.id === q.id)), all = qs; if (filt) qs = qs.filter(filt); if (ses.minMarks) qs = qs.filter((q) => q.marks >= ses.minMarks);
+    R.passed.push(...all.filter((q) => !qs.includes(q)).map((q) => q.id));
+    for (const q of qs) { R.pool.push({ ...q, raw: true, lv: questionLevel(q) }); got++; }
+    body.seen.push(...j.questions.map((q) => q.id));
+    if (!j.questions.length && j.exhausted && ses.src === "unseen" && R.repeat && !R.looped) { R.looped = true; R.passed = []; body.seen = [...R.qs, ...R.pool].map((q) => q.id); }   // the student chose to repeat
+    else if (!j.questions.length) { if (j.exhausted && !R.pool.length) R.ranOut = true; break; }
+  }
+  return got;
+}
 $("ppGo").addEventListener("click", async () => {
   $("ppErr").textContent = ""; busy($("ppGo"), true, "Getting questions…");
   const repeat = ppRepeat; ppRepeat = false;
-  run = { n: ses.n, qs: [], i: 0, res: [], deferred: ses.exam || ses.exp === "end", examMode: ses.exam, end: Date.now() + (ses.exam ? 0 : ses.time * 60000), timed: ses.exam || ses.time > 0, t: null, repeat };
+  run = { n: ses.n, qs: [], i: 0, res: [], deferred: ses.exam || ses.exp === "end", examMode: ses.exam, end: Date.now() + (ses.exam ? 0 : ses.time * 60000), timed: ses.exam || ses.time > 0, t: null, repeat, adapt: adaptOn(), pool: [], passed: [] };
   try {
-    await fetchMore();
+    await wordsFromNotes(); await fetchMore(); adaptPick();
     if (!run.qs.length && run.ranOut) { run = null; busy($("ppGo"), false); return ranOut(); }
     if (!run.qs.length) throw new Error(ses.src === "mistakes" ? "You have no past-paper mistakes saved for this subject yet." : "No questions matched these choices in the public papers. Try Mixed, another paper, or more topics.");
     $("ppSetup").hidden = true; $("ppLead").textContent = "Practice session";
     if (run.timed) { clearInterval(run.t); run.t = setInterval(ppTick, 1000); }
-    renderPP(); fetchMore().catch(() => {});
+    renderPP(); if (!run.adapt) fetchMore().catch(() => {});
   } catch (e) { $("ppErr").textContent = e.message; console.error(e); run = null; }
   busy($("ppGo"), false);
 });
@@ -2466,19 +2520,19 @@ function ranOut(mid) {
 }
 function ppTick() { if (!run || !run.timed || run.over) return; const left = Math.max(0, Math.round((run.end - Date.now()) / 1000)); const el = $("ppClock"); if (el) el.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`; if (left <= 0) { toast("Time's up. Your session was handed in."); endSession(); } }
 async function ppNext() {
-  run.i++;
-  if (run.i >= run.qs.length) { if (run.qs.length < run.n) { $("ppBox").innerHTML = '<p class="muted"><span class="spin"></span>Getting more questions…</p>'; try { await fetchMore(); } catch {} } if (run.i >= run.qs.length) { const out = run.ranOut; await endSession(); if (out) ranOut(true); return; } }
-  renderPP(); if (run.qs.length - run.i < 3) fetchMore().catch(() => {});
+  run.i++; if (run.i >= run.qs.length) adaptPick();
+  if (run.i >= run.qs.length) { if (run.qs.length < run.n) { $("ppBox").innerHTML = '<p class="muted"><span class="spin"></span>Getting more questions…</p>'; try { await fetchMore(); adaptPick(); } catch {} } if (run.i >= run.qs.length) { const out = run.ranOut; await endSession(); if (out) ranOut(true); return; } }
+  renderPP(); if (run.adapt ? run.pool.length < 4 : run.qs.length - run.i < 3) fetchMore().catch(() => {});
 }
 function renderPP() {
   const q = run.qs[run.i]; if (!q) return;
-  $("ppBox").innerHTML = `<div class="runbar"><b>Question ${run.i + 1} of ${run.n}</b><div class="meter"><i style="width:${(run.i / run.n) * 100}%"></i></div>${run.timed ? '<b class="pill gold" id="ppClock"></b>' : ""}<button type="button" class="ghost small" id="ppEnd">End session</button></div>
+  $("ppBox").innerHTML = `<div class="runbar"><b>Question ${run.i + 1} of ${run.n}</b>${run.adapt ? `<span class="pill" title="Your level in this subject. It goes up and down as you answer.">Level ${lvShow(levelOf(ppKind(q)))} of 5</span>` : ""}<div class="meter"><i style="width:${(run.i / run.n) * 100}%"></i></div>${run.timed ? '<b class="pill gold" id="ppClock"></b>' : ""}<button type="button" class="ghost small" id="ppEnd">End session</button></div>
   <div class="tile q ppq">
     <div class="cardhead"><span><span class="pill gold">${q.mcq ? "Multiple choice" : "Written"}</span> <span class="muted">${esc(q.label)} · ${q.marks} mark${q.marks > 1 ? "s" : ""}</span></span><button type="button" class="iconbtn" id="ppFlag" title="Report a wrong question" aria-label="Report a wrong question"><svg class="ico" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg></button></div>
     <div id="ppShot"><div class="rawq">${esc(q.text)}</div><p class="muted">Loading the question as printed…</p></div>
     ${q.mcq ? `<div class="mcqrow">${"ABCD".split("").map((l) => `<button type="button" class="opt ppopt" data-l="${l}">${l}</button>`).join("")}</div>`
-      : `<label style="margin-top:10px">Your answer<textarea id="ppAns" placeholder="Write your answer as you would in the exam. You can also add a photo of a handwritten answer."></textarea></label>
-         <div class="row" style="margin-top:8px"><button type="button" class="gold" id="ppMark">${run.deferred ? "Save and next" : "Mark my answer"}</button><button type="button" class="ghost" id="ppPhoto">Add a photo</button>${run.deferred ? "" : '<button type="button" class="ghost" id="ppShowMs">Show the mark scheme</button>'}</div>
+      : `<label style="margin-top:10px">Your answer<textarea id="ppAns" placeholder="Write your answer as you would in the exam. You can also write by hand on the screen, or add a photo."></textarea></label>
+         <div class="row" style="margin-top:8px"><button type="button" class="gold" id="ppMark">${run.deferred ? "Save and next" : "Mark my answer"}</button><button type="button" class="ghost" id="ppPen">${PEN_BTN}</button><button type="button" class="ghost" id="ppPhoto">Add a photo</button>${run.deferred ? "" : '<button type="button" class="ghost" id="ppShowMs">Show the mark scheme</button>'}</div>
          <div class="thumbs" id="ppThumbs" style="margin-top:8px"></div><input type="file" id="ppFile" accept="image/png,image/jpeg,image/webp" multiple hidden>`}
     <div id="ppRes"></div>
     <div class="row" style="margin-top:12px;justify-content:flex-end"><button type="button" class="ghost" id="ppSkip">Skip</button></div>
@@ -2492,6 +2546,7 @@ function renderPP() {
   else {
     q.imgs = q.imgs || [];
     $("ppPhoto").addEventListener("click", () => $("ppFile").click());
+    $("ppPen").addEventListener("click", () => penInto(q.imgs, $("ppThumbs"), $("ppShot").innerHTML)); thumbs($("ppThumbs"), q.imgs);
     $("ppFile").addEventListener("change", async (e) => { q.imgs.push(...await readImages(e.target.files)); e.target.value = ""; thumbs($("ppThumbs"), q.imgs); });
     $("ppMark").addEventListener("click", () => ppMarkWritten(q));
     $("ppShowMs")?.addEventListener("click", async () => { const a = await ppOfficial(q); $("ppRes").innerHTML = msBlock(a); });
@@ -2530,7 +2585,8 @@ async function ppFinishMcq(q, pick, right, a) {
   $("ppBox").querySelectorAll(".ppopt").forEach((b) => { b.disabled = true; b.classList.toggle("right", b.dataset.l === right); b.classList.toggle("wrong", b.dataset.l === pick && !ok); });
   $("ppSkip").textContent = "Next question";
   const box = $("ppRes");
-  box.innerHTML = `<div class="verdict ${ok ? "good" : "bad"}">${ok ? "Correct" : `Not quite. The answer is ${right || "in the mark scheme"}.`}</div><div class="md" id="ppWhy"><p class="muted"><span class="spin"></span>Explaining why…</p></div>${msBlock(a)}`;
+  const moved = adaptAfter(q, ok ? 1 : 0); if (run.adapt && run.pool.length < 4) fetchMore().catch(() => {});
+  box.innerHTML = `<div class="verdict ${ok ? "good" : "bad"}">${ok ? "Correct" : `Not quite. The answer is ${right || "in the mark scheme"}.`}</div>${moved}<div class="md" id="ppWhy"><p class="muted"><span class="spin"></span>Explaining why…</p></div>${msBlock(a)}`;
   try {
     const { d, html } = await explainMcq(q, pick, right, a); if ($("ppWhy")) $("ppWhy").innerHTML = html;
     record(d.topic, ok ? 1 : 0, 1, "pp");
@@ -2544,7 +2600,7 @@ const MARK_SCHEMA = { type: "object", additionalProperties: false, required: ["a
 const READ_SCHEMA = { type: "object", additionalProperties: false, required: ["text"], properties: { text: { type: "string" } } };
 async function readHandwriting(imgs) {
   const d = await getJSON({ system: "You read students' handwritten exam answers exactly as written, without correcting anything.", schema: READ_SCHEMA, effort: "low", images: imgs,
-    prompt: "Write out exactly what the student wrote in these photos, line by line, keeping their spelling, working and numbers. Use LaTeX between \\( and \\) for maths. Mark anything you can't read as [unclear]." });
+    prompt: "Write out exactly what the student wrote in these photos, line by line, keeping their spelling, working and numbers. If they drew a diagram, graph or structure, describe it in [square brackets]: what it shows, every label, and the points or shapes drawn. Use LaTeX between \\( and \\) for maths. Mark anything you can't read as [unclear]." });
   return d.text;
 }
 async function markWritten(q, answer, onFirst) {
@@ -2562,10 +2618,10 @@ async function markWritten(q, answer, onFirst) {
 async function ppMarkWritten(q) {
   const box = $("ppRes"), typed = $("ppAns").value.trim();
   if (!typed && !q.imgs.length) { box.innerHTML = '<p class="err">Write your answer or add a photo first.</p>'; return; }
-  if (q.imgs.length && !q.checked) {
+  const fresh = q.imgs.filter((i) => !i.read); if (fresh.length) {
     busy($("ppMark"), true, "Reading your handwriting…");
-    try { const t = await readHandwriting(q.imgs); q.checked = true; $("ppAns").value = (typed ? typed + "\n" : "") + t;
-      box.innerHTML = `<div class="verdict">Check what we read from your photo. Fix anything we got wrong, then press ${run.deferred ? "Save and next" : "Mark my answer"} again.</div>`; }
+    try { const t = await readHandwriting(fresh); fresh.forEach((i) => (i.read = true)); $("ppAns").value = (typed ? typed + "\n" : "") + t;
+      box.innerHTML = `<div class="verdict">Check what we read from your writing. Fix anything we got wrong, then press ${run.deferred ? "Save and next" : "Mark my answer"} again.</div>`; }
     catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
     busy($("ppMark"), false); return;
   }
@@ -2573,7 +2629,7 @@ async function ppMarkWritten(q) {
   q.done = true; markSeen(q.id); bumpDaily();
   if (run.deferred) { const job = markWritten(q, answer); job.catch(() => {}); run.res[idx] = { q, answer, job }; ppNext(); return; }
   busy($("ppMark"), true, "Marking…"); box.innerHTML = "";
-  try { const r = await markWritten(q, answer, (d, a) => { box.innerHTML = markedHTML({ ...d, dc: "" }, q.marks).replace("</div>", ' <span class="muted"><span class="spin"></span>checking…</span></div>') + msBlock(a); }); run.res[idx] = { q, answer, ...r, m: q.marks }; $("ppSkip").textContent = "Next question"; box.innerHTML = markedHTML(r.d, q.marks) + msBlock(r.a); }
+  try { const r = await markWritten(q, answer, (d, a) => { box.innerHTML = markedHTML({ ...d, dc: "" }, q.marks).replace("</div>", ' <span class="muted"><span class="spin"></span>checking…</span></div>') + msBlock(a); }); run.res[idx] = { q, answer, ...r, m: q.marks }; $("ppSkip").textContent = "Next question"; box.innerHTML = markedHTML(r.d, q.marks) + adaptAfter(q, r.s / q.marks) + msBlock(r.a); }
   catch (e) { q.done = false; box.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
   busy($("ppMark"), false);
 }
@@ -2595,9 +2651,10 @@ async function endSession() {
     if (r.job) { try { Object.assign(r, await r.job, { m: r.q.marks }); } catch (e) { r.err = e.message; } }
     else if (r.pick && r.right == null) { try { const a = await ppOfficial(r.q); r.a = a; r.right = a.letter; r.ok = a.letter ? a.letter === r.pick : null; r.s = r.ok ? 1 : 0; r.m = 1; if (r.ok != null) { markMiss(r.q.id, !r.ok, r.q.text); record("Past-paper multiple choice", r.s, 1, "pp"); } } catch {} }
   }
+  const wasAdapt = run.adapt; if (wasAdapt) for (const r of res) if (r.m && r.s != null) adaptAfter(r.q, r.s / r.m);   // when explanations wait for the end, the level moves here
   const scored = res.filter((r) => r.m), s = scored.reduce((a, r) => a + (r.s || 0), 0), m = scored.reduce((a, r) => a + r.m, 0);
   $("ppBox").innerHTML = `<div class="tile"><div class="cardhead"><h3 class="serif" style="margin:0">Session complete</h3><span class="score serif">${s}/${m}</span></div>
-    <p class="muted">${m ? Math.round((s / m) * 100) + "% · " : ""}${res.length} answered${res.filter((r) => r.skipped).length ? ` · ${res.filter((r) => r.skipped).length} skipped` : ""}</p>
+    <p class="muted">${m ? Math.round((s / m) * 100) + "% · " : ""}${res.length} answered${res.filter((r) => r.skipped).length ? ` · ${res.filter((r) => r.skipped).length} skipped` : ""}</p>${wasAdapt && scored.length ? `<p class="muted">Your level now: ${[...new Set(scored.map((r) => ppKind(r.q)))].map((k) => `<b>${lvShow(levelOf(k))} of 5</b> in ${k === "mcq" ? "multiple choice" : "written questions"}`).join(", ")}. The app estimates how hard each question is, because the exam boards don't publish it.</p>` : ""}
     <div class="row"><button type="button" class="gold" id="ppAgain">New session</button><button type="button" class="ghost" id="ppProg">See my progress</button></div></div>
     ${res.map((r, i) => `<details class="tile review"><summary><b>${i + 1}.</b> ${esc(r.q.label)} <span class="pill ${r.ok || (r.m && r.s >= r.m) ? "gold" : ""}">${r.skipped ? "Skipped" : r.q.mcq ? (r.right ? (r.ok ? "Correct" : `You chose ${r.pick}, answer ${r.right}`) : `You chose ${r.pick}`) : r.err ? "Couldn't mark" : `${r.s ?? "?"}/${r.q.marks}`}</span></summary>
       <div class="rvshot" data-i="${i}"></div>${r.q.mcq && r.pick ? `<div class="md rvwhy" data-i="${i}"><button type="button" class="ghost small" data-why="${i}">See why</button></div>${r.a ? msBlock(r.a) : ""}` : r.d ? markedHTML(r.d, r.q.marks) + msBlock(r.a) : r.err ? `<p class="err">${esc(r.err)}</p>` : ""}</details>`).join("")}`;
@@ -3228,6 +3285,393 @@ $("usLockNow").addEventListener("click", async () => { await post("/api/users/lo
 $("usPwChange").addEventListener("click", () => showUsersLock("change"));
 onShow.users = () => { if (!document.body.classList.contains("owner")) return show("home"); renderUsers(); };
 
+// ================= Chats and notes saved to the student's account =================
+// Everything is still kept on the device first, so nothing waits for the internet. When the student has said yes, changes are
+// also sent to their account, and anything from their other devices comes back. The newest copy of a chat or note wins.
+const SYNC_KINDS = ["chats", "notes", "sheet", "night"], KEEP = 50;
+let syncChoice = null, syncBusy = false, syncAgain = false, syncTimer = null, syncAt = 0, syncFull = false;
+function mineGet(kind, k) {
+  if (kind === "chats" || kind === "notes") return local.get(kind + ":" + k, []).filter((x) => x && x.id && (kind === "notes" || Array.isArray(x.msgs)));
+  const text = local.get(kind + ":" + k, ""); return text ? [{ id: kind, d: local.get(kind + "At:" + k, 1), text }] : [];
+}
+function mineSet(kind, k, list) {
+  if (kind === "chats" || kind === "notes") return local.set(kind + ":" + k, list);
+  local.set(kind + ":" + k, list[0]?.text || ""); local.set(kind + "At:" + k, list[0]?.d || 1);
+}
+function saveText(kind, text, k = ctx().key) { local.set(kind + ":" + k, text); local.set(kind + "At:" + k, Date.now()); syncSoon(); }
+function forgetItem(kind, id, k = ctx().key) { const l = local.get("syncDel:" + k, {}); (l[kind] ||= []).push(id); local.set("syncDel:" + k, l); syncSoon(); }
+const syncWait = new Set();
+function syncSoon(ms = 1500, k = ctx().key) { if (syncChoice !== "account") return; syncWait.add(k); clearTimeout(syncTimer); syncTimer = setTimeout(async () => { const l = [...syncWait]; syncWait.clear(); for (const x of l) await syncNow(x).catch(() => {}); }, ms); }
+// What this device knows is on the account is forgotten when saving is turned off (or was turned off and on somewhere else),
+// otherwise the emptied account would look like "everything was deleted".
+function forgetSynced() { for (const x of Object.keys(localStorage)) if (x.startsWith(lkey("synced:")) || x.startsWith(lkey("syncDel:"))) localStorage.removeItem(x); }
+async function syncNow(k = ctx().key) {
+  if (syncChoice !== "account") return; if (syncBusy) { syncWait.add(k); syncAgain = true; return; }
+  syncBusy = true;
+  try {
+    const known = local.get("synced:" + k, {}), del = local.get("syncDel:" + k, {}), put = {}, have = {};
+    for (const kind of SYNC_KINDS) { const l = mineGet(kind, k); have[kind] = Object.fromEntries(l.map((x) => [x.id, x.d])); put[kind] = l.filter((x) => known[kind]?.[x.id] !== x.d); }
+    const r = await post("/api/mydata", { k, put, have, del }); if (!r.ok) { if (r.off) { syncChoice = "device"; forgetSynced(); renderSyncBox(); } return; }
+    if (local.get("syncEpoch", 0) !== r.epoch) { forgetSynced(); local.set("syncEpoch", r.epoch); syncAgain = true; return; }
+    const left = local.get("syncDel:" + k, {});
+    for (const kind of SYNC_KINDS) {
+      const ids = r.ids[kind] || {}, got = new Map((r.items[kind] || []).map((x) => [x.id, x])), out = [], gone = new Set(r.gone[kind] || []);
+      left[kind] = (left[kind] || []).filter((id) => !(del[kind] || []).includes(id));
+      for (const x of mineGet(kind, k)) {   // read again: the student may have written something while this was on its way
+        const s = ids[x.id];
+        if (s === undefined) { if (known[kind]?.[x.id] === x.d || (gone.has(x.id) && have[kind][x.id] === x.d)) continue; out.push(x); }   // deleted on another device, or not saved yet
+        else if (got.has(x.id) && s > x.d) { out.push(got.get(x.id)); got.delete(x.id); } else { if (s < x.d && have[kind][x.id] === x.d && !r.full) x.d = s; out.push(x); got.delete(x.id); }   // the account's clock counts if this device's is ahead
+      }
+      for (const [id, x] of got) if (!left[kind].includes(id)) out.push(x);
+      mineSet(kind, k, out.sort((a, b) => b.d - a.d).slice(0, kind === "chats" || kind === "notes" ? KEEP : 1));
+      known[kind] = ids;
+    }
+    local.set("synced:" + k, known); local.set("syncDel:" + k, left); syncAt = Date.now();
+    if (r.full && !syncFull) toast("Your account's space for chats and notes is full, so the newest ones are only on this device. Delete some old chats to make room.", 9000);
+    syncFull = !!r.full;
+    if (k === ctx().key) { renderChatCount(); if ($("p-notes").classList.contains("on")) renderNotesList(); if ($("p-sheets").classList.contains("on")) showSheet(); }
+  } finally { syncBusy = false; if (syncAgain) { syncAgain = false; syncSoon(200, k); } }
+}
+// Every subject that has something on this device (used once, when the student turns saving on).
+async function syncAll() {
+  const keys = new Set([ctx().key]);
+  for (const x of Object.keys(localStorage)) { const m = x.startsWith(lkey("")) && x.slice(lkey("").length).match(/^(?:chats|notes|sheet|night):(.+)$/); if (m) keys.add(m[1]); }
+  for (const k of keys) { while (syncBusy) await new Promise((ok) => setTimeout(ok, 100)); try { await syncNow(k); } catch {} }
+}
+async function chooseSync(choice) {
+  const r = await post("/api/mydata", { choice }); if (!r.ok) { toast(r.error || "Couldn't save your choice. Check your internet."); return false; }
+  syncChoice = choice;
+  forgetSynced(); local.set("syncEpoch", r.epoch);
+  renderSyncBox(); if (choice === "account") syncAll().then(() => toast("Your chats and notes are saved to your account. Sign in on any phone or computer to see them.")); return true;
+}
+function renderSyncBox() {
+  const on = syncChoice === "account";
+  $("syncBox").innerHTML = `<h3>Your chats and notes</h3><p class="muted">${on ? "Saved to your account, so they are there when you sign in on another phone or browser." : "Kept only on this device. If you lose it, change browser or clear your history, they are gone."}</p>
+    <button type="button" class="ghost small" id="syncBtn">${on ? "Keep on my devices only" : "Save to my account"}</button>`;
+  $("syncBtn").addEventListener("click", async () => {
+    if (on && $("syncBtn").dataset.sure !== "1") { $("syncBtn").dataset.sure = "1"; $("syncBtn").textContent = "Yes, delete the copies on my account"; toast("This device keeps its own copy. The copies on your account are deleted."); return; }
+    busy($("syncBtn"), true); await chooseSync(on ? "device" : "account"); renderSyncBox();
+  });
+}
+async function startSync() {
+  let r = null; try { r = await (await fetch("/api/mydata")).json(); } catch {}
+  syncChoice = r?.choice || null; renderSyncBox();
+  if (syncChoice === "account") syncAll(); else if (r && !syncChoice) $("syncDlg").showModal();   // older versions promised chats stay on the device, so ask before anything is sent
+}
+$("syncYes").addEventListener("click", async () => { busy($("syncYes"), true, "Saving…"); const ok = await chooseSync("account"); busy($("syncYes"), false); if (ok) $("syncDlg").close(); });
+$("syncNo").addEventListener("click", async () => { if (await chooseSync("device")) $("syncDlg").close(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - syncAt > 60000) syncSoon(100); });
+addEventListener("online", () => syncSoon(500));
+
+// ================= Ready-made revision notes =================
+// Written once and shipped with the app (public/notes), so opening them uses no AI. map.txt says which pages belong to each
+// official topic. In a notes file: "## id | title", "# heading", "- point", "= formula | meaning", "~ graph", "! common mistake", "? exam tip".
+const NOTE_FILES = { gp: "igcse-physics", gc: "igcse-chemistry", gb: "igcse-biology", gm: "igcse-maths", cs: "computing", it: "computing", ap: "alevel-physics", ac: "alevel-chemistry", ab: "alevel-biology", am: "alevel-maths", mm: "alevel-maths", ms: "alevel-maths", md: "alevel-maths" };
+const noteFiles = {}; let noteMap = null;
+const getText = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error("Couldn't load the notes. Check your internet and try again."); return r.text(); };
+function parseNotes(src) {
+  const out = {}; let b = null, part = null;
+  for (const l of src.split("\n")) {
+    if (l.startsWith("## ")) { const [id, title] = l.slice(3).split(" | "); b = out[id.trim()] = { id: id.trim(), title: title.trim(), parts: [], miss: [], tips: [] }; part = null; continue; }
+    if (!b || !l.trim()) continue; const v = l.slice(2).trim();
+    if (l[0] === "#") b.parts.push(part = { h: v, items: [] });
+    else if (l[0] === "!") b.miss.push(v); else if (l[0] === "?") b.tips.push(v);
+    else { if (!part) b.parts.push(part = { h: b.title, items: [] }); part.items.push({ t: l[0], v }); }
+  }
+  return out;
+}
+async function loadNoteMap() {
+  return (noteMap ||= getText("/notes/map.txt").then((t) => { const m = {}; let cur = null; for (const l of t.split("\n")) { if (l.startsWith("@@ ")) cur = m[l.slice(3).trim()] = {}; else if (cur && l.includes(" = ")) { const i = l.lastIndexOf(" = "); cur[l.slice(0, i)] = l.slice(i + 3).trim().split(","); } } return m; }).catch((e) => { noteMap = null; throw e; }));
+}
+async function topicNotes(name, key = ctx().key) {
+  const ids = (await loadNoteMap())[key]?.[name] || [], out = [];
+  for (const id of ids) { const f = NOTE_FILES[id.slice(0, 2)]; const all = await (noteFiles[f] ||= getText(`/notes/${f}.txt`).then(parseNotes).catch((e) => { delete noteFiles[f]; throw e; })); if (all[id]) out.push(all[id]); }
+  return out;
+}
+const eqParts = (v) => { const i = v.lastIndexOf(" | "); return i < 0 ? [v, ""] : [v.slice(0, i), v.slice(i + 3).trim()]; };
+const eqHTML = (v) => { const [f, say] = eqParts(v); return `<div class="neq"><div>${tex(f.replace(/^\s*\\\(|\\\)\s*$/g, ""), true)}</div>${say ? `<span class="muted">${mdInline(say)}</span>` : ""}</div>`; };
+function blockHTML(b, many) {
+  return (many ? `<h2 class="nb">${esc(b.title)}</h2>` : "") + b.parts.map((p) => {
+    let o = `<h3>${mdInline(p.h)}</h3>`, ul = false;
+    for (const it of p.items) { if (it.t === "-") { if (!ul) { o += "<ul>"; ul = true; } o += `<li>${mdInline(it.v)}</li>`; } else { if (ul) { o += "</ul>"; ul = false; } o += it.t === "=" ? eqHTML(it.v) : drawGraph(it.v); } }
+    return o + (ul ? "</ul>" : "");
+  }).join("") + b.miss.map((x) => `<div class="nmiss"><b>Common mistake</b> ${mdInline(x)}</div>`).join("") + b.tips.map((x) => `<div class="fixbox"><b>Exam tip</b> ${mdInline(x)}</div>`).join("");
+}
+// Flashcards straight from the notes: every "Term: meaning" point.
+const noteCards = (blocks) => blocks.flatMap((b) => b.parts.flatMap((p) => p.items.filter((i) => i.t === "-").map((i) => i.v.match(/^([A-Z][^:.;]{2,60}): (.{8,})$/)).filter(Boolean).map((m) => [`${b.title}: ${m[1]}`, m[2]])));
+const lessonDone = (name, mode) => saved.lessons.some((x) => x.k === ctx().key && x.t === name && (!mode || x.m === mode));
+function topicTiles(lessons, q) {
+  const st = Object.fromEntries((topicStats() || []).map((t) => [t.name, t])), list = (officialTopics() || []).filter((t) => t.name.toLowerCase().includes(q.trim().toLowerCase()));
+  if (!list.length) return '<p class="muted">No topics match.</p>';
+  return `<div class="rvlist">${list.map((t) => `<div class="file rvrow"><div><b>${esc(t.name)}</b><span class="muted">${esc(topicUnits(t))}${st[t.name]?.pct != null ? ` · your accuracy ${st[t.name].pct}%` : ""}${lessons && lessonDone(t.name) ? ' · <span class="ok">finished ✓</span>' : ""}</span></div><div class="row">${lessons
+    ? `<button type="button" class="small gold" data-les="watch" data-t="${esc(t.name)}">▶ Watch</button><button type="button" class="ghost small" data-les="listen" data-t="${esc(t.name)}">🎧 Listen</button>`
+    : `<button type="button" class="small" data-rev="${esc(t.name)}">Open notes</button>`}</div></div>`).join("")}</div>`;
+}
+const noNotes = () => `<div class="tile empty"><b>There are no ready-made notes for ${esc(ctx().subject)} yet.</b><p class="muted">You can still make notes on any topic with the Notes maker. It uses one of your AI requests for the day.</p><button type="button" class="small" data-mknotes>Open Notes maker</button></div>`;
+let rvTopic = null;
+function renderRev() {
+  $("rvTitle").textContent = "Revision notes"; $("rvOne").innerHTML = ""; $("rvAll").hidden = false; rvTopic = null;
+  $("rvLead").textContent = `${ctx().label}. Short notes for each topic: key facts, formulas, common mistakes and an exam tip. They don't use your AI requests.`;
+  $("rvQ").hidden = !officialTopics(); $("rvList").innerHTML = officialTopics() ? topicTiles(false, $("rvQ").value) : noNotes();
+}
+async function openRev(name) {
+  $("rvAll").hidden = true; rvTopic = name; $("rvOne").innerHTML = '<p class="muted"><span class="spin"></span>Opening…</p>'; $("rvLead").textContent = ctx().label; $("rvTitle").textContent = name.replace(/ \([A-Z]\d\)$/, "");
+  try {
+    const bl = await topicNotes(name), cards = noteCards(bl); if (rvTopic !== name) return;
+    $("rvOne").innerHTML = `<div class="row noprint"><button type="button" class="linkbtn" data-rvback>← All topics</button></div>
+      <div class="row noprint rvacts"><button type="button" class="small gold" data-les="watch" data-t="${esc(name)}">▶ Watch</button><button type="button" class="ghost small" data-les="listen" data-t="${esc(name)}">🎧 Listen</button><button type="button" class="ghost small" data-rvprac>Practise this topic</button>${cards.length ? `<button type="button" class="ghost small" data-rvcards>Add ${cards.length} flashcards</button>` : ""}<button type="button" class="ghost small" data-rvprint>Print</button></div>
+      <div class="tile md rvnotes">${bl.length ? bl.map((b) => blockHTML(b, bl.length > 1)).join("") : '<p class="muted">These notes are missing. Please report it.</p>'}</div>
+      <p class="muted small">Written with AI for this app, following the syllabus topic list. Not published or checked by the exam board. <button type="button" class="linkbtn noprint" data-rvreport>Found a mistake? Report it</button></p><div id="rvRep"></div>`;
+    $("rvOne").querySelector("[data-rvprac]").addEventListener("click", () => startSession({ topicMode: "choose", topics: [name], n: 10 }));
+    $("rvOne").querySelector("[data-rvprint]").addEventListener("click", () => window.print());
+    $("rvOne").querySelector("[data-rvreport]").addEventListener("click", () => reportBox($("rvRep"), { where: "Revision notes", source: name, question: bl.map((b) => b.title).join(", ") }));
+    $("rvOne").querySelector("[data-rvcards]")?.addEventListener("click", (e) => { const n = saved.deck.length; cards.forEach(([f, b]) => addCard(f, b)); const added = saved.deck.length - n; toast(added ? `Added ${added} flashcards. Review them in Flashcards.` : "You already have these flashcards."); e.target.disabled = true; });
+  } catch (e) { $("rvOne").innerHTML = `<div class="row"><button type="button" class="linkbtn" data-rvback>← All topics</button></div><p class="err">${esc(e.message)}</p>`; }
+}
+function renderLessons() {
+  $("lsLead").textContent = `${ctx().label}. Watch slides with a voice explaining them, or just listen. They don't use your AI requests.`;
+  $("lsQ").hidden = !officialTopics(); $("lsList").innerHTML = officialTopics() ? topicTiles(true, $("lsQ").value) : noNotes();
+}
+$("rvQ").addEventListener("input", renderRev); $("lsQ").addEventListener("input", renderLessons);
+for (const id of ["p-rev", "p-lessons"]) $(id).addEventListener("click", (e) => {
+  const r = e.target.closest("[data-rev]"), l = e.target.closest("[data-les]");
+  if (r) { openRev(r.dataset.rev); document.querySelector(".maincol").scrollTop = 0; } else if (l) openLesson(l.dataset.t, l.dataset.les);
+  else if (e.target.closest("[data-rvback]")) renderRev(); else if (e.target.closest("[data-mknotes]")) show("notes");
+});
+onShow.rev = renderRev; onShow.lessons = renderLessons;
+
+// ================= Lessons: the notes as narrated slides (Watch) or sound only (Listen) =================
+// The voice is the phone's or computer's own, so there is nothing to download and no AI is used.
+function lessonSlides(name, blocks) {
+  const short = name.replace(/ \([A-Z]\d\)$/, ""), S = [{ kind: "cover", top: ctx().label, title: short, items: blocks.length > 1 ? blocks.map((b) => ({ html: esc(b.title) })) : [], say: `${short}. ${blocks.length > 1 ? "In this lesson: " + blocks.map((b) => b.title).join(", ") + "." : ""}` }];
+  for (const b of blocks) {
+    for (const p of b.parts) {
+      let cur = null; const head = p.h === b.title ? b.title : p.h, fresh = (kind) => { S.push(cur = { kind, top: b.title, title: head, items: [], say: S.at(-1).title === head && S.at(-1).top === b.title ? "" : head + "." }); };
+      for (const it of p.items) {
+        if (it.t === "-") { const long = cur ? cur.items.reduce((a, x) => a + x.len, 0) + it.v.length : 0; if (!cur || cur.kind !== "points" || cur.items.length >= 4 || long > 420) fresh("points"); cur.items.push({ html: mdInline(it.v), say: it.v, len: it.v.length }); }
+        else if (it.t === "=") { const [f, m] = eqParts(it.v); if (!cur || cur.kind !== "eq" || cur.items.length >= 3) fresh("eq"); cur.items.push({ html: eqHTML(it.v), say: `${f}. ${m}`, len: 60 }); }
+        else { fresh("graph"); let t = ""; try { const g = JSON.parse(it.v); t = `${g.title || "Look at this graph"}. ${g.xlabel ? `${g.ylabel || "The vertical axis"} is plotted against ${g.xlabel}.` : ""}`; } catch {} cur.items.push({ html: drawGraph(it.v), say: t, len: 60 }); }
+      }
+    }
+    if (b.miss.length || b.tips.length) S.push({ kind: "tips", top: b.title, title: "In the exam", say: "", items: [...b.miss.map((x) => ({ html: `<div class="nmiss"><b>Common mistake</b> ${mdInline(x)}</div>`, say: "A common mistake. " + x })), ...b.tips.map((x) => ({ html: `<div class="fixbox"><b>Exam tip</b> ${mdInline(x)}</div>`, say: "Exam tip. " + x }))] });
+  }
+  S.push({ kind: "end", top: ctx().label, title: "That's the lesson", items: [], say: "That's the end of this lesson. Now try some questions on it." });
+  return S;
+}
+let les = null;   // { name, mode, slides, s: slide, i: item (-1 = title), playing, turn }
+const lsRate = () => +local.get("lsRate", 1) || 1;
+async function openLesson(name, mode) {
+  if (speechSynthesisOK()) speechSynthesis.cancel();
+  $("lsSlide").innerHTML = '<p class="muted"><span class="spin"></span>Getting the lesson ready…</p>'; if (!$("lsDlg").open) $("lsDlg").showModal();
+  try { const bl = await topicNotes(name); if (!bl.length) throw new Error("There is no lesson for this topic yet.");
+    les = { name, mode, key: ctx().key, slides: lessonSlides(name, bl), s: 0, i: -1, playing: true, turn: 0 }; $("lsSpeed").value = String(lsRate()); $("lsCap").checked = local.get("lsCap", true); setLesMode(mode); keepAwake(true); lesPlay(); }
+  catch (e) { les = null; $("lsSlide").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+const speechSynthesisOK = () => "speechSynthesis" in window;
+function setLesMode(m) { les.mode = m; $("lsDlg").classList.toggle("listen", m === "listen"); $("lsMode").textContent = m === "listen" ? "Show slides" : "Sound only"; drawLes(); }
+function drawLes() {
+  const S = les.slides[les.s], shown = S.kind === "cover" || S.kind === "end" ? S.items.length : les.i + 1;
+  $("lsSlide").className = "lsslide " + S.kind;
+  $("lsSlide").innerHTML = `<p class="eyebrow">${esc(S.top)}</p><h2 class="serif">${mdInline(S.title)}</h2>${S.items.length ? `<div class="lsitems">${S.items.map((x, n) => `<div class="lsitem ${n < shown ? "" : "wait"} ${n === les.i ? "now" : ""}">${x.html}</div>`).join("")}</div>` : ""}${S.kind === "end" ? '<div class="row lsend"><button type="button" class="gold" id="lsPrac">Practise this topic</button><button type="button" class="ghost" id="lsNotes">Read the notes</button><button type="button" class="ghost" id="lsAgain">Play again</button></div>' : ""}`;
+  $("lsPrac")?.addEventListener("click", () => { const n = les.name; $("lsDlg").close(); startSession({ topicMode: "choose", topics: [n], n: 10 }); });
+  $("lsNotes")?.addEventListener("click", () => { const n = les.name; $("lsDlg").close(); show("rev"); openRev(n); });
+  $("lsAgain")?.addEventListener("click", () => { les.s = 0; les.i = -1; les.playing = true; lesPlay(); });
+  $("lsBar").style.width = ((les.s + 1) / les.slides.length) * 100 + "%"; $("lsCount").textContent = `${les.s + 1} / ${les.slides.length}`;
+  $("lsPlay").textContent = les.playing ? "⏸ Pause" : "▶ Play"; $("lsPlay").setAttribute("aria-label", les.playing ? "Pause" : "Play");
+}
+function lesPlay() {
+  const L = les; if (!L) return; const turn = ++L.turn, S = L.slides[L.s], x = L.i < 0 ? S : S.items[L.i]; drawLes();
+  const said = plainForSpeech(x.say || ""); $("lsCaption").hidden = !$("lsCap").checked || !said; $("lsCaption").textContent = said;
+  if (S.kind === "end" && !lessonDone(L.name, L.mode)) { saved.lessons.push({ k: L.key, t: L.name, m: L.mode, d: Date.now() }); persist("lessons"); if ($("p-lessons").classList.contains("on")) renderLessons(); }
+  if (!L.playing) return;
+  sayAll(said, () => les === L && L.turn === turn && L.playing, () => setTimeout(() => { if (les === L && L.turn === turn && L.playing) lesStep(1, true); }, said ? 350 : 50));
+}
+function lesStep(dir, auto) {
+  const L = les; if (!L) return; const S = L.slides[L.s];
+  if (auto && L.i < S.items.length - 1 && S.kind !== "cover") L.i++;
+  else { const n = L.s + dir; if (n < 0 || n >= L.slides.length) { if (auto) { L.playing = false; keepAwake(false); drawLes(); } else { L.i = -1; lesStop(); lesPlay(); } return; } L.s = n; L.i = -1; }
+  if (!auto) lesStop(); lesPlay();
+}
+function lesStop() { if (les) les.turn++; if (speechSynthesisOK()) speechSynthesis.cancel(); }
+// Says a piece of text in short sentences (browsers cut off long ones). If the device has no voice, it waits about as long as
+// reading takes, so the slides and captions still work.
+function sayAll(text, alive, done) {
+  const parts = speechParts(text), rate = lsRate(); let n = 0;
+  const voices = speechSynthesisOK() ? speechSynthesis.getVoices() : [], voice = voices.find((v) => /en-GB/i.test(v.lang)) || voices.find((v) => /^en/i.test(v.lang));
+  const next = () => {
+    if (!alive()) return; if (n >= parts.length) return done();
+    const p = parts[n++], ms = (p.split(/\s+/).length / (2.6 * rate)) * 1000 + 400; let over = false, guard; const end = () => { if (over) return; over = true; clearTimeout(guard); next(); };
+    if (!speechSynthesisOK() || !voices.length) { guard = setTimeout(end, ms); return; }
+    const u = new SpeechSynthesisUtterance(p); if (voice) { u.voice = voice; u.lang = voice.lang; } u.rate = rate; u.onend = end; u.onerror = end; guard = setTimeout(end, ms * 3 + 6000); speechSynthesis.speak(u);
+  };
+  next();
+}
+let wake = null, wantWake = false;
+async function keepAwake(on) { wantWake = on; try { if (on && "wakeLock" in navigator && !wake) { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => (wake = null)); if (!wantWake) keepAwake(false); } else if (!on && wake) await wake.release(); } catch {} }
+document.addEventListener("visibilitychange", () => { if (!document.hidden && les?.playing) keepAwake(true); });
+$("lsPlay").addEventListener("click", () => { if (!les) return; if (les.playing) { les.playing = false; lesStop(); keepAwake(false); drawLes(); } else { if (les.s === les.slides.length - 1) { les.s = 0; les.i = -1; } les.playing = true; keepAwake(true); lesPlay(); } });
+$("lsPrev").addEventListener("click", () => { if (les) { if (les.i > 0) les.s++; lesStep(-1); } }); $("lsNext").addEventListener("click", () => lesStep(1));   // Back restarts the slide first, like a music player
+$("lsSpeed").addEventListener("change", () => { local.set("lsRate", +$("lsSpeed").value); if (les?.playing) { lesStop(); lesPlay(); } });
+$("lsCap").addEventListener("change", () => { local.set("lsCap", $("lsCap").checked); $("lsCaption").hidden = !$("lsCap").checked || !$("lsCaption").textContent; });
+$("lsMode").addEventListener("click", () => les && setLesMode(les.mode === "listen" ? "watch" : "listen"));
+$("lsX").addEventListener("click", () => $("lsDlg").close());
+$("lsDlg").addEventListener("close", () => { lesStop(); les = null; keepAwake(false); });
+$("lsDlg").addEventListener("keydown", (e) => { if (/SELECT|INPUT|BUTTON/.test(e.target.tagName) && e.key === " ") return; if (e.key === " ") { e.preventDefault(); $("lsPlay").click(); } else if (e.key === "ArrowRight") lesStep(1); else if (e.key === "ArrowLeft") $("lsPrev").click(); });
+if (speechSynthesisOK()) speechSynthesis.getVoices();   // some browsers only load the voices after being asked once
+
+// ================= Practice that gets harder or easier =================
+// The boards don't publish how hard each question is, so the app estimates it from the marks, the command words, how far into
+// the paper it comes and how much there is to read. The student's level (1 to 5, per subject) moves after every answer.
+const LV_START = 2.5, LV_NAMES = ["", "Foundation", "Core", "Exam standard", "Challenging", "Top grade"];
+const lvRow = (kind) => saved.level.find((x) => x.k === ctx().key && x.f === kind);
+const levelOf = (kind) => lvRow(kind)?.v ?? LV_START;
+const lvShow = (v) => Math.max(1, Math.min(5, Math.round(v)));
+function questionLevel(q) {
+  const t = String(q.text || ""), low = t.toLowerCase(), n = +String(q.num).replace(/\D/g, "") || 1, clamp = (v, a, b) => Math.max(a, Math.min(b, v)); let v;
+  if (q.mcq) v = 3 + clamp((n - 14) / 20, -0.8, 0.8) + clamp((t.length - 260) / 350, -0.7, 0.9) + (/\b(not|except|incorrect)\b/i.test(t) ? 0.2 : 0) + (/\b1,? 2 and 3\b|\b[12] and [23] only\b/i.test(t) ? 0.5 : 0) + ((t.match(/\d+(\.\d+)?/g) || []).length > 14 ? 0.3 : 0);
+  else {
+    const hard = (low.match(/\b(evaluate|discuss|deduce|suggest|explain|justify|show that|prove|derive|hence|determine|predict|comment on)\b/g) || []).length, easy = (low.match(/\b(state|name|give|identify|label|write down|complete|list|define|tick)\b/g) || []).length;
+    const parts = [...t.matchAll(/\[(\d{1,2})\]|\((\d{1,2})\)\s*(?:\n|$)/g)].map((m) => +(m[1] || m[2])).filter((x) => x > 0 && x < 20), top = parts.length ? Math.max(...parts) : Math.min(q.marks, 8);
+    v = 3 + clamp((top - 3) * 0.32, -0.7, 1.5) + (hard + easy ? 0.9 * ((hard - easy) / (hard + easy)) : 0) + clamp((n - 5) * 0.1, -0.5, 0.9);
+  }
+  return clamp(v, 1, 5);
+}
+// frac is the share of the marks earned. Getting a hard one wrong, or an easy one right, moves the level less.
+function moveLevel(kind, frac, diff) {
+  const now = levelOf(kind), up = frac >= 0.8, down = frac < 0.5; let v = now;
+  if (up) v += diff != null && diff < now - 0.8 ? 0.15 : 0.4; else if (down) v -= diff != null && diff > now + 0.8 ? 0.2 : 0.5;
+  v = Math.max(1, Math.min(5, Math.round(v * 100) / 100));
+  const r = lvRow(kind); if (r) { r.v = v; r.n++; r.d = Date.now(); } else saved.level.push({ k: ctx().key, f: kind, v, n: 1, d: Date.now() });
+  persist("level"); return v > now ? 1 : v < now ? -1 : 0;
+}
+const adaptOn = () => ses.diff !== "any" && !ses.exam && ses.src !== "mistakes";
+const ppKind = (q) => (q.mcq ? "mcq" : "written");
+// Takes the waiting question closest to the student's level (with a small push upwards), and puts it next.
+function adaptPick() {
+  if (!run?.adapt || !run.pool.length || run.qs.length >= run.n) return;
+  const gap = (q) => Math.abs(q.lv - (levelOf(ppKind(q)) + 0.1)); let best = 0; run.pool.forEach((q, i) => { if (gap(q) < gap(run.pool[best])) best = i; });
+  run.qs.push(run.pool.splice(best, 1)[0]);
+}
+function adaptAfter(q, frac) {
+  if (!run?.adapt || q.lvDone) return ""; q.lvDone = true; const m = moveLevel(ppKind(q), frac, q.lv), v = levelOf(ppKind(q));
+  return `<p class="muted small lvmove">${m > 0 ? "▲ Next one will be a bit harder." : m < 0 ? "▼ Next one will be a bit easier." : "Staying at this level."} Your level: ${lvShow(v)} of 5 (${LV_NAMES[lvShow(v)]}).</p>`;
+}
+const quizLevel = () => { const v = lvShow(levelOf("quiz")); return `a difficulty matched to this student, who is working at level ${v} of 5 (1 = foundation recall, 3 = normal exam standard, 5 = the hardest A* questions). Start a little below that, make each question slightly harder than the last, and end about one level above it,`; };
+
+// ================= Write answers on the screen with a pen or finger =================
+let pen = null;   // { strokes, h, tool, color, width, done, penSeen }
+const PEN_H = 1700, PEN_MAX = 6800, penWidth = () => (innerWidth < 700 ? 800 : 1400);   // a phone gets a narrower page, so the lines and the writing aren't tiny
+function openPen({ title = "Write your answer", question = "", strokes = [], h = PEN_H, w = penWidth(), done }) {
+  pen = { strokes: strokes.slice(), past: [], undone: [], h, w, tool: "pen", color: "#14204a", size: 1, done, penSeen: false, act: new Map(), cur: null };
+  $("pnTitle").textContent = title; $("pnQ").innerHTML = question; $("pnQWrap").hidden = !question; $("pnQWrap").open = true;
+  $("pnDlg").querySelectorAll("[data-tool]").forEach((b) => b.classList.toggle("on", b.dataset.tool === "pen")); $("pnDlg").querySelectorAll("[data-ink]").forEach((b, i) => b.classList.toggle("on", !i));
+  $("pnDlg").showModal(); $("pnPage").scrollTop = 0; penSize(); penBtns();
+}
+function penSize() { const c = $("pnCanvas"); c.width = pen.w; c.height = pen.h; penDraw(); }
+function penLine(x, s, from = 0) {
+  const p = s.pts; x.globalCompositeOperation = "source-over"; x.strokeStyle = x.fillStyle = s.color; x.lineCap = x.lineJoin = "round";
+  if (p.length === 1) { x.beginPath(); x.arc(p[0][0], p[0][1], s.w * 0.6, 0, 7); x.fill(); return; }
+  for (let i = Math.max(1, from); i < p.length; i++) { const a = p[i - 1], b = p[i], m = i > 1 ? [(p[i - 2][0] + a[0]) / 2, (p[i - 2][1] + a[1]) / 2] : a, e = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; x.lineWidth = s.w * (0.45 + 1.1 * b[2]); x.beginPath(); x.moveTo(m[0], m[1]); x.quadraticCurveTo(a[0], a[1], e[0], e[1]); if (i === p.length - 1) x.lineTo(b[0], b[1]); x.stroke(); }
+}
+function penPaper(x, w, h) { x.globalCompositeOperation = "source-over"; x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); x.fillStyle = "#d9e2f2"; for (let y = 90; y < h; y += 68) x.fillRect(0, y, w, 2); }
+function penDraw() { const x = $("pnCanvas").getContext("2d"); penPaper(x, pen.w, pen.h); pen.strokes.forEach((s) => penLine(x, s)); }
+function penBtns() { $("pnUndo").disabled = !pen.past.length; $("pnRedo").disabled = !pen.undone.length; $("pnDone").disabled = !pen.strokes.length; }
+function penAt(e) { const r = $("pnCanvas").getBoundingClientRect(), k = pen.w / r.width; return [(e.clientX - r.left) * k, (e.clientY - r.top) * k, e.pointerType === "pen" && e.pressure ? e.pressure : 0.5]; }
+function penErase(p) { const n = pen.strokes.length; pen.strokes = pen.strokes.filter((s) => !s.pts.some((q, i) => { const a = s.pts[Math.max(0, i - 1)], dx = q[0] - a[0], dy = q[1] - a[1], l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l)) : 0; return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy) < 24; })); if (pen.strokes.length !== n) penDraw(); }
+{
+  const cv = $("pnCanvas");
+  cv.addEventListener("pointerdown", (e) => {
+    if (!pen || (e.pointerType === "mouse" && e.button)) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch {}
+    if (e.pointerType === "pen") { if (!pen.penSeen) { pen.penSeen = true; if (pen.cur?.touch) { pen.strokes.pop(); pen.past.pop(); pen.cur = null; penDraw(); } } }
+    pen.act.set(e.pointerId, { y: e.clientY, touch: e.pointerType === "touch" });
+    // With a pen in use, a resting hand never draws; one finger scrolls. Without a pen, one finger writes and two scroll.
+    const touches = [...pen.act.values()].filter((a) => a.touch).length;
+    if (e.pointerType === "touch" && (pen.penSeen || touches > 1)) { if (pen.cur?.touch) { pen.strokes = pen.past.pop(); pen.cur = null; penDraw(); } return; }
+    if (pen.tool === "erase" || e.buttons === 32) { pen.past.push(pen.strokes); pen.undone = []; pen.strokes = pen.strokes.slice(); pen.cur = { id: e.pointerId, erase: true }; penErase(penAt(e)); return; }
+    const s = { color: pen.color, w: 3.4 * pen.size, pts: [penAt(e)] }; pen.past.push(pen.strokes); pen.undone = []; pen.strokes = [...pen.strokes, s]; pen.cur = { id: e.pointerId, s, touch: e.pointerType === "touch" }; penLine(cv.getContext("2d"), s);
+  });
+  cv.addEventListener("pointermove", (e) => {
+    if (!pen) return; const a = pen.act.get(e.pointerId); if (!a) return; e.preventDefault();
+    if (pen.cur?.id === e.pointerId) {
+      if (pen.cur.erase) return penErase(penAt(e));
+      const p = pen.cur.s.pts, n = p.length; for (const m of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) { const q = penAt(m), l = p[p.length - 1]; if (Math.hypot(q[0] - l[0], q[1] - l[1]) > 1.5) p.push(q); }
+      if (p.length > n) penLine(cv.getContext("2d"), pen.cur.s, n);
+    } else if (a.touch) { const first = [...pen.act.values()].find((x) => x.touch); if (first === a) $("pnPage").scrollTop -= e.clientY - a.y; a.y = e.clientY; }
+  });
+  const up = (e) => { if (!pen) return; pen.act.delete(e.pointerId); if (pen.cur?.id === e.pointerId) { if (pen.cur.erase && pen.past.at(-1).length === pen.strokes.length) pen.past.pop(); pen.cur = null; penBtns(); } };
+  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+}
+$("pnDlg").addEventListener("click", (e) => {
+  const t = e.target.closest("[data-tool]"), c = e.target.closest("[data-ink]");
+  if (t) { pen.tool = t.dataset.tool; $("pnDlg").querySelectorAll("[data-tool]").forEach((b) => b.classList.toggle("on", b === t)); }
+  if (c) { pen.color = c.dataset.ink; pen.tool = "pen"; $("pnDlg").querySelectorAll("[data-ink]").forEach((b) => b.classList.toggle("on", b === c)); $("pnDlg").querySelectorAll("[data-tool]").forEach((b) => b.classList.toggle("on", b.dataset.tool === "pen")); }
+});
+$("pnSize").addEventListener("change", () => (pen.size = +$("pnSize").value));
+$("pnUndo").addEventListener("click", () => { pen.undone.push(pen.strokes); pen.strokes = pen.past.pop(); penDraw(); penBtns(); });
+$("pnRedo").addEventListener("click", () => { pen.past.push(pen.strokes); pen.strokes = pen.undone.pop(); penDraw(); penBtns(); });
+$("pnMore").addEventListener("click", () => { pen.h = Math.min(PEN_MAX, pen.h + 1000); penSize(); $("pnPage").scrollTop = 1e6; $("pnMore").disabled = pen.h >= PEN_MAX; });
+$("pnDone").addEventListener("click", () => { const p = pen; $("pnDlg").close("ok"); p.done(penImage(p)); });
+$("pnX").addEventListener("click", () => { if (pen.strokes.length && $("pnX").dataset.sure !== "1") { $("pnX").dataset.sure = "1"; $("pnX").textContent = "Throw it away?"; return; } $("pnDlg").close(); });
+$("pnDlg").addEventListener("cancel", (e) => { if (pen?.strokes.length) { e.preventDefault(); $("pnX").click(); } });
+$("pnDlg").addEventListener("close", () => { pen = null; $("pnX").dataset.sure = ""; $("pnX").textContent = "Cancel"; $("pnMore").disabled = false; });
+// The page as a picture, cut to where the writing is, with the strokes kept so it can be opened again and changed.
+function penImage(p) {
+  const all = p.strokes.flatMap((s) => s.pts), top = Math.max(0, Math.min(...all.map((q) => q[1])) - 50), bot = Math.min(p.h, Math.max(...all.map((q) => q[1])) + 50);
+  const c = document.createElement("canvas"); c.width = p.w; c.height = Math.max(200, Math.round(bot - top)); const x = c.getContext("2d"); x.translate(0, -top); penPaper(x, p.w, p.h); p.strokes.forEach((s) => penLine(x, s));
+  const url = c.toDataURL("image/jpeg", 0.9); return { url, media_type: "image/jpeg", data: url.split(",")[1], pen: { strokes: p.strokes, h: p.h, w: p.w } };
+}
+// Adds a handwritten page to a list of photos (practice, mocks, Mark my work and the tutor all send photos the same way).
+function penInto(imgs, box, question = "") { openPen({ question, done: (im) => { imgs.push(im); thumbs(box, imgs); } }); }
+// Or turns the handwriting into text in an answer box (quizzes and typed mocks). This uses one AI request.
+function penToText(ta, question = "", btn, apply) {
+  openPen({ question, done: async (im) => { if (btn) busy(btn, true, "Reading your handwriting…");
+    try { const t = await readHandwriting([im]); if (apply) apply(t); else ta.value = (ta.value.trim() ? ta.value.trim() + "\n" : "") + t; toast("Check what we read from your writing, and fix anything we got wrong."); } catch (e) { toast(e.message); }
+    if (btn) busy(btn, false); } });
+}
+const PEN_BTN = '<svg class="ico" viewBox="0 0 24 24" style="width:16px;height:16px;vertical-align:-3px;margin-right:6px"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Write by hand';
+$("askPen").addEventListener("click", () => penInto(askImgs, $("askThumbs")));
+$("mPen").addEventListener("click", () => penInto(mImgs, $("mThumbs"), esc($("mQ").value)));
+
+// ================= Study reminders =================
+let rmd = null;
+const DAYN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], pushOK = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const swReady = () => Promise.race([navigator.serviceWorker.ready, new Promise((_, bad) => setTimeout(() => bad(new Error("The app isn't ready for reminders yet. Reload the page and try again.")), 8000))]);
+const mySub = async () => { try { return pushOK() ? await (await swReady()).pushManager.getSubscription() : null; } catch { return null; } };
+async function renderReminders() {
+  try { rmd = await (await fetch("/api/reminders")).json(); } catch { return; }
+  const sub = await mySub(), here = rmd.on && !!sub, ios = isIOS() && !pushOK();
+  $("rmdBox").innerHTML = `<div class="row"><label>Time<input type="time" id="rmTime" value="${esc(rmd.time)}"></label><div><span class="muted">Days</span><div class="pills" id="rmDays">${[1, 2, 3, 4, 5, 6, 0].map((d) => `<button type="button" data-d="${d}" class="${rmd.days.includes(d) ? "on" : ""}" aria-pressed="${rmd.days.includes(d)}">${DAYN[d]}</button>`).join("")}</div></div></div>
+    ${pushOK() ? `<div class="row" style="margin-top:12px">${here ? '<span class="pill gold">On for this device</span><button type="button" class="ghost small" id="rmTest">Send a test now</button><button type="button" class="ghost small" id="rmOff">Turn off</button>' : `<button type="button" class="gold small" id="rmOn">Turn on for this device</button>${rmd.on ? `<span class="muted">Already on for ${rmd.devices} other device${rmd.devices === 1 ? "" : "s"}.</span>` : ""}`}</div>`
+      : ios ? '<div class="fixbox"><b>On an iPhone or iPad</b>, tap Share, then <b>Add to Home Screen</b>. Open Study mate AI from the new icon and come back here to turn reminders on.</div>' : '<p class="muted">This browser can\'t show reminders. Use your calendar instead.</p>'}
+    <div class="err" id="rmErr"></div>
+    <p class="muted small">You only get one if you haven't studied yet that day. ${rmd.online ? "It can arrive up to about half an hour late." : "On this computer, it only works while the app is running."} Want it at the exact minute? <button type="button" class="linkbtn" id="rmIcs">Add it to your calendar</button></p>`;
+  const say = (r) => { $("rmErr").textContent = r.ok ? "" : r.error || "Couldn't save."; return r.ok; }, tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  $("rmTime").addEventListener("change", async () => { if (say(await post("/api/reminders", { time: $("rmTime").value, tz }))) { rmd.time = $("rmTime").value; if (rmd.on) toast(`Reminder time changed to ${rmd.time}.`); } });
+  $("rmDays").addEventListener("click", async (e) => { const b = e.target.closest("[data-d]"); if (!b) return; const d = +b.dataset.d, days = rmd.days.includes(d) ? rmd.days.filter((x) => x !== d) : [...rmd.days, d]; const r = await post("/api/reminders", { days, tz }); if (say(r)) { rmd.days = r.days; b.classList.toggle("on", r.days.includes(d)); b.setAttribute("aria-pressed", r.days.includes(d)); } });
+  $("rmOn")?.addEventListener("click", async () => {
+    busy($("rmOn"), true, "Turning on…");
+    try {
+      if ((await Notification.requestPermission()) !== "granted") throw new Error("Notifications are blocked. Allow them for this site in your browser's settings, then try again.");
+      const reg = await swReady(), key = Uint8Array.from(atob(rmd.key.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+      const old = await reg.pushManager.getSubscription(); if (old && old.options?.applicationServerKey && String(new Uint8Array(old.options.applicationServerKey)) !== String(key)) await old.unsubscribe();
+      const s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }), r = await post("/api/reminders", { on: true, endpoint: s.endpoint, time: $("rmTime").value, tz });
+      if (!r.ok) throw new Error(r.error || "Couldn't turn reminders on."); await renderReminders(); toast(`Reminders are on for ${r.time}. Press "Send a test now" to see one.`);
+    } catch (e) { busy($("rmOn"), false); $("rmErr").textContent = /push service|registration failed/i.test(e.message) ? "This browser couldn't reach its reminder service. Try Chrome, or add it to your calendar instead." : e.message; }
+  });
+  $("rmOff")?.addEventListener("click", async () => { const s = await mySub(), others = rmd.devices > 1; await post("/api/reminders", { drop: s?.endpoint, on: others }); await s?.unsubscribe().catch(() => {}); await renderReminders(); toast(others ? "Reminders are off for this device. Your other devices still get them." : "Reminders are off."); });
+  $("rmTest")?.addEventListener("click", async () => { busy($("rmTest"), true, "Sending…"); const s = await mySub(), r = await post("/api/reminders/test", { endpoint: s?.endpoint }); busy($("rmTest"), false); if (say(r)) toast("Sent. It should appear in a few seconds."); });
+  $("rmIcs").addEventListener("click", () => {
+    const [h, m] = rmd.time.split(":"), names = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"], first = new Date(); while (!rmd.days.includes(first.getDay())) first.setDate(first.getDate() + 1);
+    const at = todayStr(first).replace(/-/g, "") + "T" + h + m + "00", now = new Date().toISOString().replace(/[-:]|\.\d+/g, "");
+    const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Study mate AI//EN", "BEGIN:VEVENT", `UID:study-${rid()}@studymate`, `DTSTAMP:${now}`, `DTSTART:${at}`, "DURATION:PT30M", `RRULE:FREQ=WEEKLY;BYDAY=${rmd.days.map((d) => names[d]).join(",")}`, "SUMMARY:Study time", `DESCRIPTION:Open Study mate AI: ${location.origin}`, "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Study time", "TRIGGER:PT0M", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" })); a.download = "study-reminder.ics"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  });
+}
+$("accRemind").addEventListener("click", () => { dlg.close(); show("plan"); $("rmdWrap").scrollIntoView({ behavior: "smooth", block: "center" }); });
+{ const old = onShow.plan; onShow.plan = () => { const r = old?.(); renderReminders(); return r; }; }
+if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", (e) => { if (e.data?.go && booted) show(String(e.data.go)); });
+
 // ================= Study plans: a student sees only the boards, levels and subjects the owner chose =================
 const trackName = (t) => { const [b, l] = t.split("/"); return DATA_ALL[b] ? `${DATA_ALL[b].name.split(" ")[0] === "Pearson" ? "Edexcel" : "Cambridge"} ${DATA_ALL[b].levels[l]?.name || l}` : t; };
 const planLabel = (pl) => pl?.tracks?.length ? pl.tracks.map(trackName).join(" and ") + (pl.subjects?.length ? ` (${pl.subjects.length} subject${pl.subjects.length > 1 ? "s" : ""})` : "") + (pl.units ? `, chosen units in ${Object.keys(pl.units).length}` : "") + (pl.versions ? `, R/standard paper version set in ${Object.keys(pl.versions).length}` : "") + (pl.series ? `, ${(SERIES.find((x) => x[0] === pl.series) || [, pl.series])[1]}` : "") : "everything";
@@ -3315,7 +3759,8 @@ function planEditor(box, plan, onSave, saveLabel) {
   if (me.ends) { const left = Math.ceil((me.ends - Date.now()) / DAY); if (left <= 5) setTimeout(() => toast(`Your account ends in ${left} day${left === 1 ? "" : "s"} (${dstr(me.ends)}). Ask the owner or an admin if you need more time.`, 9000), 1500); } if (!info.admin && me.plan) applyPlan(me.plan); $("accInvite").hidden = true; $("accTest").hidden = !info.admin; document.body.classList.toggle("owner", !!info.staff);
   if (!info.hasCode) setTimeout(() => toast("Tip: get a recovery code in Settings, in case you forget your password."), 4000);
   await loadSaved(); migrateSeen(); renderCountdown(); loadChat(); checkStatus(); updatePoints(); booted = true;
-  show(local.get("tab", "home"));
+  const go = new URLSearchParams(location.search).get("go"); if (go) history.replaceState(null, "", location.pathname);   // opened from a reminder
+  show(go || local.get("tab", "home")); startSync();
   loadLibFiles();
 })();
 }

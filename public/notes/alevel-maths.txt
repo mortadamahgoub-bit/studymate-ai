@@ -1,0 +1,447 @@
+## am-algebra1 | Algebra, quadratics and inequalities
+# Quadratics
+- Completing the square: x² + bx + c = (x + b/2)² − (b/2)² + c. The turning point can be read straight off.
+= \(b^2-4ac\) | discriminant: positive two real roots, zero equal roots, negative no real roots
+- A line meets a curve: set equal, then use the discriminant. Tangent means it is 0.
+- Hidden quadratics: let u = x², √x or 2ˣ and solve for u first.
+# Indices, surds and inequalities
+= \(x^{\frac{m}{n}}=\sqrt[n]{x^m},\quad x^{-n}=\frac{1}{x^n}\) | index laws
+- Quadratic inequality: find the roots, sketch, then choose the inside or the outside.
+~ {"title":"x² − x − 6 < 0 between the roots","x":[-4,5],"y":[-8,10],"functions":[{"f":"x^2-x-6","label":"y = x² − x − 6"}],"points":[{"x":-2,"y":0,"label":"−2"},{"x":3,"y":0,"label":"3"}]}
+! Dividing an equation by x and losing the solution x = 0.
+? 'Show that k satisfies…' nearly always means the discriminant.
+
+## am-polynomials | Polynomials, modulus and partial fractions
+# Factor and remainder theorems
+- If f(a) = 0 then (x − a) is a factor. The remainder when dividing by (x − a) is f(a). For (ax − b) use x = b/a.
+# Partial fractions
+= \(\frac{px+q}{(x-a)(x-b)}=\frac{A}{x-a}+\frac{B}{x-b}\) | different linear factors
+= \(\frac{\dots}{(x-a)(x-b)^2}=\frac{A}{x-a}+\frac{B}{x-b}+\frac{C}{(x-b)^2}\) | repeated factor
+- If the top has degree equal to or higher than the bottom, divide first.
+# Modulus
+- |x| < a means −a < x < a. Solve |f(x)| = |g(x)| by squaring or by f = ± g, then check with a sketch.
+! Using f(b) with the sign of the factor wrong: for (x + 2) use x = −2.
+? Sketch both graphs for modulus questions; it shows which solutions are real ones.
+
+## am-functions | Functions and graphs
+# Language
+- One-one functions have inverses. Domain of the inverse = range of f. Graphs of f and its inverse reflect in y = x.
+- fg exists only if the range of g is inside the domain of f. fg(x) means g first.
+# Transformations
+- f(x) + a: up a. f(x + a): left a. af(x): stretch in y by a. f(ax): stretch in x by 1/a. −f(x): reflect in the x-axis. f(−x): reflect in the y-axis.
+- Order matters. Do changes inside the bracket to x: translate first, then stretch, as in f(2x + 3).
+- |f(x)|: reflect the parts below the axis upwards. f(|x|): keep x > 0 and reflect it in the y-axis.
+! Saying f(2x) stretches by 2. It squashes by a factor of ½.
+? For the range of a quadratic, complete the square first.
+
+## am-coordinate | Coordinate geometry and circles
+# Lines
+= \(y-y_1=m(x-x_1)\) | line through a point
+- Perpendicular: m₁m₂ = −1. Perpendicular bisector: use the midpoint and the perpendicular gradient.
+# Circles
+= \((x-a)^2+(y-b)^2=r^2\) | centre (a, b)
+- For x² + y² + 2gx + 2fy + c = 0, centre is (−g, −f) and the radius is √(g² + f² − c).
+- A tangent is perpendicular to the radius. The perpendicular from the centre bisects a chord. The angle in a semicircle is 90°.
+# Radians
+= \(s=r\theta,\quad A=\frac{1}{2}r^2\theta\) | arc and sector, θ in radians
+- Segment = sector − triangle = ½r²(θ − sin θ). π radians = 180°.
+! Leaving degrees in the arc length formula.
+? Draw it. Most circle questions become easy once the radius and tangent are on a sketch.
+
+## am-trig1 | Trigonometry
+# Identities
+= \(\sin^2\theta+\cos^2\theta=1\) | the most used identity
+= \(\tan\theta=\frac{\sin\theta}{\cos\theta}\) | turns tan into sin and cos
+- Sine rule: a/sin A = b/sin B. Cosine rule: a² = b² + c² − 2bc cos A. Area = ½ab sin C.
+# Solving equations
+- Change to one ratio, factorise, find the first angle, then all others in the range: sin: 180° − θ; cos: 360° − θ; tan: 180° + θ.
+- For sin(2x + 30°) change the range first, find all the values, then solve for x.
+- Graphs: sin and cos repeat every 360°, tan every 180° with asymptotes at 90°, 270°.
+! Dividing by sin θ or cos θ and losing solutions. Factorise instead.
+? Check whether the question is in degrees or radians, then set your calculator.
+
+## am-trig2 | Further trigonometry
+# New functions
+= \(\sec^2\theta=1+\tan^2\theta,\quad\csc^2\theta=1+\cot^2\theta\) | from dividing the main identity
+# Compound and double angles
+= \(\sin(A\pm B)=\sin A\cos B\pm\cos A\sin B\) | 
+= \(\cos(A\pm B)=\cos A\cos B\mp\sin A\sin B\) | note the sign change
+= \(\tan(A\pm B)=\frac{\tan A\pm\tan B}{1\mp\tan A\tan B}\) | 
+= \(\sin 2A=2\sin A\cos A\) | 
+= \(\cos 2A=2\cos^2A-1=1-2\sin^2A\) | choose the form that suits the equation
+# R form
+- a sin θ + b cos θ = R sin(θ + α) with R = √(a² + b²) and tan α = b/a. The greatest value is R.
+- arcsin and arctan give −90° to 90°; arccos gives 0° to 180°.
+! Writing sin(A + B) = sin A + sin B.
+? Prove identities from the more complicated side, changing to sin and cos when stuck.
+
+## am-series | Sequences, series and binomial expansion
+# Arithmetic and geometric
+= \(u_n=a+(n-1)d,\quad S_n=\frac{n}{2}(2a+(n-1)d)\) | arithmetic
+= \(u_n=ar^{n-1},\quad S_n=\frac{a(1-r^n)}{1-r}\) | geometric
+= \(S_\infty=\frac{a}{1-r}\) | only when |r| < 1
+# Binomial, positive whole n
+= \((a+b)^n=\sum_{r=0}^{n}\binom{n}{r}a^{n-r}b^r\) | n choose r from the calculator
+# Binomial, any n
+= \((1+x)^n=1+nx+\frac{n(n-1)}{2!}x^2+\dots\) | valid for |x| < 1
+- For (a + bx)ⁿ take out aⁿ first; valid when |bx/a| < 1.
+! Forgetting to raise the coefficient to the power: (2x)³ is 8x³.
+? With logs in inequalities, ln r is negative when r < 1, so the sign flips when you divide.
+
+## am-exp | Exponentials and logarithms
+# Laws
+= \(\log a+\log b=\log ab,\quad\log a-\log b=\log\frac{a}{b}\) | same base
+= \(\log a^n=n\log a\) | brings the power down
+- y = aˣ and x = logₐ y say the same thing. ln x is log to base e, and e^(ln x) = x.
+# Solving
+- aˣ = b: take logs of both sides. Look for quadratics in eˣ.
+# Straight-line graphs
+- y = kxⁿ: plot log y against log x, gradient n, intercept log k. y = kaˣ: plot log y against x, gradient log a, intercept log k.
+# Models
+= \(y=Ae^{kt}\) | growth when k > 0, decay when k < 0
+~ {"title":"y = eˣ and y = ln x reflect in y = x","x":[-3,4],"y":[-3,5],"functions":[{"f":"exp(x)","label":"eˣ"},{"f":"ln(x)","label":"ln x"},{"f":"x","label":"y = x"}]}
+! Writing log(a + b) = log a + log b.
+? Reject any solution that needs the log of a negative number, and say why.
+
+## am-diff1 | Differentiation
+# Basics
+= \(\frac{d}{dx}(ax^n)=anx^{n-1}\) | any rational n
+- From first principles: the limit of [f(x + h) − f(x)] ÷ h as h → 0.
+- Tangent gradient m; normal gradient −1/m.
+# Stationary points
+- Solve dy/dx = 0. Second derivative > 0 minimum, < 0 maximum; if it is 0, check the gradient on both sides.
+- Increasing where dy/dx > 0.
+~ {"title":"Stationary points of y = x³ − 3x","x":[-2.5,2.5],"y":[-5,5],"functions":[{"f":"x^3-3*x","label":"y = x³ − 3x"}],"points":[{"x":-1,"y":2,"label":"max (−1, 2)"},{"x":1,"y":-2,"label":"min (1, −2)"}]}
+# Applications
+- Optimisation: write the quantity in one variable using the condition given, differentiate, solve, and show it's a maximum or minimum.
+= \(\frac{dy}{dt}=\frac{dy}{dx}\times\frac{dx}{dt}\) | connected rates of change
+! Finding x at a stationary point and forgetting to find y when coordinates are asked for.
+? Expand or split into powers before differentiating.
+
+## am-diff2 | Further differentiation
+# Rules
+= \(\frac{dy}{dx}=\frac{dy}{du}\times\frac{du}{dx}\) | chain rule
+= \((uv)'=u'v+uv'\) | product rule
+= \(\left(\frac{u}{v}\right)'=\frac{u'v-uv'}{v^2}\) | quotient rule
+# Standard results
+- eᵏˣ → keᵏˣ. ln x → 1/x. ln f(x) → f′(x)/f(x). aˣ → aˣ ln a.
+- sin x → cos x. cos x → −sin x. tan x → sec²x. sec x → sec x tan x. (Radians only.)
+- arctan x → 1/(1 + x²).
+# Implicit and parametric
+- Implicit: differentiate y terms as normal, then multiply by dy/dx. xy → y + x dy/dx.
+= \(\frac{dy}{dx}=\frac{dy/dt}{dx/dt}\) | parametric
+! Forgetting the derivative of the inside: sin 3x → 3 cos 3x.
+? For implicit curves, substitute the point as soon as you've differentiated, if you only need a gradient.
+
+## am-int1 | Integration
+# Basics
+= \(\int x^n\,dx=\frac{x^{n+1}}{n+1}+c\) | n ≠ −1
+- Find c with a point on the curve.
+= \(\int(ax+b)^n\,dx=\frac{(ax+b)^{n+1}}{a(n+1)}+c\) | linear bracket only
+# Areas and volumes
+= \(A=\int_a^b y\,dx\) | below the axis gives a negative value
+- Between two curves: integrate top − bottom between the crossing points.
+= \(V=\pi\int_a^b y^2\,dx\) | rotated round the x-axis
+# Trapezium rule
+= \(A\approx\frac{h}{2}\left(y_0+2(y_1+\dots+y_{n-1})+y_n\right)\) | over-estimates when the curve bends upwards (convex)
+! Leaving out + c in indefinite integrals.
+? If an area crosses the axis, split it at the root and add the sizes.
+
+## am-int2 | Further integration
+# Standard results
+- eᵏˣ → eᵏˣ/k. 1/(ax + b) → (1/a) ln|ax + b|. sin kx → −cos kx/k. cos kx → sin kx/k. sec²kx → tan kx/k.
+= \(\int\frac{f'(x)}{f(x)}\,dx=\ln|f(x)|+c\) | look for the derivative on top
+= \(\int\frac{1}{x^2+a^2}\,dx=\frac{1}{a}\tan^{-1}\frac{x}{a}+c\) | (Cambridge P3)
+# Methods
+- sin²x and cos²x: use the double angle formula for cos 2x first.
+- Substitution: change dx, the function and the limits.
+= \(\int u\frac{dv}{dx}dx=uv-\int v\frac{du}{dx}dx\) | by parts; choose ln x as u, otherwise the polynomial
+- Partial fractions turn a hard fraction into logs.
+# Differential equations
+- Separate the variables, integrate both sides, one constant, use the condition, then rearrange.
+! Forgetting to change the limits in a substitution.
+? 'Rate of decrease is proportional to' means dx/dt = −kx, with the minus sign.
+
+## am-numerical | Numerical methods
+# Locating roots
+- If f is continuous and changes sign between a and b, there is a root between them. Say all three: values, change of sign, continuous.
+- To show a root is 1.32 to 2 d.p., test 1.315 and 1.325.
+# Iteration
+= \(x_{n+1}=g(x_n)\) | from rearranging f(x) = 0 into x = g(x)
+- It converges if the gradient of g near the root is between −1 and 1. Staircase or cobweb diagrams show it.
+= \(x_{n+1}=x_n-\frac{f(x_n)}{f'(x_n)}\) | Newton–Raphson
+! Having the calculator in degrees with trig iterations.
+? Write each iteration to two more decimal places than the answer needs.
+
+## am-proof | Proof
+# Types
+- Deduction: start from known facts and reach the result by logical steps. Even numbers 2n, odd 2n + 1, consecutive n and n + 1.
+- Exhaustion: check every case. Counter-example: one case that fails disproves a statement.
+- Contradiction: assume the opposite, reach something impossible, so the statement is true. Classic examples: √2 is irrational, and there are infinitely many primes.
+! Testing a few numbers and calling it a proof.
+? Finish with a sentence that states what you've proved.
+
+## am-vectors | Vectors
+# Basics
+= \(|\mathbf{a}|=\sqrt{x^2+y^2+z^2}\) | magnitude; unit vector is a ÷ |a|
+= \(\mathbf{a}\cdot\mathbf{b}=|\mathbf{a}||\mathbf{b}|\cos\theta\) | also x₁x₂ + y₁y₂ + z₁z₂; zero means perpendicular
+# Lines
+= \(\mathbf{r}=\mathbf{a}+\lambda\mathbf{b}\) | a is a point, b is the direction
+- Two lines: parallel if the directions are multiples. Otherwise solve two component equations and check the third: works means they meet, fails means skew.
+- Shortest distance from a point: the vector to the line is perpendicular to its direction, so the dot product is 0.
+! Using position vectors instead of direction vectors to find the angle between lines.
+? For an acute angle, take the positive value of the dot product.
+
+## am-complex | Complex numbers
+# Basics
+- i² = −1. For z = x + iy, the conjugate is x − iy. Divide by multiplying by the conjugate of the bottom.
+= \(z=r(\cos\theta+i\sin\theta)=re^{i\theta}\) | r = |z|, θ = arg z between −π and π
+- Multiply: multiply the moduli, add the arguments. Divide: divide the moduli, subtract the arguments.
+- Real polynomials: complex roots come in conjugate pairs.
+# Loci
+- |z − a| = r: circle centre a. |z − a| = |z − b|: perpendicular bisector. arg(z − a) = θ: half-line from a.
+! Finding the argument from the calculator without checking the quadrant.
+? Square roots: let (x + iy)² = a + ib and compare real and imaginary parts.
+
+## am-parametric | Parametric equations
+# Working with a parameter
+- Cartesian equation: make t the subject and substitute, or use a trig identity such as sin²t + cos²t = 1.
+= \(\text{area}=\int y\frac{dx}{dt}\,dt\) | change the limits to values of t
+- Domain and range of the curve come from the values t can take.
+! Using x limits with a t integral.
+? To find where a curve meets the axes: x = 0 or y = 0, solve for t, then substitute.
+
+## mm-kinematics | Kinematics
+# Constant acceleration
+= \(v=u+at,\quad s=ut+\frac{1}{2}at^2\) | 
+= \(v^2=u^2+2as,\quad s=\frac{1}{2}(u+v)t\) | 
+- Velocity–time graph: gradient is acceleration, area is displacement.
+- Vertical motion under gravity: choose a positive direction and keep it.
+# Variable acceleration
+= \(v=\frac{ds}{dt},\quad a=\frac{dv}{dt}\) | differentiate to go down the chain
+- Integrate to go back up, with a constant each time. At rest: v = 0.
+- Total distance: split the journey wherever v = 0.
+# Projectiles and vectors
+- Horizontal: constant velocity. Vertical: acceleration g downwards. In vector form, r = r₀ + vt for constant velocity.
+! Using constant-acceleration formulas when acceleration depends on time.
+? Use g = 9.8 for Edexcel and g = 10 for Cambridge, and round to 2 or 3 s.f. to match.
+
+## mm-forces | Forces and Newton's laws
+# Equilibrium
+- Draw every force. Resolve in two perpendicular directions; each total is zero. Lami's theorem or a triangle works for three forces.
+= \(F\leq\mu R\) | friction; equal when slipping or about to slip
+# Motion
+= \(F=ma\) | in the direction of the acceleration
+- On a slope at angle θ: weight has components mg sin θ down the slope and mg cos θ into it.
+- Connected particles: same acceleration and tension for a light inextensible string over a smooth pulley. Write an equation for each particle, then add.
+- Lift: R − mg = ma when accelerating upwards.
+- When a string breaks or goes slack, the tension becomes 0 and there is a new stage of motion.
+! Assuming R = mg on a slope or when another force pulls at an angle.
+? Say what a modelling word means: light = no mass, inextensible = same acceleration, smooth = no friction, particle = no size.
+
+## mm-momentum | Momentum, impulse and collisions
+# One line
+= \(m_1u_1+m_2u_2=m_1v_1+m_2v_2\) | conservation of momentum
+= \(I=mv-mu\) | impulse in N s
+# Restitution
+= \(e=\frac{\text{speed of separation}}{\text{speed of approach}}\) | 0 ≤ e ≤ 1; perfectly elastic when e = 1
+- Rebound from a wall: speed is multiplied by e.
+- Kinetic energy lost = total before − total after.
+- Further collisions: compare velocities to see whether they meet again.
+! Getting a sign wrong when particles move towards each other.
+? Draw before and after diagrams with arrows for the positive direction.
+
+## mm-energy | Work, energy and power
+# Principles
+= \(W=Fd\cos\theta\) | work done by a force
+= \(E_k=\frac{1}{2}mv^2,\quad E_p=mgh\) | 
+- Work–energy: work done by the engine + energy at the start = energy at the end + work done against resistance.
+= \(P=Fv\) | power of an engine with driving force F
+- At maximum steady speed the acceleration is zero, so driving force = total resistance (plus mg sin θ uphill).
+! Counting gravity twice: as work done and as potential energy.
+? If forces change or the path is curved, use energy, not suvat.
+
+## mm-moments | Moments, centres of mass and rigid bodies
+# Moments
+- Moment = force × perpendicular distance. In equilibrium: clockwise = anticlockwise, and forces balance.
+- About to tilt: the reaction at the other support is zero.
+# Centres of mass
+= \(\bar{x}=\frac{\sum m_ix_i}{\sum m_i}\) | same for y
+- Triangle: two thirds along the median from the vertex. Semicircle: 4r/3π from the diameter. Uniform solids by integration: hemisphere 3r/8 from the flat face, cone h/4 from the base.
+- Hanging freely: the centre of mass is directly below the point of suspension. On a slope: topples when it passes the lower edge.
+# Ladders
+- Resolve twice, take moments about the foot, use F ≤ μR.
+! Adding a removed piece instead of subtracting it.
+? Take moments about the point where most unknown forces act.
+
+## mm-circular | Circular motion, springs and further dynamics
+# Circular motion
+= \(a=r\omega^2=\frac{v^2}{r}\) | towards the centre
+- Conical pendulum: resolve vertically (balance) and horizontally (mv²/r). Vertical circle: energy equation plus radial F = ma. String goes slack when T = 0.
+# Elastic strings
+= \(T=\frac{\lambda x}{l}\) | λ modulus, l natural length, x extension
+= \(E=\frac{\lambda x^2}{2l}\) | elastic energy
+# Variable force and S.H.M.
+- Use a = v dv/dx when force depends on distance and a = dv/dt when it depends on time.
+= \(\ddot{x}=-\omega^2x\) | then T = 2π/ω and v² = ω²(a² − x²)
+! Measuring x in S.H.M. from the end of the string instead of the equilibrium position.
+? To prove S.H.M., put the particle at distance x from equilibrium and show the acceleration is −(constant)x.
+
+## ms-data | Representing and summarising data
+# Averages and spread
+= \(\bar{x}=\frac{\sum fx}{\sum f}\) | mean
+= \(\sigma^2=\frac{\sum fx^2}{\sum f}-\bar{x}^2\) | variance; standard deviation is its square root
+- Coding y = (x − a)/b: mean of x = b × mean of y + a; standard deviation of x = b × that of y.
+- Linear interpolation estimates the median and quartiles from grouped data.
+# Diagrams
+- Histogram: frequency density = frequency ÷ class width. Box plot: compares median and spread. Stem-and-leaf keeps the original data and needs a key.
+- Outliers: commonly beyond 1.5 × IQR from the quartiles, or as defined in the question.
+- Skew: positive when Q₃ − Q₂ > Q₂ − Q₁ and mean > median.
+! Forgetting to subtract the mean squared in the variance.
+? To compare: one average, one spread, each in context.
+
+## ms-probability | Probability and counting
+# Probability
+= \(P(A\cup B)=P(A)+P(B)-P(A\cap B)\) | addition rule
+= \(P(A|B)=\frac{P(A\cap B)}{P(B)}\) | conditional probability
+- Independent: P(A ∩ B) = P(A)P(B). Mutually exclusive: P(A ∩ B) = 0.
+- Tree diagrams for stages, Venn diagrams for overlaps.
+# Permutations and combinations
+= \({}^nP_r=\frac{n!}{(n-r)!},\quad{}^nC_r=\frac{n!}{r!(n-r)!}\) | order matters, order doesn't
+- Repeated letters: divide by the factorial of each repeat. Kept together: treat as one block. Not together: total minus together, or use gaps.
+! Mixing up 'given that' with 'and'.
+? 'At least one' = 1 − none.
+
+## ms-discrete | Discrete random variables
+# Expectation and variance
+= \(E(X)=\sum xP(X=x)\) | probabilities add up to 1
+= \(Var(X)=E(X^2)-[E(X)]^2\) | 
+= \(E(aX+b)=aE(X)+b,\quad Var(aX+b)=a^2Var(X)\) | adding b changes nothing in the spread
+- F(x) = P(X ≤ x).
+# Binomial and geometric
+= \(P(X=r)=\binom{n}{r}p^r(1-p)^{n-r}\) | mean np, variance np(1 − p)
+- Conditions: fixed number of trials, two outcomes, constant probability, independent.
+= \(P(X=r)=p(1-p)^{r-1}\) | geometric; mean 1/p; P(X > r) = (1 − p)ʳ (Cambridge)
+! Writing Var(2X + 3) = 2Var(X) + 3. It is 4Var(X).
+? Give the conditions in the context of the question.
+
+## ms-normal | The normal distribution
+# Standardising
+= \(z=\frac{x-\mu}{\sigma}\) | Z ~ N(0, 1)
+- P(Z < −a) = 1 − P(Z < a). Sketch and shade every time.
+- Finding μ or σ: turn the probability into a z value, then solve. Two facts give simultaneous equations.
+~ {"title":"Standard normal curve","x":[-4,4],"y":[0,0.45],"xlabel":"z","ylabel":"","functions":[{"f":"0.3989*exp(-x^2/2)","label":"Z ~ N(0, 1)"}]}
+# Approximating a binomial
+- Use N(np, np(1 − p)) when np > 5 and n(1 − p) > 5, with a continuity correction: P(X ≤ 20) becomes P(X < 20.5).
+! Dividing by the variance instead of the standard deviation.
+? For a value below the mean, the z value must be negative. Check the sign with your sketch.
+
+## ms-poisson | The Poisson distribution
+# Using it
+= \(P(X=r)=\frac{e^{-\lambda}\lambda^r}{r!}\) | mean = variance = λ
+- Events occur singly, independently, at random and at a constant average rate. Scale λ to the interval.
+- Independent Poissons add: λ₁ + λ₂.
+# Approximations
+- Binomial with large n and small p: Poisson with λ = np (n > 50 and np < 5 for Cambridge).
+- Poisson with large λ (over about 15): N(λ, λ) with a continuity correction.
+! Forgetting to change λ when the time interval changes.
+? Mean close to variance in the data supports a Poisson model.
+
+## ms-continuous | Continuous random variables
+# Density functions
+- f(x) ≥ 0 and the total area is 1. P(a < X < b) = area between a and b. P(X = a) = 0.
+= \(E(X)=\int xf(x)\,dx\) | 
+= \(Var(X)=\int x^2f(x)\,dx-[E(X)]^2\) | 
+- Median m: area to the left is ½. Mode: maximum of f. Cumulative function F(x) integrates f from the lower limit; f = F′.
+# Uniform distribution
+= \(E(X)=\frac{a+b}{2},\quad Var(X)=\frac{(b-a)^2}{12}\) | on [a, b]
+! Forgetting to include the earlier pieces in a cumulative function defined in parts.
+? Check F(x) reaches 1 at the top end.
+
+## ms-combinations | Combining random variables
+# Rules
+= \(E(aX+bY)=aE(X)+bE(Y)\) | always
+= \(Var(aX+bY)=a^2Var(X)+b^2Var(Y)\) | independent X and Y; variances always add
+- Combining independent normals gives a normal.
+- X₁ + X₂ + X₃ has variance 3σ², but 3X has variance 9σ².
+! Subtracting variances for X − Y.
+? Decide first: three different items, or three times one item?
+
+## ms-sampling | Sampling and estimation
+# Samples
+- Random: every member has an equal chance. Stratified: same proportions as the groups. Systematic: every kth. Quota: not random.
+- Central limit theorem: for large n, the sample mean is approximately normal whatever the population.
+= \(\bar{X}\sim N\left(\mu,\frac{\sigma^2}{n}\right)\) | distribution of the sample mean
+= \(s^2=\frac{1}{n-1}\left(\sum x^2-\frac{(\sum x)^2}{n}\right)\) | unbiased estimate of variance
+# Confidence intervals
+= \(\bar{x}\pm z\frac{\sigma}{\sqrt{n}}\) | z = 1.96 for 95%, 2.576 for 99%
+- For a proportion: p ± z√(p(1 − p)/n).
+! Saying there is a 95% chance the mean is in this interval. 95% of such intervals contain it.
+? State whether you needed the central limit theorem, and why.
+
+## ms-hypothesis | Hypothesis tests
+# Steps
+- State H₀ and H₁ with the parameter; choose the significance level and one or two tails; find the probability or test statistic; compare; conclude in context.
+- Binomial or Poisson: find P(at least this extreme) assuming H₀. Reject if it is below the level (half the level for two tails).
+= \(z=\frac{\bar{x}-\mu}{\sigma/\sqrt{n}}\) | test for a mean
+- Type I error: rejecting a true H₀; its probability is the actual significance level. Type II: accepting a false H₀.
+! Finding P(X = 7) instead of P(X ≥ 7).
+? Never write 'proved'. Write 'there is evidence at the 5% level that…'.
+
+## ms-correlation | Correlation, regression and goodness of fit
+# Correlation and regression
+= \(r=\frac{S_{xy}}{\sqrt{S_{xx}S_{yy}}}\) | between −1 and 1; not changed by coding
+= \(y=a+bx,\quad b=\frac{S_{xy}}{S_{xx}},\quad a=\bar{y}-b\bar{x}\) | least squares line
+- Interpret b in context: the change in y for each extra unit of x. Predicting outside the data (extrapolation) is unreliable. Correlation isn't cause.
+= \(r_s=1-\frac{6\sum d^2}{n(n^2-1)}\) | Spearman's rank
+# Chi-squared
+= \(X^2=\sum\frac{(O-E)^2}{E}\) | combine classes with E below 5
+- Contingency table: E = row total × column total ÷ grand total, degrees of freedom (rows − 1)(columns − 1). Goodness of fit: classes − 1 − number of estimated parameters.
+! Using the regression line of y on x to predict x.
+? Hypotheses for a contingency table: H₀ no association, H₁ association.
+
+## md-algorithms | Algorithms (Decision)
+# Working algorithms
+- Follow each step and record changes in a table. Bubble sort: compare pairs, pass by pass, stop after a pass with no swaps. Quick sort: choose the middle item as a pivot, split into smaller and larger, repeat.
+- Binary search: list must be ordered; check the middle, discard half.
+- Bin packing: first-fit, first-fit decreasing, full-bin. Lower bound: total size ÷ bin size, rounded up.
+! Not showing every pass or pivot.
+? Say when the list is sorted; that statement is often a mark.
+
+## md-graphs | Algorithms on graphs (Decision)
+# Words
+- A tree is connected with no cycles. Valency is the number of edges at a vertex. The sum of valencies is twice the number of edges.
+# Minimum spanning tree
+- Kruskal: choose the shortest edges in order, rejecting any that make a cycle. Prim: start at a vertex and always add the nearest new vertex; works on a matrix.
+# Shortest path
+- Dijkstra: give each vertex a final label and its order, keep working values, then trace back the route.
+# Route inspection
+- All even valencies: every edge once. Two odd: repeat the shortest path between them. Four odd: check the three pairings and pick the smallest.
+! Crossing out working values so they can't be read.
+? In Prim's and Kruskal's, list the edges in the order you add them.
+
+## md-critical | Critical path analysis (Decision)
+# Activity networks
+- Forward pass: earliest event time is the largest. Backward pass: latest event time is the smallest.
+= \(\text{total float}=\text{latest finish}-\text{earliest start}-\text{duration}\) | critical activities have zero float
+- Dummies show dependence or keep activities uniquely named.
+- Gantt (cascade) charts show floats. Lower bound for workers: total activity time ÷ critical time, rounded up. Scheduling: assign the activity with the smallest latest finish time first.
+! Using the largest value in the backward pass.
+? Explain a dummy with letters: 'D depends on A and B, but C depends only on A'.
+
+## md-linear | Linear programming (Decision)
+# Setting up
+- Define variables ('let x be the number of…'), write the constraints as inequalities, include x, y ≥ 0, and state the objective: maximise or minimise.
+# Solving
+- Draw each line, shade out the unwanted side, label the feasible region R.
+- Slide the objective line, or test every vertex. If whole numbers are needed, check nearby integer points inside the region.
+! Defining x as 'chairs' instead of 'the number of chairs'.
+? Show an objective line on the graph; without it the method mark is lost.
+
+## mm-models | Modelling in maths
+# The cycle
+- Real problem, simplify with assumptions, build a model, solve it, compare with reality, then refine the model.
+- Mechanics words: particle (ignore size and spin), light (no mass), rigid (doesn't bend), uniform (mass evenly spread), smooth (no friction), inextensible (doesn't stretch).
+- Probability models are quicker and cheaper than real trials, but only as good as their assumptions.
+! Giving an assumption without its effect.
+? Refinements: include air resistance, friction, or variable acceleration.

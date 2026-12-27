@@ -1,0 +1,317 @@
+## cs-data | Data representation
+# Number systems
+- Binary is base 2, denary base 10, hexadecimal base 16 (0–9, A–F). One hex digit is four bits.
+- Binary to denary: add the place values 128, 64, 32, 16, 8, 4, 2, 1 where there is a 1.
+- Binary addition: 1 + 1 = 0 carry 1; 1 + 1 + 1 = 1 carry 1. An overflow error happens when the result needs more bits than there are.
+- A left shift by one place multiplies by 2; a right shift divides by 2. Bits that fall off the end are lost.
+- Two's complement for negatives: write the positive number, swap every bit, add 1. The leftmost bit is worth −128 in 8 bits.
+- Hexadecimal is used for colour codes, MAC addresses and error codes because it is shorter and easier to read.
+# Text, images and sound
+- Text: ASCII uses 7 bits (128 characters); Unicode uses more bits, so it can hold many languages.
+- Images: resolution is the number of pixels; colour depth is the bits per pixel.
+- Sound: sample rate is samples per second; sample resolution is bits per sample.
+= \(\text{image size}=\text{width}\times\text{height}\times\text{colour depth}\) | in bits; divide by 8 for bytes
+= \(\text{sound size}=\text{sample rate}\times\text{resolution}\times\text{seconds}\) | in bits, for one channel
+# Compression
+- Lossless rebuilds the exact file (run-length encoding). Lossy removes data for good (JPEG, MP3), so files are smaller.
+- 1 KiB = 1024 bytes, 1 MiB = 1024 KiB, 1 GiB = 1024 MiB.
+! Forgetting to divide by 8 to change bits into bytes.
+? Show the place values above your binary number. Working earns marks.
+
+## cs-transmission | Data transmission
+# Packets
+- Data is split into packets. Each has a header (sender's and receiver's addresses, packet number), the payload, and a trailer (error check).
+- Packet switching: packets can take different routes and arrive out of order; the receiver puts them back in order and asks again for lost ones.
+# Ways of sending
+- Serial: one bit at a time over one wire; reliable over long distances. Parallel: several bits at once; fast over short distances, but bits can get out of step (skew).
+- Simplex: one way only. Half-duplex: both ways, not at the same time. Full-duplex: both ways at once.
+# Checking for errors
+- Parity check: an extra bit makes the number of 1s even or odd. It misses two bits swapping.
+- Checksum: a value worked out from the data, sent with it and worked out again by the receiver.
+- Echo check: the receiver sends the data back. Check digit: used on barcodes and ISBNs. ARQ uses acknowledgements and timeouts to resend.
+# Encryption
+- Symmetric: the same key encrypts and decrypts. Asymmetric: a public key encrypts, a matching private key decrypts.
+! Saying encryption stops data being stolen. It stops it being understood.
+? For parity questions, say whether it's odd or even parity, then count the 1s.
+
+## cs-hardware | Hardware
+# The CPU
+- Fetch–decode–execute: the program counter holds the address of the next instruction; it goes to the MAR; the instruction comes into the MDR, then the CIR; the control unit decodes it; the ALU does calculations and logic; results go in the accumulator.
+- Buses: address (one way), data (two ways), control.
+- Faster with more cores, more cache and a higher clock speed.
+- An embedded system does one job inside a larger device, such as a washing machine.
+# Memory and storage
+- RAM: temporary (volatile), holds what is being used now. ROM: permanent, holds the start-up instructions.
+- Secondary storage: magnetic (hard disk: large, cheap), solid state (SSD: fast, no moving parts), optical (CD, DVD, Blu-ray, read by laser).
+- Virtual memory uses secondary storage when RAM is full. Cloud storage keeps files on remote servers.
+# Devices
+- Sensors: temperature, light, pressure, moisture, pH, motion. A microprocessor compares the reading with a stored value and switches an actuator.
+- A NIC connects to a network and has a MAC address, fixed by the maker. A router joins networks and sends packets using IP addresses.
+! Calling a hard disk 'memory'. It is storage.
+? For sensor questions: sensor sends data, converted to digital, compared with stored value, action taken, repeats.
+
+## cs-software | Software
+# Types
+- System software runs the computer (operating system, utilities). Application software does tasks for the user.
+- The operating system manages memory, files, users, peripherals, multitasking, security and interrupts, and gives a user interface.
+- An interrupt is a signal that makes the processor stop and deal with something, such as a key press or a paper jam.
+# Languages
+- High-level languages are easy to read and work on many machines. Low-level languages (assembly, machine code) are close to the hardware and can run faster.
+- Compiler: translates the whole program at once, reports all errors together, makes an executable file. Interpreter: translates and runs line by line, stops at the first error, good for debugging.
+- An assembler translates assembly language. An IDE has an editor, error messages, auto-complete and a run environment.
+! Saying an interpreter makes an executable file.
+? Compiler or interpreter? While writing a program: interpreter. For giving it to users: compiler.
+
+## cs-internet | The internet and security
+# Internet and web
+- The internet is the network of connected networks. The World Wide Web is the web pages you reach over it.
+- To load a page: the browser asks a DNS for the IP address of the URL, sends a request to the web server, and shows the HTML that comes back. HTTPS encrypts it using SSL or TLS.
+- IP address: given by the network and can change. MAC address: fixed to the device.
+- Session cookies vanish when the browser closes; persistent cookies stay until they expire.
+# Threats
+- Brute force, hacking, denial of service (DDoS), data interception, phishing (fake emails), pharming (redirects to a fake site), malware: virus, worm, Trojan, spyware, adware, ransomware, and social engineering.
+# Protection
+- Firewalls, anti-malware, strong passwords, biometrics, two-step verification, access levels, updates, checking URLs, proxy servers, encryption, backups.
+# Digital currency
+- It exists only electronically. Blockchain is a shared record of transactions that is very hard to change.
+! Mixing up phishing and pharming: phishing needs you to click a link in a message; pharming redirects you.
+? Match each protection to the threat it stops and say how.
+
+## cs-emerging | Automation and AI
+# Automated systems
+- They use sensors, a microprocessor and actuators. For: work all day, precise, safer in dangerous places. Against: expensive to set up, need maintenance, fewer jobs.
+# Robotics
+- A robot has a mechanical structure, electrical parts and is programmable.
+# Artificial intelligence
+- AI simulates intelligent behaviour: it collects data, has rules, can reason and can learn.
+- An expert system has a knowledge base, rule base, inference engine and user interface. Machine learning programs adapt their own processes and data.
+! Calling every automatic machine AI. It must reason or learn.
+? For 'discuss' questions, give both sides about the people in the question, then a conclusion.
+
+## cs-algorithms | Algorithms and problem solving
+# Design
+- Decomposition breaks a problem into smaller ones. Abstraction keeps only the details that matter.
+- Life cycle: analysis, design, coding, testing. Show designs with structure diagrams, flowcharts or pseudocode.
+# Standard methods
+- Linear search: check each item in turn. Binary search: needs a sorted list, checks the middle and throws away half each time.
+- Bubble sort: compare neighbours and swap; repeat until a pass has no swaps. Merge sort: split into single items, then merge in order.
+- Totalling: total = total + value. Counting: count = count + 1. For the maximum, start with the first value.
+# Checking data
+- Validation checks that data is sensible: range, length, type, presence, format, check digit. Verification checks it was copied correctly: double entry, visual check.
+- Test data: normal, abnormal (should be rejected), extreme and boundary.
+- A trace table has a column for each variable and output. Fill in a new row each time a value changes.
+! Thinking validation means the data is correct. It only means it is allowed.
+? In a trace table, work line by line and never skip ahead.
+
+## cs-programming | Programming
+# Building blocks
+- Data types: integer, real, char, string, Boolean. A constant doesn't change while running; a variable can.
+- Sequence, selection (IF, CASE) and iteration: count-controlled (FOR), pre-condition (WHILE), post-condition (REPEAT … UNTIL).
+- Operators: + − * / ^, MOD (remainder), DIV (whole number part), AND, OR, NOT.
+- Strings: length, substring, upper and lower case.
+# Subprograms
+- A procedure does a job. A function returns a value. Parameters pass data in. Local variables exist only inside; global ones are seen everywhere.
+# Arrays and files
+- A 1D array is a list, a 2D array is a table: use one loop inside another to visit every element.
+- Files keep data after the program ends: open, read or write, close.
+# Good code
+- Meaningful names, comments, indentation, constants and subprograms make code easy to maintain.
+- Syntax error: breaks the language rules. Logic error: runs but gives the wrong result. Runtime error: crashes while running.
+! Starting a loop at the wrong index, or never changing the loop variable, so it never ends.
+? Before you write code, list the inputs, the processing and the outputs from the question.
+
+## cs-databases | Databases and SQL
+# Structure
+- A table holds records (rows) made of fields (columns). A primary key identifies each record uniquely.
+- Types: text, character, Boolean, integer, real, date/time.
+# SQL
+- SELECT Name, Price FROM Products WHERE Price > 10 ORDER BY Price ASC;
+- SUM adds values in a field; COUNT counts records. Use AND and OR to join conditions.
+! Leaving out quotation marks round text values.
+? Read the output asked for: the fields after SELECT must be exactly those, in that order.
+
+## cs-logic | Boolean logic
+# Gates
+- NOT: swaps the input. AND: 1 only if both are 1. OR: 1 if at least one is 1.
+- NAND: opposite of AND. NOR: opposite of OR. XOR: 1 only if the inputs are different.
+# Truth tables
+- Three inputs need 8 rows: count up in binary from 000 to 111.
+- Add a column for each gate in the middle; it makes the output column easy.
+! Drawing NAND without the small circle. The circle means NOT.
+? From words to a circuit: underline every AND, OR and NOT, then build it from the brackets outwards.
+
+## cs-impact | Issues and impact of computing
+# Environment
+- Making and running devices uses energy and rare materials; e-waste contains toxic substances. Repair, recycle, and switch off.
+# Ethics and law
+- Personal data must be kept safe, used only for its purpose, and be accurate. Computer misuse laws make hacking illegal. Copyright protects software and media.
+- AI raises questions about who is responsible, bias in the data, and safety.
+# Protecting systems
+- Use anti-malware, encryption, acceptable use policies, and backup and recovery procedures. Unpatched and out-of-date software is a weak point.
+! Giving only good or only bad effects.
+? For each issue: who is affected, how, and what can be done.
+
+## it-devices | Computer systems and devices
+# Parts
+- Hardware is what you can touch: CPU, memory, storage, input and output devices. Software is programs: system and application.
+- Interfaces: command line (typed commands, fast for experts), graphical (icons and menus, easy), gesture and dialogue (voice).
+- Types: desktop, laptop, tablet, smartphone, wearables, games consoles and embedded devices.
+# Input and output
+- Input: keyboard, mouse, touch screen, scanner, barcode reader, magnetic stripe and chip readers, RFID, sensors, microphone, OMR, OCR.
+- Output: monitor, projector, inkjet printer (good photos, small amounts), laser printer (fast, large amounts), 3D printer, plotter, speakers, actuators.
+# Choosing
+- Think about cost, portability, battery life, storage, screen size and what the user needs.
+! Listing features without linking them to the user in the question.
+? Name the device, one feature, and why that feature helps this person.
+
+## it-storage | Storage
+# Media
+- Magnetic: hard disk drives and tape. Large and cheap per gigabyte; disks can be damaged if dropped.
+- Optical: CD, DVD, Blu-ray. Cheap and portable but slow, small and easily scratched.
+- Solid state: SSD, memory cards, pen drives. Fast, light, no moving parts, but dearer per gigabyte.
+- Cloud: reach files from any device and share easily, but it needs internet and you rely on the provider's security.
+# Backups
+- A backup is a copy kept in another place in case of loss, damage or malware.
+! Calling RAM a storage device. It loses its contents when the power is off.
+? 'Why SSD in a laptop?': no moving parts, light, fast, uses less power.
+
+## it-networks | Networks and connectivity
+# Types
+- LAN: one building or site. WAN: over a large area. WLAN: a LAN using Wi-Fi.
+- Wi-Fi: longer range, faster. Bluetooth: short range, low power, pairs devices. Mobile data (4G, 5G): anywhere with signal.
+# Devices
+- Router: joins networks and sends data by IP address. Switch: sends data only to the right device on a LAN. Hub: sends it to all devices. Bridge: joins two similar LANs. NIC: connects a device to the network.
+# Using networks
+- For: share files, printers and internet; central backup. Against: a virus can spread, and a server failure affects everyone.
+- Intranet: private to an organisation. Internet: open to everyone. Extranet: an intranet that some outsiders can use.
+# Conferences
+- Video, audio and web conferences save travel time and cost, but need good equipment and connection, and time zones can be a problem.
+! Mixing up a switch and a router.
+? For wired or wireless, compare speed, security, reliability and ease of moving about.
+
+## it-online | Working and living online
+# Online services
+- Shopping, banking, booking, auctions, education, health, entertainment, news, and social networking.
+- For users: open all day, more choice, no travel, compare prices. Against: fraud, can't see goods, less face-to-face contact, needs internet.
+- For businesses: more customers and lower shop costs; but website costs, competition and security risks.
+- Cookies remember logins and baskets, and are used to show adverts.
+# Effects
+- Work: some jobs lost, new technical jobs made, remote and flexible working.
+- Health: repetitive strain injury (use a wrist rest, take breaks), eye strain, back pain (adjustable chair), headaches.
+- Digital divide: some people lack access because of money, place, age or disability.
+# Searching
+- Use key words, quotation marks and filters. Judge a site by its author, date, bias and domain.
+! Writing 'it is faster and easier' with no reason.
+? Every point needs 'because' or 'so', tied to the people in the question.
+
+## it-applications | ICT applications
+# Common systems
+- Communication: newsletters, websites, mobile apps, e-books. Modelling: spreadsheets test 'what if' safely and cheaply.
+- Computer control: sensors send readings to a microprocessor that compares them with preset values and switches devices on or off.
+- School systems keep records and timetables. Booking systems update instantly, so no double booking.
+- Banking: ATMs, transfers, contactless cards, internet banking. Retail: EPOS terminals scan barcodes, look up the price, update stock and reorder automatically.
+- Medicine: patient records, scans, expert systems for diagnosis. GPS satellite navigation needs at least three satellites, usually four.
+- Recognition: OMR (multiple-choice sheets), OCR (text), QR codes, RFID, biometrics.
+! Saying the sensor decides what to do. The microprocessor does.
+? Expert system parts: user interface, inference engine, rule base, knowledge base, explanation system.
+
+## it-lifecycle | The systems life cycle
+# Stages
+- Analysis, design, development and testing, implementation, documentation, evaluation.
+- Analysis methods: observation, interviews, questionnaires, looking at documents.
+- Design: data capture forms, screens, reports, file structures, validation.
+# Testing and changeover
+- Test data: normal, abnormal and extreme. Live data is real data.
+- Direct changeover: quick and cheap but risky. Parallel running: old and new together, safe but costs more. Pilot: one branch first. Phased: one part at a time.
+# Documentation
+- User documentation: how to use it, error messages, FAQs. Technical documentation: program listing, file structures, for the people who maintain it.
+! Putting program listings in the user guide.
+? For choosing a changeover, ask how bad a failure would be. Hospitals and banks need parallel running.
+
+## it-safety | Safety and security
+# Physical safety
+- Electrocution (no drinks near computers), fire (don't overload sockets, keep ventilated), trailing cables (cable ducts), heavy equipment (strong desks).
+# E-safety
+- Don't share personal details, use privacy settings, don't meet online strangers alone, block and report, think before posting.
+# Data security
+- Threats: hacking, phishing, pharming, smishing, vishing, viruses and other malware, card fraud.
+- Protection: strong passwords, biometrics, two-factor authentication, encryption, digital certificates, SSL, firewalls, anti-malware.
+- Data protection rules: use data lawfully, only for its purpose, keep it accurate, no longer than needed, and secure.
+! Mixing up health (your body over time) and safety (accidents).
+? Give the risk, the cause and the prevention as three separate parts.
+
+## it-audience | Audience and communication
+# Audience
+- Think about age, experience, knowledge, needs and expectations. Choose language, size, images and layout to fit.
+- Copyright stops people using or copying work without permission; software piracy is illegal.
+# Email
+- To: main people. Cc: copies everyone can see. Bcc: hidden copies. Keep attachments small, use a clear subject, be polite.
+- Spam wastes time and may carry phishing links.
+# Internet
+- The web is part of the internet. A URL has a protocol, domain and path. Blogs are personal journals; wikis can be edited by many; forums discuss topics.
+! Putting many strangers' addresses in Cc. Use Bcc to protect their privacy.
+? 'Suitable for the audience' needs a named audience and a named feature.
+
+## it-files | Files, images and layout
+# File types
+- Editable: docx, xlsx, pptx, accdb, rtf, csv, txt. Fixed layout: pdf. Web: html, css. Images: jpg (photos), png (transparent), gif (simple animation), svg (vector).
+- Compression (zip) makes files quicker to send and take up less space.
+- Use clear names and folders, version numbers, and backups.
+# Images
+- Keep the aspect ratio when resizing. Know crop, rotate, flip, text wrap, brightness and contrast. Lower resolution means a smaller file.
+# Layout
+- Headers and footers repeat on every page: page numbers, file name, author, date.
+- Page breaks, section breaks (for changing orientation or columns), margins, gutters, columns. Avoid widows, orphans and split tables or lists.
+! Stretching an image out of proportion.
+? Read the task twice, tick off each instruction, and check your printout or screenshot shows it.
+
+## it-documents | Documents, styles and proofing
+# Styles
+- A style sets font, size, colour, alignment and spacing by name. Change the style once and every use changes, which keeps a document consistent.
+- Corporate house style: the same fonts, colours and logo on everything a company makes.
+# Producing documents
+- Tables, bullet lists, headers, bookmarks and hyperlinks. Mail merge joins a letter with a data source using merge fields.
+# Proofing
+- Spell check doesn't find correct words used wrongly, such as 'form' for 'from'. Proofread by eye too.
+- Validation checks data is reasonable. Verification checks it was entered the same as the source.
+# Presentations
+- Master slide: puts logos and styles on every slide. Transitions are between slides; animations are on objects. Notes are for the speaker.
+! Formatting each heading by hand instead of using a style.
+? Marks often need evidence: include the screenshot of the style settings or field codes.
+
+## it-databases | Databases
+# Structure
+- Flat-file: one table, with repeated data. Relational: linked tables, less repetition, fewer errors.
+- Primary key: unique. Foreign key: a primary key from another table, used to link them.
+- Field types: text, number, date, Boolean (yes/no), currency.
+# Using them
+- Queries find records: = , > , < , AND, OR, NOT, and wildcards such as *.
+- Calculated fields work out values at run time. Reports show results with headings, sorting, groups and totals.
+- Forms make data entry easier: drop-down lists, option buttons, clear labels, space to type.
+! Storing a phone number as a number. The first zero disappears, so use text.
+? Check the number of records your query finds against the one you'd expect.
+
+## it-spreadsheets | Spreadsheets, graphs and charts
+# Formulas
+- A formula starts with =. A function is built in, such as SUM, AVERAGE, MAX, MIN, COUNT, COUNTIF, SUMIF, ROUND, INT, IF, VLOOKUP, HLOOKUP, XLOOKUP.
+- Relative reference A1 changes when copied. Absolute reference $A$1 stays the same.
+- Nested IF: =IF(A1>=70,"A",IF(A1>=60,"B","C")).
+# Presenting
+- Sort, filter, conditional formatting, wrap text, freeze panes, and show formulas for printing.
+# Charts
+- Pie: parts of a whole. Bar: compare categories. Line: changes over time. Use a secondary axis when two sets have very different sizes.
+- Every chart needs a title, axis labels and a legend if there is more than one series.
+! Forgetting the $ in a lookup range, so it moves when copied.
+? Print both views: values and formulas, with row and column headings.
+
+## it-web | Website authoring
+# Three layers
+- Content layer: HTML gives the content and structure. Presentation layer: CSS gives colours, fonts and layout. Behaviour layer: scripts make things interactive.
+# HTML
+- head holds the title, meta tags and links to stylesheets. body holds what is seen. Know h1, p, ul, ol, li, img, a, table, tr, th, td, div.
+- Images need alt text for people who can't see them. Links: a href, with target="_blank" to open a new window. Bookmarks link inside a page with an id.
+- Use relative file paths, so the site still works when it is moved.
+# CSS
+- External stylesheet: one file for many pages. Inline styles override the external one. Classes start with a dot.
+! Using an absolute path such as C:\My Work\image.jpg.
+? If something doesn't show, check spelling, the closing tag and the file path first.

@@ -1,6 +1,6 @@
 {
-  "version": "3.16.0",
-  "notes": "Official topic lists for each unit and paper, taken from the boards' specifications; optional R or standard paper version for Pearson International GCSE; exam session planner on Plan & countdown.",
+  "version": "3.17.0",
+  "notes": "Chats and notes can be saved to your account, revision notes for every topic, audio and video lessons, practice that follows your level, writing by hand, and study reminders.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -9,7 +9,7 @@
     },
     {
       "path": "README.txt",
-      "sha256": "36db5d0dc2567e0c11fb561c79287f69e2c58ae4bb447df19323916830478631"
+      "sha256": "ec67ad8c32290a1509e5d0cd1106a3c89028804e4c84cf87eb15d8abb4a02d31"
     },
     {
       "path": "accounts.mjs",
@@ -41,7 +41,7 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "5e616bb1a36a7541b716320f3ceeffc2259d9f9d88f6016c59373a577c7ff8e6"
+      "sha256": "4a3a7d4cb32e358e4c5d925866e4108939bdbeb4e39ce53f0c1063dbcea2dcfe"
     },
     {
       "path": "public/icons/apple-touch-icon.png",
@@ -61,11 +61,51 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "98ec090c0fd2fa8231b7a403317405df29c68a56e0b513c16b45309a7ddd307c"
+      "sha256": "a029d3a60b05d16f13edc6830de480145d2bdb8244c47296c13ad1c8602cadf1"
     },
     {
       "path": "public/manifest.webmanifest",
       "sha256": "069d2e1e397f887096483d9a3a8904a947d796592471ee60659a9f5918b32522"
+    },
+    {
+      "path": "public/notes/alevel-biology.txt",
+      "sha256": "81658f830662b6a30aabd0c5224ef88a965232474f4795f56f50441a233ca793"
+    },
+    {
+      "path": "public/notes/alevel-chemistry.txt",
+      "sha256": "1984e52bf31c8bc4f71664c9e634a70b317eb8b29e152dbcab58d2962b615ba7"
+    },
+    {
+      "path": "public/notes/alevel-maths.txt",
+      "sha256": "31ecefc2ef56db3e51d090ee7dafb832e27a71975122c64893cbae2cc8c08180"
+    },
+    {
+      "path": "public/notes/alevel-physics.txt",
+      "sha256": "d64ac7fcfe6839a27d0ed3ba3d34488d7adac029ea6d9f5eb911521a533d8fa0"
+    },
+    {
+      "path": "public/notes/computing.txt",
+      "sha256": "acf0a5565fa7b7eb712c73beffc275d22ebc60cdf49d50a3ea37002da2aafb08"
+    },
+    {
+      "path": "public/notes/igcse-biology.txt",
+      "sha256": "4f20dd9bd93a208b42436f485442ae9c227e9cc7de3afec88f57d7e2822cdd09"
+    },
+    {
+      "path": "public/notes/igcse-chemistry.txt",
+      "sha256": "4bfa87644ccbddd0b7121a4e31c65f1b2d5073579a19998005b7f9bd6e84dd56"
+    },
+    {
+      "path": "public/notes/igcse-maths.txt",
+      "sha256": "81c3f5304b030b3c8182d8fedb2a86c6860ead06ddb6eaaa003395f392d88936"
+    },
+    {
+      "path": "public/notes/igcse-physics.txt",
+      "sha256": "3a859dc2a65702babfbe3b55e892a045fa6b07bb8fdf771b69784cadc8899d7d"
+    },
+    {
+      "path": "public/notes/map.txt",
+      "sha256": "1d8ee80fa70cadb7a7cb683e3ef7bb469dd971bd7341de7673cc4701d5f6e9f6"
     },
     {
       "path": "public/papers.js",
@@ -73,7 +113,7 @@
     },
     {
       "path": "public/sw.js",
-      "sha256": "efd677ec80d333c1dd4d02c15ccc771fa8197506d9a7bfbfbe0e86a8140095b6"
+      "sha256": "ff806891de1b864ea2722f0f6af7f452f5d5b74c14d041a77596ad83c1328618"
     },
     {
       "path": "public/topics.js",
@@ -236,16 +276,24 @@
       "sha256": "f8ace1f892b2bd9dc1792ba7f097fa7588f84fed48321480e04de5390828221f"
     },
     {
+      "path": "push.mjs",
+      "sha256": "75e63c263788d475face2da4835e85b5faaff8f7a430e2149ff622fdfe55d392"
+    },
+    {
       "path": "render.yaml",
       "sha256": "e3078a33d4c951e258127ade688c59072458fa7c60087b7cb8f9d345efb4d483"
     },
     {
       "path": "server.mjs",
-      "sha256": "236ad06a8994cdb91354b02f0e8cef2b0784e49ed1c5c3c865ca30388ad09b78"
+      "sha256": "5ba63b0cc58c56477789aecf7dcec454413642520860d18ff31ef1b51b69556b"
     },
     {
       "path": "store.mjs",
-      "sha256": "1dff96ea0e1aef57b2827446c4b02a736ae51b2dce5a038c82fd6da800be42ec"
+      "sha256": "181d0e23f8c59e2b4bc823ce051b5a83d191dfcb7da18fad3134dff95af6885b"
+    },
+    {
+      "path": "sync.mjs",
+      "sha256": "481f258268e8f9e119e186a0fcf853d43072a05a94094580189dd2de04eec675"
     }
   ]
 }

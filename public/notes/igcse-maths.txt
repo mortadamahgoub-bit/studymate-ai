@@ -1,0 +1,199 @@
+## gm-number | Number
+# Types of number
+- Prime numbers have exactly two factors: 2, 3, 5, 7, 11… 1 is not prime.
+- Write a number as a product of primes, such as 60 = 2² × 3 × 5. HCF: multiply the shared primes. LCM: multiply the highest power of every prime.
+- Irrational numbers can't be written as fractions, such as π and √2.
+# Fractions, decimals and percentages
+- Add or subtract fractions with a common denominator. To divide, multiply by the reciprocal.
+- Percentage change = change ÷ original × 100. An increase of 12% is × 1.12, a decrease of 12% is × 0.88.
+- Reverse percentage: divide by the multiplier to get back to the original.
+= \(A=P\left(1+\frac{r}{100}\right)^n\) | compound interest after n years
+- Recurring decimal to fraction: let x = 0.272727…, then 100x − x = 27, so x = 27/99 = 3/11.
+# Rounding and bounds
+- Standard form: a × 10ⁿ with a from 1 up to, but not including, 10.
+- A length of 8.4 cm to 1 decimal place lies from 8.35 up to 8.45.
+- Biggest value of a ÷ b is upper bound of a ÷ lower bound of b.
+# Ratio and proportion
+- Share £40 in the ratio 3 : 5: one part is 40 ÷ 8 = 5, giving £15 and £25.
+! Taking 12% off the new price to undo a 12% rise. Divide by 1.12.
+? Write down the unrounded value first, then round. It protects your accuracy mark.
+
+## gm-powers | Indices and surds
+# Indices
+= \(a^m\times a^n=a^{m+n}\) | and dividing subtracts the powers
+= \((a^m)^n=a^{mn}\) | power of a power
+= \(a^{-n}=\frac{1}{a^n}\) | negative power
+= \(a^{\frac{m}{n}}=\left(\sqrt[n]{a}\right)^m\) | fractional power
+- Any number except 0 to the power 0 is 1.
+# Surds
+- √12 = √(4 × 3) = 2√3. Take out the largest square factor.
+- Rationalise 6/√3 by multiplying top and bottom by √3, giving 2√3.
+- For a denominator such as 2 + √3, multiply by 2 − √3.
+! Thinking a negative power makes the answer negative.
+? Do the root first, then the power. The numbers stay small.
+
+## gm-algebra | Algebra and equations
+# Expanding and factorising
+- (x + 3)(x − 5) = x² − 2x − 15. Multiply every term by every term.
+- Factorise fully: common factor first, then two brackets.
+- Difference of two squares: a² − b² = (a + b)(a − b).
+# Linear and simultaneous equations
+- Do the same to both sides. Clear fractions by multiplying every term.
+- Simultaneous: match one coefficient, then add or subtract. If one equation is quadratic, substitute the linear one into it.
+# Quadratics
+= \(x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}\) | for ax² + bx + c = 0
+- Completing the square: x² + 6x + 1 = (x + 3)² − 8, so the lowest point is (−3, −8).
+# Rearranging, fractions and inequalities
+- If the new subject appears twice, collect it on one side and factorise.
+- Algebraic fractions: factorise first, then cancel whole factors.
+- Multiplying or dividing an inequality by a negative number turns the sign round.
+- For x² − x − 6 > 0, find the roots −2 and 3, sketch it, then read off: x < −2 or x > 3.
+# Proportion
+- y is proportional to x²: write y = kx², use the given pair to find k, then use it.
+! Cancelling terms instead of factors in algebraic fractions.
+? 'Give answers to 2 decimal places' is a hint to use the quadratic formula.
+
+## gm-sequences | Sequences
+# nth term
+- Linear: nth term = common difference × n + (first term − difference). For 5, 8, 11: 3n + 2.
+- Quadratic: the second differences are constant, and a is half of the second difference.
+- Know squares, cubes, triangular numbers and powers.
+# Arithmetic series
+= \(u_n=a+(n-1)d\) | nth term
+= \(S_n=\frac{n}{2}\left(2a+(n-1)d\right)\) | sum of the first n terms (Edexcel)
+! Writing n + 3 for a sequence that goes up in 3s. It is 3n plus something.
+? To test whether a number is in the sequence, set the nth term equal to it. n must be a whole number.
+
+## gm-functions | Functions
+# Notation
+- f(3) means put 3 in place of x. The domain is the set of inputs; the range is the set of outputs.
+- fg(x) means do g first, then f.
+- Inverse: write y = f(x), make x the subject, then swap the letters.
+- Leave out any value that makes a denominator zero or gives the square root of a negative number.
+! Working out fg(x) as f(x) × g(x).
+? Check an inverse with a number: if f(2) = 7, then the inverse of 7 must be 2.
+
+## gm-graphs | Graphs and coordinate geometry
+# Straight lines
+= \(m=\frac{y_2-y_1}{x_2-x_1}\) | gradient
+- y = mx + c has gradient m and crosses the y-axis at c.
+- Parallel lines have equal gradients. Perpendicular gradients multiply to give −1.
+- Midpoint: average the x values and average the y values. Length: Pythagoras.
+# Curves
+- Quadratic: a U shape (or upside down if the x² term is negative). Cubic: up to two turning points. Reciprocal: two separate branches. Exponential: grows faster and faster.
+- Solve equations from a graph by finding where two graphs cross.
+- The gradient of a curve at a point is the gradient of the tangent there.
+~ {"title":"y = x² − 2x − 3","x":[-3,5],"y":[-6,10],"functions":[{"f":"x^2-2*x-3","label":"y = x² − 2x − 3"}],"points":[{"x":-1,"y":0,"label":"−1"},{"x":3,"y":0,"label":"3"},{"x":1,"y":-4,"label":"(1, −4)"}]}
+# Transformations of graphs
+- f(x) + a moves up by a. f(x + a) moves left by a. −f(x) reflects in the x-axis. f(−x) reflects in the y-axis.
+! Moving f(x + 2) to the right. It moves left.
+? Draw a curve smoothly through every point; never join points on a curve with a ruler.
+
+## gm-calculus | Differentiation
+# The rule
+= \(y=ax^n\Rightarrow\frac{dy}{dx}=anx^{n-1}\) | multiply by the power, then take one off the power
+- The derivative gives the gradient of the curve. Constants differentiate to 0.
+- Rewrite before differentiating: 3/x is 3x⁻¹.
+# Turning points
+- At a turning point dy/dx = 0. Solve for x, then find y.
+- Second derivative positive: minimum. Negative: maximum. Or use the shape of the curve.
+# Motion (Edexcel)
+- s is displacement, v = ds/dt, a = dv/dt. At rest means v = 0.
+! Substituting into y instead of dy/dx when asked for the gradient.
+? If the question says 'use calculus', show the differentiation line, even if you can see the answer.
+
+## gm-sets | Sets and Venn diagrams
+# Notation
+- A ∩ B: in both. A ∪ B: in A or B or both. A′: not in A. n(A): how many are in A.
+- ∅ is the empty set. ξ is everything being considered. A ⊂ B means A is inside B.
+# Using a Venn diagram
+- Fill in the middle overlap first and work outwards, subtracting as you go.
+- All the regions add up to the total.
+! Writing the total for A in the 'A only' part.
+? Let the middle be x if you don't know it, then add everything up to make an equation.
+
+## gm-angles | Angles, polygons and circle theorems
+# Angles
+- Straight line 180°, around a point 360°, triangle 180°, quadrilateral 360°.
+- Parallel lines: corresponding and alternate angles are equal; co-interior angles add to 180°.
+- Exterior angles of any polygon add to 360°. Interior angles add to (n − 2) × 180°.
+- Bearings: measured clockwise from north, with three figures, such as 065°.
+# Circle theorems
+- The angle at the centre is twice the angle at the circumference.
+- The angle in a semicircle is 90°.
+- Angles in the same segment are equal.
+- Opposite angles of a cyclic quadrilateral add to 180°.
+- A tangent meets a radius at 90°. Two tangents from a point are equal.
+- Alternate segment theorem: the angle between a tangent and a chord equals the angle in the opposite segment.
+! Giving a calculation when the question asks for a reason.
+? Write the full reason in words: 'angle at the centre is twice the angle at the circumference'.
+
+## gm-mensuration | Area, volume and similar shapes
+# Area and length
+= \(A=\frac{1}{2}(a+b)h\) | trapezium
+= \(C=2\pi r,\quad A=\pi r^2\) | circle
+= \(\text{arc}=\frac{\theta}{360}\times 2\pi r\) | and sector area is θ/360 × πr²
+# Volume
+- Prism: area of cross-section × length. Cylinder: πr²h.
+= \(V=\frac{1}{3}\pi r^2h\) | cone; curved surface area is πrl
+= \(V=\frac{4}{3}\pi r^3\) | sphere; surface area is 4πr²
+# Similar shapes
+- If the length scale factor is k, areas are multiplied by k² and volumes by k³.
+- Congruent shapes are identical. For triangles: SSS, SAS, ASA or RHS.
+! Using the diameter as the radius, or the vertical height as the slant height of a cone.
+? Leave π in your working and round only at the end.
+
+## gm-trig | Trigonometry and Pythagoras
+# Right-angled triangles
+= \(a^2+b^2=c^2\) | c is the hypotenuse
+- sin = opposite ÷ hypotenuse, cos = adjacent ÷ hypotenuse, tan = opposite ÷ adjacent.
+# Any triangle
+= \(\frac{a}{\sin A}=\frac{b}{\sin B}\) | sine rule: you know a side and its opposite angle
+= \(a^2=b^2+c^2-2bc\cos A\) | cosine rule: two sides and the angle between, or three sides
+= \(\text{area}=\frac{1}{2}ab\sin C\) | C is between a and b
+# Exact values and graphs
+- sin 30° = ½, cos 60° = ½, sin 45° = cos 45° = √2/2, sin 60° = cos 30° = √3/2, tan 45° = 1.
+- sin x = sin(180° − x), so the sine rule can give two possible angles.
+~ {"title":"y = sin x and y = cos x","x":[0,360],"y":[-1.4,1.4],"xlabel":"x / degrees","ylabel":"y","functions":[{"f":"sin(x*pi/180)","label":"sin x"},{"f":"cos(x*pi/180)","label":"cos x"}]}
+# 3D
+- Find a right-angled triangle inside the solid and draw it separately. The angle with a plane is with the line's shadow on that plane.
+! Having the calculator in radians. Check it shows D or DEG.
+? Decide by what you know: right angle means SOHCAHTOA; a side with its opposite angle means the sine rule; otherwise the cosine rule.
+
+## gm-vectors | Vectors and transformations
+# Transformations
+- Translation: give a column vector. Reflection: give the mirror line. Rotation: angle, direction and centre. Enlargement: scale factor and centre.
+- A negative scale factor puts the image on the other side of the centre, upside down.
+- A scale factor between 0 and 1 makes the shape smaller.
+# Vectors
+= \(\left|\binom{x}{y}\right|=\sqrt{x^2+y^2}\) | magnitude
+- To go from A to B: go backwards along a, then along b, so AB = b − a.
+- Two vectors are parallel if one is a multiple of the other.
+- To prove three points are on a straight line, show that two vectors are parallel and share a point.
+! Giving two transformations when the question asks for a single one.
+? For 'describe fully', count the marks: a rotation needs four words or numbers: rotation, angle and direction, centre.
+
+## gm-probability | Probability
+# Basics
+- All probabilities add to 1. P(not A) = 1 − P(A).
+- Expected number = probability × number of trials.
+- Relative frequency gets closer to the true probability with more trials.
+# Combining events
+- Independent events, A and B: multiply. Mutually exclusive events, A or B: add.
+- Tree diagrams: multiply along the branches, add between the branches you want.
+- Without replacement, the second set of fractions changes: both the top and the bottom.
+- Conditional probability: only look at the group you are told about.
+! Forgetting to change the denominator when nothing is put back.
+? For 'at least one', use 1 − P(none).
+
+## gm-statistics | Statistics
+# Averages
+- Mean = total ÷ number. Median = middle value in order. Mode = most common. Range = highest − lowest.
+- Mean from a grouped table: multiply each midpoint by its frequency, add up, divide by the total frequency. It is an estimate.
+# Diagrams
+= \(\text{frequency density}=\frac{\text{frequency}}{\text{class width}}\) | histograms: the area shows the frequency
+- Cumulative frequency: plot at the top end of each class. Median at ½, lower quartile at ¼, upper quartile at ¾ of the total.
+- Interquartile range = upper quartile − lower quartile. It ignores extreme values.
+- Scatter diagram: draw the line of best fit by eye with a ruler, through the middle of the points.
+! Plotting cumulative frequency at the midpoints.
+? To compare two sets, compare an average and a spread, and say what each means in the story of the question.

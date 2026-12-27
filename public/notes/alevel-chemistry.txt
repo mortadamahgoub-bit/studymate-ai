@@ -1,0 +1,388 @@
+## ac-atoms | Atomic structure
+# Particles and isotopes
+- Isotopes have the same number of protons and electrons but different numbers of neutrons, so the same chemical properties.
+- In a mass spectrometer, peaks show the mass and abundance of each isotope.
+= \(A_r=\frac{\text{sum of (mass}\times\text{abundance)}}{\text{total abundance}}\) | relative atomic mass
+# Electron configuration
+- Subshells fill in the order 1s 2s 2p 3s 3p 4s 3d 4p. s holds 2, p holds 6, d holds 10.
+- Electrons fill orbitals singly first, with parallel spins. Cr is [Ar] 3d⁵4s¹ and Cu is [Ar] 3d¹⁰4s¹. Transition metals lose 4s electrons first.
+# Ionisation energy
+- First ionisation energy: energy to remove one mole of electrons from one mole of gaseous atoms to form one mole of gaseous 1+ ions.
+- It depends on nuclear charge, distance from the nucleus and shielding.
+- Across a period it generally rises. Dips: Mg to Al (3p is higher in energy than 3s) and P to S (repulsion between paired electrons in a 3p orbital).
+- A big jump between successive ionisation energies shows a new, inner shell.
+! Leaving out 'gaseous' in definitions.
+? Compare atoms with the three factors in order, then say which one wins.
+
+## ac-moles | Amount of substance
+# Key equations
+= \(n=\frac{m}{M}\) | moles from mass
+= \(n=cV\) | V in dm³
+= \(pV=nRT\) | p in Pa, V in m³, T in K, R = 8.31
+- Molar gas volume is 24 dm³ at room conditions. 1 m³ = 1000 dm³ = 10⁶ cm³.
+# Formulae and equations
+- Empirical formula: simplest whole-number ratio. From combustion data, moles of C = moles of CO₂, moles of H = 2 × moles of H₂O.
+- Ionic equations: split only the dissolved strong acids, alkalis and salts, then cancel spectator ions.
+# Yield
+= \(\text{atom economy}=\frac{M_r\text{ of wanted product}}{\text{sum of }M_r\text{ of all products}}\times 100\) | addition reactions give 100%
+! Using cm³ or °C in pV = nRT.
+? Keep all the digits in your calculator and round once, at the end.
+
+## ac-bonding | Bonding and shapes
+# Types of bond
+- Ionic: strong electrostatic attraction between oppositely charged ions. Covalent: attraction between a shared pair of electrons and the two nuclei. Metallic: attraction between positive ions and delocalised electrons.
+- Coordinate (dative) bond: both shared electrons come from one atom, as in NH₄⁺ and Al₂Cl₆.
+- A sigma bond is head-on overlap; a pi bond is sideways overlap of p orbitals. A double bond is one of each.
+# Shapes
+- Electron pairs repel to be as far apart as possible. Lone pairs repel more than bonding pairs.
+- 2 pairs linear 180°. 3 trigonal planar 120°. 4 tetrahedral 109.5°. 5 trigonal bipyramidal 120° and 90°. 6 octahedral 90°.
+- NH₃ pyramidal 107°. H₂O non-linear 104.5°. Each lone pair reduces the angle by about 2.5°.
+# Electronegativity
+- The ability of an atom to attract the bonding electrons in a covalent bond. A difference makes the bond polar.
+- A molecule with polar bonds is non-polar if it is symmetrical, such as CO₂ and CCl₄.
+! Counting a double bond as two repelling regions. It counts as one.
+? For shapes say: number of bond pairs and lone pairs, they repel to minimum repulsion, name, angle.
+
+## ac-imf | Intermolecular forces and structures
+# The forces
+- London (id–id) forces: temporary dipoles induce dipoles in neighbours. Stronger with more electrons and more contact between molecules. All molecules have them.
+- Permanent dipole–dipole forces: between polar molecules.
+- Hydrogen bonds: between H bonded to N, O or F and a lone pair on N, O or F. The strongest of the three.
+# What they explain
+- Water: high boiling point, high surface tension, and ice is less dense than water because hydrogen bonds hold molecules in an open lattice.
+- Branched alkanes boil lower: less surface contact, weaker London forces.
+- Solubility: alcohols mix with water by hydrogen bonding; long chains reduce it.
+# Structures
+- Giant ionic, giant metallic, giant covalent (diamond, graphite, silicon(IV) oxide), simple molecular (iodine, ice).
+! Writing 'hydrogen bonds' when you mean the O–H covalent bond.
+? Compare forces, then energy needed, then boiling point.
+
+## ac-energetics | Energetics
+# Enthalpy changes
+- Standard conditions: 298 K and 100 kPa (Cambridge: 101 kPa).
+- Formation: one mole of a compound from its elements in their standard states. Combustion: one mole burned completely in oxygen. Neutralisation: one mole of water formed from acid and alkali.
+= \(q=mc\Delta T,\quad\Delta H=-\frac{q}{n}\) | calorimetry
+# Hess's law
+- The enthalpy change is the same whichever route is taken.
+= \(\Delta H=\sum\Delta H_f(\text{products})-\sum\Delta H_f(\text{reactants})\) | from formation data
+= \(\Delta H=\sum\Delta H_c(\text{reactants})-\sum\Delta H_c(\text{products})\) | from combustion data
+= \(\Delta H=\sum(\text{bonds broken})-\sum(\text{bonds made})\) | mean bond energies, gases only
+- Mean bond energies are averages over many compounds, so answers are approximate.
+! Mixing up the order for combustion and formation data.
+? Experimental values are less exothermic than data-book ones: heat losses, incomplete combustion, evaporation.
+
+## ac-lattice | Lattice energy and entropy
+# Born–Haber
+- Lattice energy: enthalpy change when one mole of an ionic solid forms from its gaseous ions. It is exothermic.
+- Bigger with smaller ions and higher charges.
+- Cycle: formation = atomisations + ionisation energies + electron affinities + lattice energy.
+- If the experimental value is more exothermic than the theoretical one, there is covalent character: the cation polarises the anion.
+# Solution
+= \(\Delta H_{sol}=\Delta H_{hyd}-\Delta H_{latt}\) | total of the hydration enthalpies minus the lattice energy
+# Entropy
+- Entropy measures the number of ways of arranging particles and their energy. Gas > liquid > solid; more gas molecules means more entropy.
+= \(\Delta S=\sum S(\text{products})-\sum S(\text{reactants})\) | system
+= \(\Delta S_{surr}=-\frac{\Delta H}{T}\) | surroundings
+= \(\Delta G=\Delta H-T\Delta S\) | feasible when ΔG ≤ 0
+! Mixing kJ and J. Divide ΔS by 1000 first.
+? A feasible reaction may still not happen: the activation energy may be too high.
+
+## ac-kinetics | Reaction rates
+# Collision theory
+- Particles must collide with at least the activation energy and in the right orientation.
+- Maxwell–Boltzmann curve: at higher temperature the peak is lower and moves right, and a much greater area lies beyond the activation energy.
+~ {"title":"Maxwell–Boltzmann distribution","x":[0,10],"y":[0,0.42],"xlabel":"energy","ylabel":"number of molecules","functions":[{"f":"0.9*sqrt(x)*exp(-x/1.3)","label":"T₁"},{"f":"0.52*sqrt(x)*exp(-x/2)","label":"T₂ hotter"}]}
+- A catalyst gives another route with a lower activation energy, so more molecules have enough energy.
+- Heterogeneous: different phase from the reactants. Homogeneous: same phase.
+! Drawing the hotter curve with a higher peak. It is lower and wider; the areas are equal.
+? Two reasons for faster at higher temperature: more frequent collisions, and (mainly) a greater proportion with E ≥ Ea.
+
+## ac-kinetics2 | Rate equations and mechanisms
+# Orders
+= \(\text{rate}=k[A]^m[B]^n\) | orders found by experiment only
+- Zero order: doubling the concentration does nothing. First: rate doubles. Second: rate goes up four times.
+- First order has a constant half-life.
+= \(k=\frac{\ln 2}{t_{1/2}}\) | first order (0.693 ÷ half-life)
+- Concentration–time graph: straight line falling for zero order, curve with constant half-life for first order. Rate–concentration: flat, straight through the origin, curve.
+# Mechanism
+- The rate-determining step is the slowest. The rate equation contains the species up to and including that step.
+- SN1: tertiary halogenoalkanes, two steps, rate = k[RX]. SN2: primary, one step, rate = k[RX][OH⁻].
+# Arrhenius
+= \(\ln k=-\frac{E_a}{RT}+\ln A\) | plot ln k against 1/T, gradient −Ea/R
+! Reading orders from the balanced equation.
+? Always work out the units of k from the rate equation.
+
+## ac-equilibria | Equilibria
+# Le Chatelier and K
+- If conditions change, the position of equilibrium moves to oppose the change.
+= \(K_c=\frac{[C]^c[D]^d}{[A]^a[B]^b}\) | concentrations at equilibrium; leave out solids
+= \(p_A=\text{mole fraction}\times\text{total pressure}\) | partial pressure
+= \(K_p=\frac{p_C^c\,p_D^d}{p_A^a\,p_B^b}\) | gases only
+- Only temperature changes K. Exothermic forward reaction: hotter means smaller K.
+- Pressure, concentration and catalysts don't change K.
+# Industry
+- Haber: about 450 °C, 200 atm, iron. Contact: about 450 °C, 1 to 2 atm, V₂O₅. Temperature is a compromise between rate and yield.
+! Putting starting amounts into K. Use an ICE table: initial, change, equilibrium.
+? Give units of Kc by cancelling mol dm⁻³.
+
+## ac-acids | Acids, pH and buffers
+# Definitions
+- Brønsted–Lowry acid: proton donor. Base: proton acceptor. A conjugate pair differs by one H⁺.
+= \(pH=-\log[H^+]\) | strong monobasic acid: [H⁺] = concentration
+= \(K_w=[H^+][OH^-]=1.00\times 10^{-14}\) | at 298 K
+= \(K_a=\frac{[H^+][A^-]}{[HA]}\) | weak acid; pKa = −log Ka
+= \([H^+]=\sqrt{K_a[HA]}\) | assumes [H⁺] = [A⁻] and little ionisation
+# Buffers
+- A buffer keeps the pH nearly constant when small amounts of acid or alkali are added: a weak acid and its salt.
+= \(pH=pK_a+\log\frac{[A^-]}{[HA]}\) | buffer pH
+- Added H⁺ reacts with A⁻; added OH⁻ reacts with HA. Blood is buffered by H₂CO₃/HCO₃⁻.
+# Titration curves and indicators
+- At half-neutralisation, pH = pKa. Choose an indicator whose range lies on the steep part. No indicator suits weak acid with weak base.
+= \(K_{sp}=[M^+][X^-]\) | solubility product; a common ion lowers the solubility
+! Forgetting that a diluted buffer mixture has new concentrations. Work in moles.
+? For strong bases: find [OH⁻], then [H⁺] from Kw, then the pH.
+
+## ac-redox | Redox and electrochemistry basics
+# Oxidation numbers
+- Oxidation is loss of electrons, oxidation number goes up. Reduction is gain, it goes down.
+- O is −2 (−1 in peroxides), H is +1 (−1 in metal hydrides). Disproportionation: the same element is both oxidised and reduced.
+- Balance half-equations: atoms, then O with H₂O, H with H⁺, charge with e⁻.
+# Electrolysis
+- Cathode: reduction. Anode: oxidation. Predict products using the state, the position of the ions and their concentration.
+= \(Q=It,\quad F=96500\text{ C mol}^{-1}\) | Faraday: moles of electrons = Q ÷ F
+! Writing an oxidation number as 2+. It is +2; the ion's charge is 2+.
+? State the element, its start and end numbers, and the word oxidised or reduced.
+
+## ac-electrode | Electrode potentials
+# Cells
+- Standard electrode potential: the e.m.f. of a half-cell against a standard hydrogen electrode, at 298 K, 1 mol dm⁻³ and 100 kPa.
+- The hydrogen electrode: H₂ gas, 1 mol dm⁻³ H⁺, platinum.
+= \(E_{cell}=E_{\text{reduced (more positive)}}-E_{\text{oxidised (more negative)}}\) | positive means feasible
+- More positive E: better oxidising agent on the left of its half-equation.
+- E may be feasible but slow, or conditions may not be standard.
+= \(\Delta G=-nE_{cell}F\) | free energy
+= \(E=E^\circ+\frac{0.059}{z}\log\frac{[\text{oxidised}]}{[\text{reduced}]}\) | Nernst equation (Cambridge)
+# Redox titrations
+- Manganate(VII) with Fe²⁺: 1 : 5, colourless to pale pink, no indicator. Iodine with thiosulfate: 1 : 2, add starch near the end, blue-black to colourless.
+# Fuel cells
+- Hydrogen and oxygen produce a voltage; the only product is water.
+! Multiplying E when you multiply a half-equation. It doesn't change.
+? Reverse the more negative half-equation, then add.
+
+## ac-period3 | Periodicity: Period 3
+# Physical trends
+- Atomic radius falls across the period: more protons, same shielding. Ionisation energy generally rises.
+- Melting point: rises Na to Al (more delocalised electrons, higher ion charge), highest at Si (giant covalent), then low (simple molecules, S₈ > P₄ > Cl₂ > Ar).
+# Oxides and chlorides
+- Na₂O and MgO are basic, Al₂O₃ is amphoteric, SiO₂ is acidic, P₄O₁₀ and SO₂/SO₃ give acids in water.
+- NaCl dissolves, pH 7. MgCl₂ about 6.5. AlCl₃ hydrolyses to an acidic solution, about pH 3. SiCl₄ and PCl₅ react with water giving HCl fumes.
+! Explaining a melting point without naming the structure.
+? Learn the equations of the oxides with water, acid and alkali: they are common marks.
+
+## ac-group2 | Group 2
+# Trends
+- Down the group: atomic radius increases, first ionisation energy falls, reactivity rises.
+- With water: Mg very slowly (fast with steam), Ca to Ba give M(OH)₂ + H₂. With oxygen: MO.
+- Hydroxides get more soluble down the group; sulfates get less soluble. BaSO₄ is insoluble: the sulfate test.
+# Thermal stability
+- Nitrates: 2M(NO₃)₂ → 2MO + 4NO₂ + O₂. Carbonates: MCO₃ → MO + CO₂.
+- They become more stable down the group: a larger 2+ ion has a lower charge density, so polarises the anion less and weakens its bonds less.
+- Group 1 nitrates (except Li) only decompose to the nitrite and oxygen.
+# Flame colours
+- Li red, Na yellow, K lilac, Ca brick red, Sr crimson, Ba pale green. Heat excites electrons; they fall back and give out light.
+! Saying the ionisation energy falls because of 'more electrons'. Say distance and shielding.
+? Solubility reasons at A Level: compare how fast lattice energy and hydration enthalpy change.
+
+## ac-group7 | Group 17 (7): halogens
+# Trends
+- Down the group: boiling point rises (more electrons, stronger London forces), electronegativity and oxidising power fall.
+- Displacement: Cl₂ displaces Br⁻ and I⁻; Br₂ displaces I⁻. In an organic layer iodine is purple, bromine orange.
+# Halide ions
+- Silver nitrate: AgCl white (dissolves in dilute ammonia), AgBr cream (only concentrated ammonia), AgI yellow (neither).
+- With concentrated sulfuric acid: Cl⁻ gives HCl only. Br⁻ also gives Br₂ and SO₂. I⁻ gives I₂, S and H₂S, because it is the strongest reducing agent.
+- Hydrogen halides become less thermally stable down the group, as the H–X bond gets weaker.
+# Chlorine and alkali
+- Cold: Cl₂ + 2NaOH → NaCl + NaClO + H₂O. Hot: 3Cl₂ + 6NaOH → 5NaCl + NaClO₃ + 3H₂O. Both are disproportionation.
+- Chlorine kills microbes in water by making HClO.
+! Using hydrochloric acid before the silver nitrate test. Use nitric acid.
+? Explain reducing power with ion size: a bigger ion loses its outer electron more easily.
+
+## ac-nitrogen | Nitrogen and sulfur
+# Nitrogen
+- N₂ is unreactive: strong triple bond, no polarity. Ammonia is a base: NH₃ + H⁺ → NH₄⁺. Warm an ammonium salt with alkali to give ammonia.
+- NO and NO₂ form in car engines at high temperature. Catalytic converters: 2CO + 2NO → 2CO₂ + N₂.
+- NO₂ helps SO₂ become SO₃ in air, giving acid rain, and helps form PAN in photochemical smog.
+# Sulfur
+- SO₂ comes from burning fossil fuels and dissolves to give acid rain.
+! Saying nitrogen in the fuel makes the NO in cars. It comes from the air.
+? Show NO₂ is a catalyst: it is used in one equation and made again in the next.
+
+## ac-orgintro | Introduction to organic chemistry
+# Language
+- Homologous series, functional group, displayed, structural and skeletal formulae.
+- Homolytic fission: each atom takes one electron, giving free radicals. Heterolytic: one atom takes both, giving ions.
+- Electrophile: accepts an electron pair. Nucleophile: donates an electron pair. Curly arrows start at a lone pair or bond.
+# Isomerism
+- Structural: chain, position, functional group.
+- Geometrical (cis/trans, E/Z): no rotation about C=C, and two different groups on each carbon. For E/Z, higher atomic number has priority; Z means together.
+- Optical: a chiral centre has four different groups, giving two mirror images that can't be placed on top of each other. They rotate plane-polarised light in opposite directions.
+! Starting a curly arrow from a hydrogen ion or a positive charge.
+? Draw optical isomers in 3D with wedges and dashes, as mirror images.
+
+## ac-hydrocarbons | Alkanes and alkenes
+# Alkanes
+- Unreactive: strong, non-polar bonds. Free-radical substitution with halogens in UV light: initiation (Cl₂ → 2Cl•), propagation, termination.
+- Propagation: Cl• + CH₄ → CH₃• + HCl, then CH₃• + Cl₂ → CH₃Cl + Cl•. Gives a mixture.
+- Cracking and reforming make more useful molecules.
+# Alkenes
+- Electrophilic addition: HBr, Br₂, steam (H₃PO₄ catalyst), H₂ (Ni). The pi bond attracts the electrophile, giving a carbocation, then the negative ion attacks.
+- Markovnikov: the major product comes from the more stable carbocation: tertiary > secondary > primary, because alkyl groups push electron density.
+- Cold dilute acidified KMnO₄ gives a diol (colourless). Hot concentrated KMnO₄ breaks the C=C.
+- Test: bromine water, orange to colourless.
+! Forgetting the dot on radicals.
+? In the mechanism show: dipole on HBr, both curly arrows, the carbocation, and the lone pair on Br⁻.
+
+## ac-haloalkanes | Halogenoalkanes
+# Reactions
+- Nucleophilic substitution: OH⁻ (aqueous, warm) gives an alcohol; CN⁻ (ethanolic, heat) gives a nitrile with one more carbon; NH₃ (excess, ethanolic, pressure) gives an amine.
+- Elimination: OH⁻ in hot ethanol gives an alkene.
+- Mechanisms: primary SN2 (one step, transition state); tertiary SN1 (carbocation first).
+# Rate
+- Rate: iodo > bromo > chloro, because the C–X bond gets weaker. Bond strength matters more than polarity.
+- Test: warm with aqueous silver nitrate and ethanol. Yellow precipitate forms fastest from the iodoalkane.
+# CFCs
+- UV breaks the C–Cl bond, and the chlorine radicals destroy ozone in a chain reaction.
+! Mixing the conditions: aqueous means substitution, ethanolic means elimination.
+? In SN2, draw the partial bonds in the transition state and its overall charge.
+
+## ac-alcohols | Alcohols
+# Reactions
+- Primary: oxidised to an aldehyde (distil it off), then to a carboxylic acid (reflux). Secondary: to a ketone. Tertiary: not oxidised.
+- Oxidising agent: acidified potassium dichromate(VI), orange to green.
+- Dehydration with Al₂O₃ or concentrated acid gives an alkene. With carboxylic acids they make esters.
+- To halogenoalkanes: PCl₅ (steamy fumes, a test for –OH), KBr with sulfuric acid, red phosphorus with iodine.
+- CH₃CH(OH)– gives a yellow precipitate of CHI₃ with alkaline iodine.
+! Writing [O] equations that don't balance with water.
+? Distil for the aldehyde, reflux for the acid. Give both the reason and the apparatus.
+
+## ac-carbonyls | Aldehydes and ketones
+# Reactions
+- Nucleophilic addition with HCN (KCN catalyst) gives a hydroxynitrile. The planar C=O can be attacked from both sides, so the product may be a racemic mixture.
+- Reduce with NaBH₄ or LiAlH₄: aldehydes give primary alcohols, ketones give secondary.
+# Tests
+- 2,4-DNPH: orange precipitate with any aldehyde or ketone. Melting point of the purified solid identifies it.
+- Aldehyde only: Tollens' gives a silver mirror; Fehling's goes blue to a red precipitate.
+- CH₃CO– group: yellow precipitate with alkaline iodine.
+! Saying ketones give a silver mirror. Only aldehydes do.
+? In the mechanism, start one arrow at the lone pair on the carbon of CN⁻.
+
+## ac-carboxylic | Carboxylic acids and derivatives
+# Making and using acids
+- Made by oxidising primary alcohols or aldehydes, or by hydrolysing nitriles or esters.
+- They react with metals, alkalis, carbonates (CO₂ given off), and alcohols to give esters. LiAlH₄ reduces them to primary alcohols.
+- Ester hydrolysis: with acid it's reversible; with alkali it goes to completion and gives the salt.
+# Acidity
+- Carboxylic acid > phenol > water > alcohol. The –COO⁻ ion is stabilised because its charge is spread over two oxygens. Electron-withdrawing Cl atoms make the acid stronger.
+# Acyl chlorides
+- Made with PCl₅, PCl₃ or SOCl₂. They react quickly at room temperature with water (acid + HCl), alcohols and phenols (esters), ammonia and amines (amides).
+! Forgetting HCl as the other product of acyl chloride reactions.
+? Order of ease of hydrolysis: acyl chloride, then alkyl chloride, then aryl chloride. Explain with the δ+ carbon.
+
+## ac-arenes | Benzene and phenol
+# Structure
+- Benzene is a planar ring with delocalised pi electrons. Evidence: all C–C bonds are the same length, the enthalpy of hydrogenation is less exothermic than expected, and it resists addition.
+# Electrophilic substitution
+- Nitration: concentrated HNO₃ and H₂SO₄, about 50 °C; electrophile NO₂⁺. Halogenation: Br₂ with FeBr₃ or AlCl₃. Friedel–Crafts: alkyl or acyl chloride with AlCl₃.
+- Mechanism: arrow from the ring to the electrophile, an intermediate with a broken ring of charge, then H⁺ is lost.
+- Side chains: hot alkaline KMnO₄ then acid turns methylbenzene into benzoic acid.
+# Phenol
+- More reactive than benzene: a lone pair on oxygen joins the ring. Bromine water gives a white precipitate of 2,4,6-tribromophenol at once.
+- Reacts with sodium and sodium hydroxide, but not with carbonates.
+! Drawing the broken ring across the carbon that carries the electrophile.
+? Directing: –OH, –NH₂ and alkyl go 2,4,6; –NO₂, –COOH and –COR go 3,5.
+
+## ac-aminesamides | Nitrogen compounds
+# Amines
+- Made from halogenoalkanes with ammonia, by reducing nitriles, or by reducing nitrobenzene with tin and concentrated HCl then NaOH (phenylamine).
+- Basic strength: ethylamine > ammonia > phenylamine. Alkyl groups push electrons to N; in phenylamine the lone pair is drawn into the ring.
+- Phenylamine + HNO₂ below 10 °C gives a diazonium salt, which couples with phenol to give an azo dye.
+# Amides and amino acids
+- Amides are neutral. Hydrolyse with acid or alkali. LiAlH₄ gives amines.
+- Amino acids exist as zwitterions. At the isoelectric point there is no overall charge. Electrophoresis separates them by charge and size.
+- Peptide bonds form by condensation; hydrolysis breaks them.
+! Letting the diazonium salt warm up: it decomposes to phenol and nitrogen.
+? Explain base strength by how available the lone pair on nitrogen is.
+
+## ac-polymers | Polymers
+# Addition and condensation
+- Addition: from alkenes, no other product; not biodegradable because of the non-polar C–C chain.
+- Condensation: polyesters (diol + dicarboxylic acid or acyl chloride), polyamides (diamine + dicarboxylic acid), and proteins. They lose H₂O or HCl.
+- Ester and amide links can be hydrolysed, so these polymers can biodegrade.
+- Properties depend on chain length, branching and forces between chains; hydrogen bonds make polyamides strong.
+! Drawing a repeat unit with too many oxygens at the join.
+? To find the monomers, break the ester or amide link and add back the H and OH.
+
+## ac-synthesis | Organic synthesis
+# Planning a route
+- Compare the number of carbons first. One more carbon: use CN⁻, then hydrolyse or reduce. On a ring: Friedel–Crafts.
+- Identify the functional groups at the start and end, then work backwards. State reagents and conditions for each step.
+- Chiral drugs: one isomer may work and the other may harm, so use chiral catalysts or separate the mixture.
+# Practical methods
+- Reflux: heat without losing volatile substances. Then separate in a funnel, dry with an anhydrous salt, and distil. Solids: recrystallise in the least hot solvent, filter hot, cool, filter, wash, dry.
+- Purity: a sharp melting point that matches the data book.
+! Missing 'then acidify' after alkaline hydrolysis when the acid is wanted.
+? Draw every intermediate, even if you're unsure of one reagent. Structures earn marks.
+
+## ac-analysis | Analytical techniques
+# Mass and infrared spectra
+- Molecular ion peak M⁺ gives Mr. M+1 comes from ¹³C. M+2: 3 : 1 for one Cl, 1 : 1 for one Br. Fragments: 15 CH₃⁺, 29 C₂H₅⁺ or CHO⁺, 43 CH₃CO⁺ or C₃H₇⁺.
+= \(n=\frac{100\times\text{height of (M+1)}}{1.1\times\text{height of M}}\) | number of carbon atoms
+- Infrared: C=O about 1700, broad O–H in alcohols 3200–3600, very broad O–H in acids 2500–3000 cm⁻¹.
+# NMR
+- ¹³C: one peak for each different carbon environment.
+- ¹H: number of peaks = proton environments, area = number of protons, splitting = n + 1 where n is the number of protons on neighbouring carbons. TMS is the reference at 0.
+- O–H and N–H peaks disappear when D₂O is added.
+# Chromatography
+- Rf values in TLC; retention times in gas chromatography, where area shows the amount.
+! Counting protons on the same carbon in the n + 1 rule. Only neighbours count.
+? Use all the data: formula first, then infrared, then NMR piece by piece, and check the total.
+
+## ac-transition | Transition metals
+# Properties
+- A transition element forms one or more stable ions with incomplete d orbitals. So Sc and Zn are not included.
+- Variable oxidation states, catalysts, coloured ions, complex ions.
+# Complexes
+- A ligand has a lone pair and forms a dative covalent bond to the central metal ion. Coordination number is the number of these bonds.
+- Monodentate: H₂O, NH₃, Cl⁻, CN⁻. Bidentate: 1,2-diaminoethane, ethanedioate. Hexadentate: EDTA⁴⁻.
+- Six ligands octahedral, four large ligands (Cl⁻) tetrahedral, some square planar such as cisplatin, an anti-cancer drug.
+# Colour
+- Ligands split the d orbitals into two energy levels. An electron absorbs visible light of energy ΔE = hf and jumps up; you see the colours not absorbed.
+# Reactions of copper
+- [Cu(H₂O)₆]²⁺ blue + NaOH gives a pale blue precipitate. Excess NH₃ gives a deep blue solution, [Cu(NH₃)₄(H₂O)₂]²⁺. Concentrated HCl gives yellow [CuCl₄]²⁻.
+- Ligand exchange with EDTA is favoured by entropy: more particles are made.
+! Saying colour is light given out as the electron falls back.
+? For colour marks: split, absorb, promote, complementary colour seen.
+
+## ac-practical | Practical skills
+# Titration
+- Record burette readings to 0.05 cm³. Concordant titres are within 0.10 cm³ for A Level. Show which you averaged.
+= \(\%\text{ uncertainty}=\frac{\text{uncertainty}}{\text{reading}}\times 100\) | double it for two readings (a titre or a temperature change)
+# Enthalpy
+- Plot temperature against time, and extrapolate back to the time of mixing to correct for heat loss.
+# Tests
+- Add NaOH and NH₃ slowly, then in excess, and record colour, precipitate and whether it dissolves.
+- Al³⁺ and Zn²⁺: white precipitates that dissolve in excess NaOH; only zinc's dissolves in excess ammonia.
+- Mg²⁺: white, insoluble in excess. Mn²⁺: off-white, turns brown. Cr³⁺: grey-green, dissolves in excess NaOH to a green solution.
+! Writing 'clear' for colourless, or 'no reaction' when you should write 'no visible change'.
+? Heat to constant mass: heat, cool, weigh, and repeat until the mass stops changing.
+
+## ac-planning | Planning, analysis and evaluation
+# Planning
+- Write the prediction with a reason. Name variables, apparatus with sizes, quantities with calculations, order of steps, and how to repeat.
+- Choose concentrations that give sensible titres, about 25 cm³.
+- Hazards: name the hazard and the matching precaution.
+# Analysis
+- Process data to a straight line, plot, ring anomalies and explain them, use the gradient with units.
+- Judge the biggest percentage uncertainty and say how to reduce it, such as using a larger mass.
+! Listing a precaution without its hazard.
+? Say how you would make up a standard solution: weigh, dissolve, transfer with washings, make up to the mark in a volumetric flask, invert.

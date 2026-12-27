@@ -13,6 +13,8 @@ import { openStore } from "./store.mjs";
 import { pickPapers, ppContext, listOfficial, loadOfficial, loadStatus, buildMix, marksReady, practice, officialAnswer, paperList, loadPair, officialUrl, initPaperChecks, splitQuestions } from "./pastpapers.mjs";
 import { Downloader, CATALOG } from "./downloader.mjs";
 import * as OR from "./openrouter.mjs";
+import { createSync } from "./sync.mjs";
+import { createPush, localTime } from "./push.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 5173;
@@ -121,6 +123,23 @@ function studentSummary(id) {
   };
 }
 const dataKey = (k, p) => (p === "main" ? "" : `profiles/${String(p).replace(/[^a-z0-9_-]/gi, "")}/`) + String(k).replace(/[^a-z0-9_-]/gi, "_") + ".json";
+
+const SYNC = createSync(store, dataKey);   // chats and notes saved to the account
+const PUSH = createPush({ store, online: ONLINE,
+  active: (id) => ACC.admin().some((p) => p.id === id && !p.paused && !p.ended),
+  studied: (id, day, tz) => (store.get(dataKey("progress", id)) || []).slice(-200).some((r) => r.d && localTime(tz, r.d).date === day) });
+setInterval(() => PUSH.tick().catch((e) => console.error("Reminders:", e.message)), 60000).unref();
+const forget = (id) => { SYNC.wipe(id); PUSH.wipe(id); };   // when an account is deleted
+// What a reminder says: the student's own next steps, made without AI.
+function reminderText(id) {
+  const today = new Date().toISOString().slice(0, 10), get = (k) => { const v = store.get(dataKey(k, id)); return Array.isArray(v) ? v : []; };
+  const tasks = (get("splan")[0]?.tasks || []).filter((t) => String(t.d) <= today && !t.done).length, mist = get("mistakes").filter((m) => !m.fixed).length, cards = get("deck").filter((c) => c.due <= Date.now()).length;
+  const n = (c, w) => `${c} ${w}${c === 1 ? "" : "s"}`;
+  if (tasks) return { body: `You have ${n(tasks, "task")} on your exam plan. Start with one.`, go: "plan" };
+  if (mist) return { body: `${n(mist, "mistake")} to put right. Ten minutes is enough to fix a few.`, go: "mist" };
+  if (cards) return { body: `${n(cards, "flashcard")} ready to review.`, go: "cards" };
+  return { body: "Ten minutes of practice keeps your streak going.", go: "pp" };
+}
 
 // Turn Library search results into a block the tutor reads before answering.
 function libraryContext(lib) {
@@ -269,7 +288,7 @@ async function orChat(req, res, b) {
   }
 }
 
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".json": "application/json", ".webmanifest": "application/manifest+json" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".json": "application/json", ".txt": "text/plain; charset=utf-8", ".webmanifest": "application/manifest+json" };
 
 const server = http.createServer(async (req, res) => {
   try {
@@ -284,14 +303,17 @@ const server = http.createServer(async (req, res) => {
       if (req.method === "GET" && a === "info") { const w = ACC.who(req); return send(res, 200, { ...ACC.info(req), hasCode: ACC.hasCode(req), admin: !!w && isAdmin(req, w), staff: !!w && (isAdmin(req, w) || w.role === "admin") }); }
       if (req.method === "GET" && a === "invite") { const w = ACC.who(req); if (!w || !isAdmin(req, w)) return send(res, 403, { error: "Only the owner can see the invite link." }); return send(res, 200, { code: String(getInviteCode() || "") }); }
       if (req.method === "POST") {
-        const b = await readBody(req);
+        const b = await readBody(req), was = a === "delete" ? ACC.who(req) : null;
         const r = a === "signup" ? ACC.signup(req, res, b) : a === "login" ? ACC.login(req, res, b) : a === "logout" ? ACC.logout(req, res)
           : a === "recover" ? ACC.recover(req, res, b) : a === "newcode" ? ACC.newCode(req, b)
           : a === "rename" ? ACC.rename(req, b) : a === "password" ? ACC.password(req, b) : a === "delete" ? ACC.remove(req, b)
           : a === "reset" && staff(req, ACC.who(req)) === "owner" ? ACC.reset(b) : { error: a === "reset" ? "Open the Users page with the page password first." : "Not found" };
+        if (r.ok && was) forget(was.id);
         return send(res, r.ok ? 200 : 400, r);
       }
     }
+    // Wakes the reminder check when the online host has been asleep (called on a schedule from GitHub). It says nothing about anyone.
+    if (url.pathname === "/api/reminders/tick" && req.method === "GET") { await PUSH.tick(); return send(res, 200, { ok: true }); }
     let me = null;
     if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/file/")) {
       me = ACC.who(req);
@@ -352,6 +374,7 @@ const server = http.createServer(async (req, res) => {
       else if (b.action === "plan") r = ACC.setPlan(id, b.plan);
       else if (b.action === "limit") { const l = LIM(); l.per = l.per || {}; const v = b.value === "" || b.value == null ? null : Math.max(0, Math.min(2000, Math.round(Number(b.value)))); if (v == null || !Number.isFinite(v)) delete l.per[id]; else l.per[id] = v; store.set("limits.json", l); r = { ok: true }; }
       else r = { error: "Unknown action." };
+      if (r.ok && b.action === "delete") forget(id);
       if (r.ok) audit(me, { role: b.role === "admin" ? "made admin" : "made student", pause: "paused", resume: "resumed", signout: "signed out everywhere", delete: "deleted the account of", password: "reset the password of", limit: `set the daily limit (${b.value === "" || b.value == null ? "default" : b.value}) for`, plan: "changed the study plan of", extend: Number(b.days) ? `added ${Math.round(Number(b.days))} days for` : "removed the end date of" }[b.action] || b.action, "@" + target.user);
       return send(res, r.ok ? 200 : 400, r);
     }
@@ -505,6 +528,15 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { ok: true });
     }
     if (req.method === "GET" && url.pathname === "/api/library/ms") return send(res, 200, { ms: library.markSchemeFor(url.searchParams.get("rel") || "") });
+    if (url.pathname === "/api/mydata") {   // the student's own chats and notes; there is no way to ask for someone else's
+      if (req.method === "GET") return send(res, 200, SYNC.info(me.id));
+      if (req.method === "POST") { const b = await readBody(req), r = b.choice ? SYNC.choose(me.id, b.choice) : SYNC.sync(me.id, b); return send(res, r.ok ? 200 : 400, r); }
+    }
+    if (url.pathname === "/api/reminders" && req.method === "GET") return send(res, 200, PUSH.get(me.id));
+    if (url.pathname === "/api/reminders" && req.method === "POST") { const r = PUSH.set(me.id, await readBody(req)); return send(res, r.ok ? 200 : 400, r); }
+    if (url.pathname === "/api/reminders/test" && req.method === "POST") { const b = await readBody(req), r = await PUSH.test(me.id, String(b.endpoint || "")); return send(res, r.ok ? 200 : 400, r); }
+    if (url.pathname === "/api/reminders/message" && req.method === "GET") return send(res, 200, { title: "Time to study", ...reminderText(me.id) });
+    if (/^\/api\/data\/sync/i.test(url.pathname)) return send(res, 404, { error: "Not found" });   // only /api/mydata, which checks sizes
     if (url.pathname.startsWith("/api/data/")) {
       const k = dataKey(url.pathname.slice(10), me.id); // always the signed-in student's own data
       if (req.method === "GET") return send(res, 200, store.get(k));

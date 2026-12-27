@@ -1,0 +1,395 @@
+## gp-units | Measurements and units
+# Measuring
+- Use a ruler for lengths, a measuring cylinder for volumes and a digital timer for time. Read the scale at eye level.
+- To measure something very small or very short, measure many at once and divide. Time 20 swings of a pendulum, then divide by 20.
+- Repeat readings, leave out anomalies, then find the mean.
+# Scalars and vectors
+- A scalar has size only: distance, speed, time, mass, energy, temperature.
+- A vector has size and direction: displacement, velocity, acceleration, force, weight, momentum, field strength.
+- Two vectors at right angles combine with Pythagoras; the angle comes from tan.
+= \(R=\sqrt{x^2+y^2}\) | resultant of two perpendicular vectors
+! Giving a vector without its direction.
+? Give your answer to the same number of significant figures as the data, usually 2 or 3, and always write the unit.
+
+## gp-motion | Motion
+# Speed, velocity and acceleration
+- Speed is the distance travelled per unit time. Velocity is speed in a stated direction.
+- Acceleration is the change in velocity per unit time. A negative acceleration is a deceleration.
+= \(v=\frac{s}{t}\) | average speed = total distance ÷ total time
+= \(a=\frac{v-u}{t}\) | acceleration in m/s²
+= \(v^2=u^2+2as\) | linking speed, acceleration and distance (Edexcel)
+# Motion graphs
+- Distance–time graph: the gradient is the speed. A flat line means at rest; a curve getting steeper means accelerating.
+- Speed–time graph: the gradient is the acceleration and the area underneath is the distance travelled. A flat line means constant speed.
+~ {"title":"Speed–time graph: speeds up, steady, slows down","x":[0,12],"y":[0,12],"xlabel":"time / s","ylabel":"speed / m/s","series":[{"label":"speed","points":[[0,0],[4,10],[9,10],[11,0]],"line":true}]}
+# Falling
+- Near the Earth's surface everything in free fall accelerates at about 9.8 m/s² (often taken as 10).
+- With air resistance: the drag grows as speed grows, so the acceleration falls. When drag equals weight, the resultant force is zero and the object falls at terminal velocity.
+! Saying a flat line on a speed–time graph means the object has stopped. It is moving at constant speed.
+? For the area under a graph, split it into triangles and rectangles and show each one.
+
+## gp-forces | Forces and motion
+# Resultant force
+- A force can change an object's speed, direction or shape. Forces along a line add or subtract to give the resultant.
+- If the resultant force is zero, the object stays at rest or keeps moving at constant velocity.
+- Friction acts between surfaces and opposes motion, and it heats them up. Drag is friction in a liquid or gas.
+= \(F=ma\) | resultant force (N) = mass (kg) × acceleration (m/s²)
+# Mass and weight
+- Mass is the amount of matter in an object, in kilograms. It is the same everywhere.
+- Weight is the gravitational force on a mass, in newtons. It depends on the gravitational field strength.
+= \(W=mg\) | g is about 9.8 N/kg on Earth
+# Stopping distance
+- Stopping distance = thinking distance + braking distance.
+- Thinking distance increases with speed, tiredness, alcohol, drugs and distraction.
+- Braking distance increases with speed, mass, wet or icy roads, and worn brakes or tyres.
+# Circular motion
+- An object moving in a circle at constant speed is still accelerating, because its direction keeps changing. The force acts towards the centre.
+! Putting any force you see into F = ma. It must be the resultant force.
+? In 'describe the forces' answers, name each force and say which one is bigger or that they are balanced.
+
+## gp-springs | Stretching and Hooke's law
+# Springs
+- Extension = stretched length − original length.
+- Hooke's law: the extension is directly proportional to the load, up to the limit of proportionality.
+- On a load–extension graph this is the straight part through the origin. Past the limit, the line curves.
+- Elastic behaviour means the object returns to its original shape when the force is removed.
+= \(F=kx\) | k is the spring constant, in N/m or N/cm
+~ {"title":"Load against extension for a spring","x":[0,10],"y":[0,12],"xlabel":"extension / cm","ylabel":"load / N","series":[{"label":"spring","points":[[0,0],[2,3],[4,6],[6,9],[7,10.1],[8,10.7],[9.5,11]],"line":true}]}
+! Using the total length of the spring instead of the extension.
+? 'Directly proportional' needs two facts: a straight line, and it goes through the origin.
+
+## gp-moments | Moments and centre of gravity
+# Turning effects
+- A moment is the turning effect of a force about a pivot. The distance is measured at right angles from the force to the pivot.
+- Principle of moments: when an object is balanced, total clockwise moment = total anticlockwise moment about any point.
+- For equilibrium, there must be no resultant force and no resultant moment.
+= \(M=Fd\) | moment (N m) = force (N) × perpendicular distance (m)
+# Centre of gravity
+- The centre of gravity is the point where the whole weight seems to act.
+- To find it for a flat card: hang it from a hole, draw a vertical plumb line, repeat from another hole. The lines cross at the centre of gravity.
+- An object is more stable with a low centre of gravity and a wide base.
+- A beam held up at both ends: as a load moves towards one support, the force from that support increases.
+! Mixing centimetres and metres in the same moments equation.
+? Take moments about the point where an unknown force acts: that force then disappears from the equation.
+
+## gp-momentum | Momentum
+# Momentum
+- Momentum is a vector. Choose one direction as positive and give the opposite direction a minus sign.
+- Conservation of momentum: total momentum before a collision = total momentum after it, if no external force acts.
+- Force equals the rate of change of momentum.
+= \(p=mv\) | momentum in kg m/s
+= \(F=\frac{mv-mu}{t}\) | force = change in momentum ÷ time; impulse = Ft
+# Safety
+- Seat belts, air bags and crumple zones increase the time taken to stop. The change in momentum is the same, so the force is smaller.
+# Newton's third law
+- When A pushes on B, B pushes on A with an equal force in the opposite direction. The two forces are the same type and act on different objects.
+! Forgetting the minus sign when an object bounces back.
+? In safety questions, always link: longer time, same momentum change, smaller force.
+
+## gp-energy | Energy, work and power
+# Energy stores and transfers
+- Energy stores include kinetic, gravitational potential, chemical, elastic, nuclear, thermal (internal), magnetic and electrostatic.
+- Energy is transferred mechanically (by a force), electrically, by heating, and by radiation such as light and sound.
+- Conservation of energy: energy can't be created or destroyed, only transferred. Wasted energy usually spreads out to the surroundings as heat.
+= \(E_k=\frac{1}{2}mv^2\) | kinetic energy in joules
+= \(\Delta E_p=mgh\) | gain in gravitational potential energy
+# Work and power
+- Work done = energy transferred. One joule is one newton moved through one metre.
+- Power is the rate of transferring energy. One watt is one joule per second.
+= \(W=Fd\) | distance moved in the direction of the force
+= \(P=\frac{W}{t}\) | power in watts
+# Efficiency
+= \(\text{efficiency}=\frac{\text{useful output}}{\text{total input}}\times 100\%\) | use energy or power for both
+! Forgetting to square the speed in ½mv².
+? For a falling object with no air resistance, set mgh equal to ½mv². The mass cancels.
+
+## gp-resources | Energy resources
+# Non-renewable
+- Coal, oil, gas and nuclear fuel will run out. Burning fossil fuels gives carbon dioxide, a greenhouse gas, and sulfur dioxide, which causes acid rain.
+- Power station: fuel heats water, steam turns a turbine, the turbine turns a generator.
+- Nuclear power gives no carbon dioxide while running, but the waste stays radioactive for a very long time.
+# Renewable
+- Wind, waves, tides, hydroelectric, geothermal, solar cells and solar panels, and biofuels.
+- Wind and solar are not reliable: they depend on the weather. Hydroelectric starts quickly but floods land. Geothermal only works in some places.
+- The Sun is the source of most of our energy. Geothermal, nuclear and tidal energy don't come from the Sun.
+- The Sun releases energy by nuclear fusion.
+! Mixing up solar cells (light to electricity) and solar panels (sunlight heats water).
+? For compare questions, give one advantage and one disadvantage for each resource, and link them to the place in the question.
+
+## gp-density | Density
+# Density
+- Density is mass per unit volume, in kg/m³ or g/cm³. 1 g/cm³ = 1000 kg/m³.
+- Regular solid: measure the sides and calculate the volume. Irregular solid: lower it into water in a measuring cylinder; the rise is its volume.
+- Liquid: find the mass of an empty cylinder, add the liquid, and subtract.
+- An object floats if it is less dense than the liquid.
+= \(\rho=\frac{m}{V}\) | density = mass ÷ volume
+! Forgetting to subtract the mass of the empty container.
+? In a method question, name the balance and the measuring cylinder, and end with the equation.
+
+## gp-pressure | Pressure
+# Pressure from forces
+- The same force on a smaller area gives a bigger pressure. This is why drawing pins are sharp and snowshoes are wide.
+= \(p=\frac{F}{A}\) | pressure in pascals; 1 Pa = 1 N/m²
+# Pressure in liquids
+- Pressure in a liquid increases with depth and with the density of the liquid.
+- At any one point in a liquid or gas at rest, the pressure acts equally in all directions.
+= \(\Delta p=\rho g\Delta h\) | pressure difference = density × g × height
+! Leaving the area in cm². 1 m² = 10 000 cm².
+? For total pressure under water, add atmospheric pressure (about 100 000 Pa) if the question asks for it.
+
+## gp-particles | Particles and gases
+# States of matter
+- Solid: particles touching, regular pattern, vibrating about fixed positions.
+- Liquid: particles touching, no regular pattern, sliding past each other.
+- Gas: particles far apart, moving quickly at random in all directions.
+- Brownian motion: smoke particles jiggle at random because fast, invisible air molecules hit them. It is evidence for moving molecules.
+# Gas pressure
+- Gas molecules hit the walls of the container. Each hit gives a force; the force per unit area is the pressure.
+- Hotter gas at constant volume: molecules move faster, hit the walls harder and more often, so the pressure rises.
+- Smaller volume at constant temperature: molecules hit the walls more often, so the pressure rises.
+# Gas laws
+- Absolute zero is −273 °C, or 0 K. Particles have their least kinetic energy there.
+- Kelvin temperature is proportional to the average kinetic energy of the molecules.
+= \(T(\text{K})=\theta(^\circ\text{C})+273\) | kelvin from Celsius
+= \(p_1V_1=p_2V_2\) | constant temperature
+= \(\frac{p_1}{T_1}=\frac{p_2}{T_2}\) | constant volume, T in kelvin
+~ {"title":"Pressure against volume at constant temperature","x":[0,10],"y":[0,12],"xlabel":"volume","ylabel":"pressure","functions":[{"f":"12/x","label":"pV = constant"}]}
+! Using degrees Celsius in the pressure law.
+? Pressure answers need: molecules hit the walls, then how often, then how hard.
+
+## gp-thermal | Thermal properties and change of state
+# Expansion and temperature
+- Heated things expand because their particles move more and get further apart. Gases expand the most, solids the least.
+- Heating an object raises its internal energy, so its particles have more kinetic energy.
+# Specific heat capacity
+- Specific heat capacity is the energy needed to raise the temperature of 1 kg of a substance by 1 °C.
+- Experiment: use an immersion heater and a joulemeter, measure the mass and the temperature rise, and insulate the block.
+= \(\Delta E=mc\Delta\theta\) | energy = mass × specific heat capacity × temperature change
+# Melting, boiling and evaporation
+- While a substance melts or boils, its temperature stays constant. The energy goes into separating the particles, not speeding them up.
+- Evaporation happens at any temperature, only at the surface. The fastest particles escape, so the liquid left behind cools.
+- Evaporation is faster with a higher temperature, a larger surface area and a draught.
+~ {"title":"Heating curve for a pure substance","x":[0,12],"y":[0,12],"xlabel":"time heated","ylabel":"temperature","series":[{"label":"solid, melting, liquid, boiling, gas","points":[[0,1],[2,4],[4,4],[7,9],[10,9],[11.5,11.5]],"line":true}]}
+! Saying particles expand. The particles stay the same size; the gaps get bigger.
+? State both differences between boiling and evaporation: temperature, and where in the liquid it happens.
+
+## gp-heat | Conduction, convection and radiation
+# Conduction
+- In all solids, hot particles vibrate more and pass energy to their neighbours.
+- Metals conduct best because they also have free (delocalised) electrons that move through the metal carrying energy.
+- Air and other gases are poor conductors because their particles are far apart.
+# Convection
+- Happens in liquids and gases. The heated fluid expands, becomes less dense and rises; cooler, denser fluid sinks to replace it. This is a convection current.
+# Radiation
+- Infrared radiation needs no medium, so it can travel through a vacuum.
+- Dull black surfaces are the best absorbers and emitters. Shiny white or silver surfaces are the best reflectors and the worst emitters.
+- An object at constant temperature emits energy at the same rate as it absorbs it.
+- A vacuum flask: the vacuum stops conduction and convection, silvered walls reduce radiation, and the stopper reduces convection and evaporation.
+! Writing 'heat rises'. It is the hot fluid that rises, because it is less dense.
+? When explaining insulation, name which of the three transfers is reduced and how.
+
+## gp-waves | Properties of waves
+# Describing waves
+- Waves transfer energy without transferring matter.
+- Transverse: vibrations at right angles to the direction of travel (light, all electromagnetic waves, water ripples).
+- Longitudinal: vibrations parallel to the direction of travel, with compressions and rarefactions (sound).
+- Amplitude: largest distance from the rest position. Wavelength: distance from one crest to the next. Frequency: waves passing a point per second, in hertz. Period: time for one wave.
+= \(v=f\lambda\) | wave speed = frequency × wavelength
+= \(f=\frac{1}{T}\) | frequency = 1 ÷ period
+# What waves do
+- Reflection: bouncing off a surface. Refraction: changing direction as the speed changes. Diffraction: spreading out through a gap or round an edge.
+- When a wave is refracted its speed and wavelength change, but its frequency stays the same.
+- Diffraction is greatest when the gap is about the same size as the wavelength.
+- Doppler effect: if a source moves towards you, the waves bunch up, so you detect a shorter wavelength and higher frequency. Moving away gives the opposite.
+! Measuring the amplitude from trough to crest. It is from the rest position to the crest.
+? If asked how a wave changes in shallow water, mention speed (slower), wavelength (shorter) and frequency (same).
+
+## gp-light | Light
+# Reflection
+- Angle of incidence = angle of reflection. Both are measured from the normal, a line at 90° to the surface.
+- The image in a plane mirror is the same size, the same distance behind the mirror, upright, virtual and laterally inverted.
+# Refraction
+- Light slows down going from air into glass or water and bends towards the normal. It bends away from the normal going back out.
+= \(n=\frac{\sin i}{\sin r}\) | refractive index, going from air into the material
+# Total internal reflection
+- It happens only when light goes from a denser to a less dense medium and the angle of incidence is greater than the critical angle.
+- Uses: optical fibres for communications and endoscopes, prisms in periscopes and binoculars.
+= \(\sin c=\frac{1}{n}\) | c is the critical angle
+# Lenses and colour
+- A converging lens brings parallel rays to a focus at the principal focus. The focal length is the distance from the lens to it.
+- An object beyond the focal length gives a real, inverted image. An object closer than the focal length gives a virtual, upright, magnified image.
+- A prism splits white light into red, orange, yellow, green, blue, indigo, violet. Violet is refracted most.
+! Measuring angles from the surface instead of the normal.
+? Total internal reflection needs both conditions for full marks.
+
+## gp-em | The electromagnetic spectrum
+# The spectrum
+- In order of increasing frequency: radio, microwaves, infrared, visible light, ultraviolet, X-rays, gamma rays. Wavelength decreases in the same order.
+- All are transverse and travel at the same speed in a vacuum, 3.0 × 10⁸ m/s.
+# Uses
+- Radio: broadcasting. Microwaves: satellites, mobile phones, cooking. Infrared: heaters, remote controls, thermal imaging. Visible: photography, optical fibres.
+- Ultraviolet: fluorescent lamps, security marking, sterilising water. X-rays: medical scans, security. Gamma: sterilising food and equipment, treating cancer.
+# Dangers
+- Microwaves heat body tissue inside. Infrared burns skin. Ultraviolet damages surface cells and eyes and can cause skin cancer. X-rays and gamma rays are ionising: they can damage cells, causing mutations and cancer.
+- Higher frequency means more energy, so generally more danger.
+! Saying gamma rays travel faster than radio waves. They travel at the same speed in a vacuum.
+? Match every use with the property that makes it work, for example gamma rays kill bacteria, so they sterilise.
+
+## gp-sound | Sound
+# Sound waves
+- Sound is a longitudinal wave made by vibrating objects. It needs a medium and can't travel through a vacuum.
+- It travels fastest in solids, slower in liquids, slowest in gases. In air it is about 330 to 350 m/s.
+- Humans hear about 20 Hz to 20 000 Hz. Above 20 kHz is ultrasound.
+- Greater amplitude means louder. Higher frequency means higher pitch.
+# Echoes and ultrasound
+- An echo is reflected sound. The sound travels there and back, so halve the total distance.
+- Ultrasound is used for scanning unborn babies, finding cracks in metal, and sonar at sea.
+= \(d=\frac{vt}{2}\) | depth or distance from an echo time
+# On an oscilloscope
+- Period = number of divisions for one wave × time per division. Then f = 1 ÷ T.
+! Forgetting to halve the echo distance.
+? To measure the speed of sound: use a large measured distance (over 100 m), time several times, find the mean and divide.
+
+## gp-charge | Electric charge
+# Static electricity
+- Rubbing two insulators moves electrons from one to the other. The one that gains electrons becomes negative; the one that loses them becomes positive.
+- Like charges repel, opposite charges attract.
+- Conductors have electrons that are free to move. Insulators do not.
+- A charged object can attract a neutral one, because it moves charge within it so that the opposite charge is nearer.
+# Dangers and uses
+- Sparks can ignite fuel vapour when an aircraft is refuelled. An earthing wire lets the charge flow away safely.
+- Uses: photocopiers and inkjet printers.
+# Electric fields
+- An electric field is a region where a charge feels a force. Field lines point from positive to negative.
+! Saying positive charges move. Only the electrons move.
+? The words 'electrons are transferred from … to …' earn the mark.
+
+## gp-circuits | Current, voltage and resistance
+# The quantities
+- Current is the rate of flow of charge, measured in amperes with an ammeter in series. In metals it is a flow of electrons.
+- Voltage (potential difference) is the energy transferred per unit charge, measured in volts with a voltmeter in parallel.
+- Resistance is measured in ohms. A longer wire has more resistance; a thicker wire has less.
+= \(Q=It\) | charge (C) = current × time
+= \(V=IR\) | voltage = current × resistance
+= \(E=QV\) | energy = charge × voltage
+# Series and parallel
+- Series: the current is the same everywhere and the supply voltage is shared. Total resistance is the sum.
+- Parallel: the voltage is the same across each branch and the currents add. Total resistance is less than the smallest branch. If one lamp fails, the others stay on.
+= \(\frac{1}{R}=\frac{1}{R_1}+\frac{1}{R_2}\) | two resistors in parallel
+# Components
+- Wire at constant temperature: straight line through the origin. Filament lamp: the curve flattens, because it heats up and its resistance rises. Diode: current flows one way only.
+- LDR: more light, less resistance. Thermistor: hotter, less resistance.
+~ {"title":"Current against voltage","x":[-6,6],"y":[-5,5],"xlabel":"voltage / V","ylabel":"current / A","functions":[{"f":"0.8*x","label":"wire"},{"f":"2.6*atan(0.7*x)","label":"filament lamp"}]}
+! Putting the ammeter in parallel or the voltmeter in series.
+? In a potential divider, the bigger resistance gets the bigger share of the voltage.
+
+## gp-mains | Mains electricity and safety
+# Power
+= \(P=IV\) | power (W) = current × voltage
+= \(E=IVt\) | energy (J) = current × voltage × time in seconds
+- 1 kilowatt-hour = 3.6 million joules. Energy in kWh = power in kW × time in hours.
+# Safety
+- Live wire (brown), neutral (blue), earth (green and yellow).
+- Fuse: a thin wire in the live wire that melts if the current is too big and breaks the circuit. Choose the rating just above the normal current.
+- Earth wire: if the live wire touches the metal case, a large current flows to earth and blows the fuse, so the case isn't live.
+- Double insulation: a plastic case, so no earth wire is needed. A circuit breaker switches off faster than a fuse and can be reset.
+- Hazards: damaged insulation, overheated cables, damp conditions, too many plugs in one socket.
+# a.c. and d.c.
+- Alternating current keeps changing direction; mains is a.c. Direct current flows one way; batteries give d.c.
+! Saying the earth wire alone protects you. It works together with the fuse.
+? The switch and fuse go in the live wire, so the appliance is not live when it is off.
+
+## gp-magnets | Magnetism
+# Magnets
+- Like poles repel, unlike poles attract. Magnetic materials: iron, steel, nickel and cobalt.
+- Soft iron is easy to magnetise and loses it easily (good for electromagnets). Steel is hard to magnetise and keeps it (good for permanent magnets).
+- A magnetic material near a magnet becomes an induced magnet, always attracted.
+# Fields
+- Field lines go from north to south. Closer lines mean a stronger field.
+- Plot them with a plotting compass, marking dots, or with iron filings on paper.
+- Between two flat, opposite poles facing each other, the field is uniform: parallel, evenly spaced lines.
+! Testing for a magnet with attraction. Only repulsion proves that something is a magnet.
+? Always add arrows from N to S to field line drawings, and never let the lines cross.
+
+## gp-motor | Electromagnetism and motors
+# Field around a current
+- A straight wire has circular field lines round it. Use the right-hand grip rule: thumb along the current, fingers show the field.
+- A solenoid (coil) has a field like a bar magnet. Make it stronger with more current, more turns, or an iron core.
+# The motor effect
+- A wire carrying a current in a magnetic field feels a force. Reversing the current or the field reverses the force.
+- Fleming's left-hand rule: thumb = force, first finger = field, second finger = current.
+- Increase the force with a larger current or a stronger magnet.
+# d.c. motor
+- The forces on the two sides of the coil act in opposite directions, so it turns.
+- The split-ring commutator swaps the current every half turn, so the coil keeps turning the same way.
+- A loudspeaker: a changing current in a coil in a magnetic field makes the coil and cone vibrate.
+- A relay uses a small current in an electromagnet to switch on a circuit with a large current.
+! Using the right hand for motors. Left hand for motors, right hand for generators.
+? 'State two ways to make the motor turn faster': more current, stronger magnets, more turns on the coil.
+
+## gp-induction | Electromagnetic induction and transformers
+# Induction
+- When a wire cuts field lines, or the field through a coil changes, a voltage is induced. If the circuit is complete, a current flows.
+- Increase it by moving faster, using a stronger magnet, or more turns on the coil.
+- The induced current opposes the change that makes it.
+# Generators
+- A coil turning in a magnetic field gives an alternating voltage. Slip rings and brushes connect it to the circuit.
+# Transformers
+- An alternating current in the primary coil gives a changing magnetic field in the iron core, which induces an alternating voltage in the secondary coil.
+- Step-up: more turns on the secondary. Step-down: fewer.
+= \(\frac{V_p}{V_s}=\frac{n_p}{n_s}\) | voltage ratio = turns ratio
+= \(I_pV_p=I_sV_s\) | for a 100% efficient transformer
+- Electricity is sent at high voltage so that the current is low, which wastes less energy heating the cables. Loss is \(I^2R\).
+! Saying a transformer works with d.c. It needs a changing field, so a.c. only.
+? For how a transformer works, say 'changing magnetic field' and 'induces a voltage in the secondary coil'.
+
+## gp-nuclear | Atoms and radioactivity
+# The nucleus
+- The nucleus has protons (+1) and neutrons (0); electrons (−1) orbit it. Nearly all the mass is in the tiny nucleus.
+- Proton number Z: number of protons. Nucleon number A: protons + neutrons. Isotopes have the same protons but different neutrons.
+- Evidence: in alpha scattering by gold foil most alpha particles went straight through (mostly empty space), and a few bounced back (tiny, dense, positive nucleus).
+# Types of radiation
+- Alpha: 2 protons + 2 neutrons, strongly ionising, stopped by paper or a few cm of air.
+- Beta: a fast electron from the nucleus, medium ionising, stopped by a few mm of aluminium.
+- Gamma: an electromagnetic wave, weakly ionising, reduced by thick lead.
+- Alpha decay: A falls by 4 and Z falls by 2. Beta decay: a neutron becomes a proton, so A stays the same and Z rises by 1. Gamma: no change.
+# Half-life
+- Half-life is the time for the activity, or the number of undecayed nuclei, to halve. Decay is random and spontaneous.
+- Background radiation comes from rocks, radon gas, cosmic rays, food and medical uses. Subtract it from readings.
+~ {"title":"Radioactive decay with a half-life of 2 days","x":[0,10],"y":[0,800],"xlabel":"time / days","ylabel":"activity / Bq","functions":[{"f":"800*exp(-0.34657*x)","label":"halves every 2 days"}],"points":[{"x":2,"y":400,"label":"400"},{"x":4,"y":200,"label":"200"}]}
+# Uses and safety
+- Smoke alarms (alpha), thickness control (beta), treating cancer, sterilising and tracers (gamma), carbon dating.
+- Ionising radiation damages cells and can cause cancer. Keep your distance, use shielding and limit the time.
+- Contamination: radioactive material gets on or in you. Irradiation: you are only exposed to the radiation.
+! Forgetting to subtract background radiation before finding a half-life.
+? Choose a source by its penetrating power and half-life, and explain both.
+
+## gp-fission | Fission and fusion
+# Fission
+- A large nucleus, such as uranium-235, absorbs a neutron and splits into two smaller nuclei, 2 or 3 neutrons and energy.
+- Those neutrons can split more nuclei: a chain reaction.
+- In a reactor, control rods absorb neutrons, the moderator slows them down so they are more easily absorbed, and shielding stops radiation getting out.
+# Fusion
+- Small nuclei, such as hydrogen, join to make a larger nucleus and release energy. The mass is slightly less afterwards.
+- It powers stars. It needs very high temperature and pressure, because positive nuclei repel each other.
+! Mixing up the two: fission splits, fusion joins.
+? For control rods, say they absorb neutrons, so fewer fissions happen each second.
+
+## gp-space | Space
+# The Solar System
+- Order of planets: Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune. Four small rocky ones, then four large gas or ice ones.
+- Gravity keeps planets, moons and comets in orbit. Planets further from the Sun move more slowly.
+- Comets have very elliptical orbits and speed up near the Sun.
+- The Earth spins once a day (day and night), and its tilted axis gives the seasons as it goes round the Sun in a year.
+= \(v=\frac{2\pi r}{T}\) | orbital speed
+# Life of a star
+- A cloud of gas and dust (nebula) is pulled together by gravity to form a protostar. Fusion of hydrogen starts and it becomes a stable main sequence star.
+- A star like the Sun: red giant, then white dwarf. A much more massive star: red supergiant, supernova, then neutron star or black hole.
+- A star's colour shows its surface temperature: blue is hottest, red is coolest.
+# The Universe
+- Galaxies are made of billions of stars. Ours is the Milky Way. A light-year is the distance light travels in one year.
+- Light from distant galaxies is red-shifted: its wavelength is longer, because they are moving away. The further away, the greater the red-shift.
+- This supports the Big Bang: the Universe began from a very small, dense point and is expanding. Cosmic microwave background radiation is also evidence.
+= \(\frac{\Delta\lambda}{\lambda_0}=\frac{v}{c}\) | red-shift
+! Saying a light-year is a time. It is a distance.
+? For star questions, give the stages in order and say which kind of star you mean.

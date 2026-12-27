@@ -1,0 +1,18 @@
+# The free online host sleeps when nobody is using it, and a sleeping app can't send study reminders.
+# This wakes it every 30 minutes so reminders that are due go out. It sends no data and needs no secrets.
+# If the app's address changes, set a repository variable called APP_URL. GitHub pauses schedules after 60 days
+# without any change to the repository; turn it back on under Actions > Study reminders.
+name: Study reminders
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  wake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: curl --fail --silent --show-error --max-time 120 --retry 2 --retry-delay 20 "$APP_URL/api/reminders/tick"
+        env:
+          APP_URL: ${{ vars.APP_URL || 'https://studymate-ai-pfcl.onrender.com' }}
