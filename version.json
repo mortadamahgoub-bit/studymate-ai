@@ -1,6 +1,6 @@
 {
-  "version": "3.16.0",
-  "notes": "Official topic lists for each unit and paper, taken from the boards' specifications; optional R or standard paper version for Pearson International GCSE; exam session planner on Plan & countdown.",
+  "version": "4.0.0",
+  "notes": "A brand-new look: the app takes the colour of your subject, with sections on the left and folder tabs along the top, on computer and phone. Light is now the default; switch with the moon button. Users page: subjects and units are easy to find, and are used when you press Make the account.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -40,32 +40,52 @@
       "sha256": "373d1731d60b8ce608be0e2371d8071ec33f040412ba859f1a377c551a588d90"
     },
     {
+      "path": "public/app.css",
+      "sha256": "32470a7d88ca52b2cc7600801214f9d29667878b52f494e70c7520b3b872ccbe"
+    },
+    {
       "path": "public/app.js",
-      "sha256": "5e616bb1a36a7541b716320f3ceeffc2259d9f9d88f6016c59373a577c7ff8e6"
+      "sha256": "2d31fb364523b5d553828cdd736ba7f2f0141b6653f5a7c701bd54159b9d83d2"
+    },
+    {
+      "path": "public/fonts/LICENSE",
+      "sha256": "5a1952493dbae597afbc3a219fdfc6310a52d1c4962f8e2eb81838a383df7d6c"
+    },
+    {
+      "path": "public/fonts/atkinson-italic.woff2",
+      "sha256": "efe1f190df02d5775ecec8f4569a05e34f6f3b5a25b30170a205c606685f6dcb"
+    },
+    {
+      "path": "public/fonts/atkinson.woff2",
+      "sha256": "0a86f2809c02d36f64c82fb06bab8feb83f7148d6debfcc1d173617d8f537c5d"
+    },
+    {
+      "path": "public/fonts/gabarito.woff2",
+      "sha256": "3f68614d6f0567cfe10c321e8b2bd93fb837b03ac84ca743c64bd0d8fdcc07b0"
     },
     {
       "path": "public/icons/apple-touch-icon.png",
-      "sha256": "dfae7ca5081f7fa8fbad6db174c238c445b144c3ab15a14aabfb83842002b796"
+      "sha256": "ca6527e9de0703354866953fc4f211a1cc9f0c1631cb63184cc7f84510142a4a"
     },
     {
       "path": "public/icons/icon-192.png",
-      "sha256": "21cc52e9228d457f4adda7e6ba7b0ce91ef8e62dce6cfd730b639cfba471a3e8"
+      "sha256": "90983be0ef2aef1a8277f239fbceb6f4349944a0479f21ed839809f02781ac34"
     },
     {
       "path": "public/icons/icon-512.png",
-      "sha256": "fcee6cb6c5a88717dca8e2c4383417c59d53f785f114e7169386d4c3630b14bf"
+      "sha256": "a728f42249fc77ff58bb97e0f03a90e0d23264010f52d13acb05be6717296c93"
     },
     {
       "path": "public/icons/maskable-512.png",
-      "sha256": "bb5c420c753849ef90ff766d5c5b197a836af2aa79c65636534039514b512f2a"
+      "sha256": "b0706dda117fda6e362be616299c2bd4cc04df49eb6a91b59cd5e05b52514079"
     },
     {
       "path": "public/index.html",
-      "sha256": "98ec090c0fd2fa8231b7a403317405df29c68a56e0b513c16b45309a7ddd307c"
+      "sha256": "5a3d9bfe5086677737c90e8b93cf8f8e1266c2f8dd2191279befb5370f7abc41"
     },
     {
       "path": "public/manifest.webmanifest",
-      "sha256": "069d2e1e397f887096483d9a3a8904a947d796592471ee60659a9f5918b32522"
+      "sha256": "bad199533ac473209f396b78893d41e151b245a7eba9a4b099c425707aeaea87"
     },
     {
       "path": "public/papers.js",
@@ -73,7 +93,7 @@
     },
     {
       "path": "public/sw.js",
-      "sha256": "efd677ec80d333c1dd4d02c15ccc771fa8197506d9a7bfbfbe0e86a8140095b6"
+      "sha256": "6f1378f4987e78504912120b9c519b8e8f8d210b6b01db15239e8ca084fcd640"
     },
     {
       "path": "public/topics.js",

@@ -254,26 +254,46 @@ const ICONS = { users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3
   review: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M8 15l2.5 2.5L16 13"/>',
   lib: '<path d="M4 4h6a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4z"/><path d="M20 4h-6a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h7z"/>',
 };
-const GROUPS = [["", ["home", "ask"]], ["Study", ["pp", "mock", "cards", "script", "mark", "quiz", "mist"]], ["Subjects", ["subjects", "progress", "review", "plan", "room", "lib"]],
-  ["More tools", ["notes", "sheets", "cmd", "prac", "essay", "code", "topic", "pattern", "night"]], ["Owner", ["users"]]];
+// Sections on the rail (bottom bar on phones); each one opens its own row of index tabs.
+const GROUPS = [["home", "Home", "home", ["home", "progress", "review", "plan"]], ["learn", "Learn", "ask", ["ask", "notes", "essay", "code"]],
+  ["practise", "Practise", "pp", ["pp", "quiz", "cards", "mist", "topic", "prac", "cmd"]], ["exams", "Exams", "mock", ["mock", "script", "mark", "room", "pattern", "night"]],
+  ["library", "Library", "lib", ["subjects", "sheets", "lib"]], ["owner", "Owner", "users", ["users"]]];
 const tabName = (k) => (k === "ask" ? "AI tutor" : TABS.find((t) => t[0] === k)[1]);
-$("tabs").innerHTML = GROUPS.map(([g, ks]) => `<div class="navgroup">${g ? `<span>${g}</span>` : ""}${ks.map((k) => `<button role="tab" type="button" data-k="${k}" aria-selected="false"><svg class="ico" viewBox="0 0 24 24">${ICONS[k]}</svg>${tabName(k)}</button>`).join("")}</div>`).join("");
+const tabBtn = (k) => document.querySelector(`#tabs [data-k="${k}"]`), groupOf = (k) => GROUPS.find((g) => g[3].includes(k));
+$("tabs").innerHTML = GROUPS.map(([g, n, , ks]) => `<div class="navgroup" data-g="${g}" role="presentation">${ks.map((k) => `<button role="tab" type="button" data-k="${k}" aria-selected="false"><svg class="ico" viewBox="0 0 24 24">${ICONS[k]}</svg>${tabName(k)}</button>`).join("")}</div>`).join("");
+$("rail").innerHTML = GROUPS.map(([g, n, i]) => `<button type="button" data-g="${g}"><svg class="ico" viewBox="0 0 24 24">${ICONS[i]}</svg>${n}</button>`).join("");
+// A section opens on the tab you last used in it.
+$("rail").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; const ks = GROUPS.find((g) => g[0] === b.dataset.g)[3], last = local.get("last:" + b.dataset.g, ""); show([last, ...ks].find((k) => ks.includes(k) && !tabBtn(k).hidden)); });
+function railUpdate() { for (const [g, , , ks] of GROUPS) $("rail").querySelector(`[data-g="${g}"]`).hidden = ks.every((k) => tabBtn(k).hidden); }
 $("tabSel").innerHTML = TABS.map(([k, n]) => `<option value="${k}">${n}</option>`).join("");
 $("tabSel").addEventListener("change", () => show($("tabSel").value));
 const onShow = {};
 function show(k) {
-  if (!TABS.some((t) => t[0] === k) || document.querySelector(`#tabs [data-k="${k}"]`)?.hidden) k = "home";
+  if (!TABS.some((t) => t[0] === k) || tabBtn(k)?.hidden) k = "home";
+  const g = groupOf(k)[0]; local.set("last:" + g, k);
+  document.querySelectorAll("#tabs .navgroup").forEach((x) => x.classList.toggle("on", x.dataset.g === g));
+  document.querySelectorAll("#rail button").forEach((b) => b.setAttribute("aria-current", b.dataset.g === g));
   document.querySelectorAll("#tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.k === k));
   document.querySelectorAll(".pane").forEach((p) => p.classList.toggle("on", p.id === "p-" + k));
+  tabBtn(k).scrollIntoView({ block: "nearest", inline: "nearest" }); document.querySelector(".maincol").scrollTop = 0;
   $("tabSel").value = k; local.set("tab", k); onShow[k]?.();
 }
-$("tabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { show(b.dataset.k); closeSide(); } });
-// Sidebar on phones
-function closeSide() { $("side").classList.remove("open"); $("scrim").classList.remove("show"); }
-$("menuBtn").addEventListener("click", () => { $("side").classList.add("open"); $("scrim").classList.add("show"); });
-$("scrim").addEventListener("click", closeSide); $("sideClose").addEventListener("click", closeSide);
+$("tabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) show(b.dataset.k); });
+// Account menu (top right). On phones the points and focus buttons move into it.
+function closeAcct() { $("acctPop").hidden = true; $("acctBtn").setAttribute("aria-expanded", "false"); }
+$("acctBtn").addEventListener("click", () => { const p = $("acctPop"); p.hidden = !p.hidden; $("acctBtn").setAttribute("aria-expanded", !p.hidden); });
+$("acctPop").addEventListener("click", (e) => { if (e.target.closest("button")) closeAcct(); });
+document.addEventListener("click", (e) => { if (!e.target.closest(".acctwrap")) closeAcct(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeAcct(); });
+{ const small = matchMedia("(max-width:760px)"), place = () => { const t = small.matches ? $("setBtn") : $("themeBtn"); t.before($("pointsChip"), $("focusBtn")); }; small.addEventListener("change", place); place(); }
+// Each subject has its own folder colour; the whole app takes the colour of the one being studied.
+const SUBJ_COLOURS = [["maths", /math/i], ["physics", /physic/i], ["chemistry", /chem|science \(double|combined sci|co-ordinated/i], ["biology", /biolog|environment/i], ["computing", /comput|ICT|information tech/i],
+  ["business", /econom|business|account/i], ["english", /english/i], ["humanities", /geograph|histor|sociolog|psycholog|global|law/i], ["languages", /arabic|french/i]];
+const subjColour = (name) => (SUBJ_COLOURS.find(([, re]) => re.test(name)) || ["physics"])[0];
+function paintSubject() { document.documentElement.dataset.subj = subjColour(ctx().subject); barColour(); }
+function barColour() { const f = document.querySelector(".app"); if (f) document.querySelector("meta[name=theme-color]").content = getComputedStyle(document.documentElement).getPropertyValue(document.documentElement.classList.contains("dark") ? "--d" : "--f").trim(); }
 // Subject picker (top left)
-function subjLabelUpdate() { const c = ctx(); $("subjLabel").textContent = `${c.label}${c.code ? " (" + c.code + ")" : ""}`; }
+function subjLabelUpdate() { paintSubject(); const c = ctx(); $("subjLabel").innerHTML = `<b>${esc(c.subject)}</b> <span>${esc(c.label.slice(0, -c.subject.length).trim())}${c.code ? " · " + esc(c.code) : ""}</span>`; $("subjBtn").title = "Change subject"; }
 $("subjBtn").addEventListener("click", (e) => { e.stopPropagation(); const p = $("subjPop"); p.hidden = !p.hidden; $("subjBtn").setAttribute("aria-expanded", !p.hidden); });
 $("subjDone").addEventListener("click", () => { $("subjPop").hidden = true; $("subjBtn").setAttribute("aria-expanded", "false"); });
 document.addEventListener("click", (e) => { if (!$("subjPop").hidden && !e.target.closest(".subjwrap")) $("subjDone").click(); });
@@ -312,7 +332,7 @@ function renderChatCount() {
 $("sideChats").addEventListener("click", (e) => {
   const b = e.target.closest("[data-chat]"); if (!b) return;
   const c = chatHistory().find((x) => x.id === b.dataset.chat); if (!c) return;
-  chat = c.msgs; chatId = c.id; show("ask"); renderChat(); renderChatCount(); closeSide();
+  chat = c.msgs; chatId = c.id; show("ask"); renderChat(); renderChatCount();
   setTimeout(() => $("log").lastElementChild?.scrollIntoView({ block: "nearest" }), 30);
 });
 // Files are kept in full only while the page is open; saved chats keep just their names (so the browser's storage doesn't fill up).
@@ -510,7 +530,7 @@ $("askIn").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shif
 $("askPhoto").addEventListener("click", () => $("askFile").click());
 $("askFile").addEventListener("change", async (e) => { askImgs.push(...await readImages(e.target.files)); e.target.value = ""; thumbs($("askThumbs"), askImgs); });
 $("askIn").addEventListener("paste", async (e) => { const f = [...e.clipboardData.files].filter((x) => x.type.startsWith("image/")); if (f.length) { askImgs.push(...await readImages(f)); thumbs($("askThumbs"), askImgs); } });
-$("askClear").addEventListener("click", () => { chat = []; chatId = null; askDocs = []; renderDocs(); renderChat(); renderChatCount(); show("ask"); closeSide(); $("askIn").focus(); });
+$("askClear").addEventListener("click", () => { chat = []; chatId = null; askDocs = []; renderDocs(); renderChat(); renderChatCount(); show("ask"); $("askIn").focus(); });
 // The message box grows with what you type.
 const grow = () => { const t = $("askIn"); t.style.height = "auto"; t.style.height = Math.min(220, t.scrollHeight) + "px"; };
 $("askIn").addEventListener("input", grow);
@@ -1356,7 +1376,7 @@ function renderProgress() {
       `<div class="row" style="margin-top:10px"><button type="button" class="ghost small" id="pgDrill">Quiz me on my weakest topic</button></div>` : '<p class="muted">Answer some quiz questions, sit a mock, or get work marked to see your topics here.</p>'}
     <div class="row" style="margin-top:16px"><button type="button" id="pgPredict" ${graded.length < 5 ? "disabled" : ""}>Predict my grade</button><span class="muted">${graded.length < 5 ? "Needs at least 5 marked answers." : ""}</span></div>
     <div class="msg ai md" id="pgOut" style="margin-top:12px;display:none"></div>
-    ${subjects.length > 1 ? `<h3>All subjects</h3>${subjects.map((k) => { const rs = saved.progress.filter((r) => r.k === k && r.src !== "cards" && !/^MOCK:/.test(r.t)); return `<div class="trow"><span>${esc(k)}</span><div class="bar"><i style="width:${pct(rs) || 0}%"></i></div><b>${pct(rs) ?? "–"}%</b></div>`; }).join("")}` : ""}`;
+    ${subjects.length > 1 ? `<h3>All subjects</h3>${subjects.map((k) => { const rs = saved.progress.filter((r) => r.k === k && r.src !== "cards" && !/^MOCK:/.test(r.t)); return `<div class="trow"><span>${esc(keyLabel(k))}</span><div class="bar"><i style="width:${pct(rs) || 0}%"></i></div><b>${pct(rs) ?? "–"}%</b></div>`; }).join("")}` : ""}`;
   $("pgDrill")?.addEventListener("click", () => { $("qTopic").value = weak[0].t; show("quiz"); $("qGo").click(); });
   $("pgPredict")?.addEventListener("click", async () => {
     const out = $("pgOut"); out.style.display = "block"; out.innerHTML = '<span class="spin"></span>Working it out…'; busy($("pgPredict"), true, "Predicting…");
@@ -2786,7 +2806,7 @@ $("rmMs").addEventListener("click", () => { const off = $("rmMs").dataset.off !=
 onShow.room = async () => { await fillScript(); if (!$("rmBox").innerHTML) drawRoom(); };
 
 // ================= Topic heatmap =================
-const heatColor = (p) => (p == null ? "var(--soft)" : p < 50 ? "var(--bad)" : p < 70 ? "var(--amber)" : "var(--gold)");
+const heatColor = (p) => (p == null ? "var(--soft)" : p < 50 ? "var(--bad)" : p < 70 ? "var(--amber)" : "var(--ok)");
 function topicStats() {
   const topics = getTopics(), rs = saved.progress.filter((r) => r.k === ctx().key && !/^MOCK:/.test(r.t) && r.src !== "cards");
   if (!topics) return null;
@@ -2803,7 +2823,7 @@ function heatHTML(compact) {
   if (!st) return `<p class="muted">See your accuracy on every syllabus topic.</p><button type="button" class="ghost small heatload">Load my syllabus topics</button>`;
   const sorted = [...st].sort((a, b) => (a.pct ?? 101) - (b.pct ?? 101));
   return `<div class="heat ${compact ? "compact" : ""}">${sorted.map((t) => `<button type="button" class="cell" data-t="${esc(t.name)}" style="--c:${heatColor(t.pct)}" title="${esc(t.name)}: ${t.pct == null ? "not practised yet" : t.pct + "% from " + t.n + " answers"}. Tap to practise."><span>${esc(t.name)}</span><b>${t.pct == null ? "–" : t.pct + "%"}</b></button>`).join("")}</div>
-    <p class="muted heatkey"><i style="background:var(--bad)"></i>under 50% <i style="background:var(--amber)"></i>50–69% <i style="background:var(--gold)"></i>70%+ <i style="background:var(--soft)"></i>not practised. Weakest first. Tap a topic to practise it.</p>`;
+    <p class="muted heatkey"><i style="background:var(--bad)"></i>under 50% <i style="background:var(--amber)"></i>50–69% <i style="background:var(--ok)"></i>70%+ <i style="background:var(--soft)"></i>not practised. Weakest first. Tap a topic to practise it.</p>`;
 }
 function wireHeat(box) {
   box.querySelector(".heatload")?.addEventListener("click", async (e) => { busy(e.target, true, "Reading the syllabus…"); try { await topicList(); } catch (err) { toast(err.message); } box.innerHTML = heatHTML(box.id === "hmHeat"); wireHeat(box); });
@@ -2852,9 +2872,9 @@ $("olList").addEventListener("click", (e) => { const b = e.target.closest("[data
 $("olNewest").addEventListener("click", () => olLoad(null));
 $("olQ").addEventListener("input", () => renderOnlineLib(false));
 
-// ================= Appearance: dark (default) or light =================
-function applyTheme() { const light = local.get("theme", "dark") === "light"; document.documentElement.classList.toggle("light", light); $("themeLbl").textContent = light ? "☾" : "☀"; $("themeBtn").title = light ? "Switch to dark" : "Switch to light"; }
-$("themeBtn").addEventListener("click", () => { local.set("theme", local.get("theme", "dark") === "light" ? "dark" : "light"); applyTheme(); });
+// ================= Appearance: light (default) or dark =================
+function applyTheme() { const dark = local.get("theme", "light") === "dark"; document.documentElement.classList.toggle("dark", dark); $("themeLbl").textContent = dark ? "☀" : "☾"; $("themeBtn").title = dark ? "Switch to light" : "Switch to dark"; barColour(); }
+$("themeBtn").addEventListener("click", () => { local.set("theme", local.get("theme", "light") === "dark" ? "light" : "dark"); applyTheme(); });
 applyTheme();
 
 // ================= My subjects: board and level filters, one card per subject =================
@@ -2871,7 +2891,7 @@ function renderSubjects() {
     const key = `${sjBoard}-${sjLevel}-${c || n}`, rs = saved.progress.filter((r) => r.k === key && !/^MOCK:/.test(r.t) && r.src !== "cards");
     const topics = getTopics(key), done = topics ? topics.filter((t) => rs.some((r) => canonTopic(key, r.t) === t.name || r.t.toLowerCase() === t.name.toLowerCase())).length : 0, total = topics?.length || 0;
     const acc = rs.length ? Math.round((rs.reduce((a, r) => a + r.s, 0) / rs.reduce((a, r) => a + r.m, 0)) * 100) : null;
-    return `<div class="tile sj ${key === cur ? "cur" : ""}"><div class="cardhead"><span class="initials serif">${esc(n.replace(/[^A-Za-z ]/g, "").split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("") || n[0])}</span><span class="muted">${esc(DATA[sjBoard].name.split(" ").pop())} ${esc(lv[sjLevel].name.replace(/ \(.*\)/, "").replace("International A Level", "IAL"))}${c ? " · " + esc(c) : ""}</span></div>
+    return `<div class="tile sj ${key === cur ? "cur" : ""}" data-subj="${subjColour(n)}"><div class="cardhead"><span class="initials serif">${esc(n.replace(/[^A-Za-z ]/g, "").split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("") || n[0])}</span><span class="muted">${esc(DATA[sjBoard].name.split(" ").pop())} ${esc(lv[sjLevel].name.replace(/ \(.*\)/, "").replace("International A Level", "IAL"))}${c ? " · " + esc(c) : ""}</span></div>
       <h3>${esc(n)}</h3><p class="muted">${rs.length ? `${rs.length} answers marked · ${acc}% accuracy` : "No practice yet"}</p>
       <div class="meter"><i style="width:${total ? Math.min(100, (done / total) * 100) : 0}%"></i></div><p class="muted">${total ? `${Math.min(done, total)} of ${total} topics practised` : "Topics appear once you start"}</p>
       <div class="row" style="justify-content:space-between;align-items:center"><button type="button" class="linkbtn" data-go="${i}">Set up session →</button>${key === cur ? '<span class="pill gold">Studying now</span>' : `<button type="button" class="ghost small" data-pick="${i}">Choose</button>`}</div></div>`;
@@ -2909,7 +2929,7 @@ function pgTab(v) {
 $("pgTabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) pgTab(b.dataset.v); });
 
 // ================= Suggest something =================
-$("suggestBtn").addEventListener("click", () => { closeSide(); const pane = document.querySelector(".pane.on .paper") || document.querySelector(".pane.on"); if (pane) { reportBox(pane, { where: "Suggestion", source: tabName(local.get("tab", "home")), question: "" }); pane.querySelector(".report b").textContent = "What would make Study mate AI better?"; pane.querySelector(".report textarea").placeholder = "An idea, a bug, or something that's missing"; window.scrollTo(0, 0); document.querySelector(".maincol").scrollTo(0, 0); } });
+$("suggestBtn").addEventListener("click", () => { const pane = document.querySelector(".pane.on .paper") || document.querySelector(".pane.on"); if (pane) { reportBox(pane, { where: "Suggestion", source: tabName(local.get("tab", "home")), question: "" }); pane.querySelector(".report b").textContent = "What would make Study mate AI better?"; pane.querySelector(".report textarea").placeholder = "An idea, a bug, or something that's missing"; window.scrollTo(0, 0); document.querySelector(".maincol").scrollTo(0, 0); } });
 
 // ================= Path to an A* (or a 9): one next step at a time, built from the student's own results =================
 const goalGrade = () => /International GCSE/.test(ctx().level) ? "9" : "A*";
@@ -2936,7 +2956,7 @@ function renderPath() {
   const k = ctx().key, steps = pathSteps(), now = steps.findIndex((s) => !s.done && !s.locked), g = goalGrade();
   $("ptGoal").textContent = g === "9" ? "a 9" : "an A*"; $("ptWhere").textContent = `${steps.filter((s) => s.done).length} of ${steps.length} done`;
   $("ptHead").textContent = now < 0 ? "You're on track. Keep the streak going." : "Here's what to do next.";
-  $("ptSteps").innerHTML = steps.map((s, i) => `<div class="ptstep ${s.done ? "done" : ""} ${i === now ? "now" : ""}"><b class="n">${s.done ? "✓" : i + 1}</b><span><strong>${esc(s.t)}</strong><small>${s.d}</small></span>${s.locked ? '<span class="muted small">Locked for now</span>' : `<button type="button" class="${i === now ? "gold" : "ghost"} small go" data-pt="${i}">${esc(s.go)}</button>`}</div>`).join("");
+  $("ptSteps").innerHTML = steps.map((s, i) => `<div class="ptstep ${s.done ? "done" : ""} ${i === now ? "now" : ""}"${i === steps.length - 1 ? ` data-goal="${g}"` : ""}><b class="n">${s.done ? "✓" : i + 1}</b><span><strong>${esc(s.t)}</strong><small>${s.d}</small></span>${s.locked ? '<span class="muted small">Locked for now</span>' : `<button type="button" class="${i === now ? "gold" : "ghost"} small go" data-pt="${i}">${esc(s.go)}</button>`}</div>`).join("");
   $("ptSteps").querySelectorAll("[data-pt]").forEach((b) => b.addEventListener("click", () => steps[+b.dataset.pt].fn()));
   const tgt = local.get("target:" + k, ""), last = saved.progress.filter((r) => r.k === k && /^MOCK:/.test(r.t)).sort((a, b) => b.d - a.d)[0], pct = last ? Math.round((last.s / last.m) * 100) : null;
   $("ptNote").innerHTML = `<span class="ptgap">Marks you need for ${g === "9" ? "a 9" : "an A*"}: <input type="number" min="30" max="100" id="ptTarget" value="${esc(String(tgt))}" placeholder="%"> %
@@ -3115,11 +3135,11 @@ async function renderUsers() {
 const endsLabel = (u) => (u.lenDays ? `<span class="muted">${u.lenDays} days after first sign-in</span>` : !u.ends ? '<span class="muted">No end</span>' : u.ended ? '<span class="pill">Ended</span>' : `${Math.ceil((u.ends - Date.now()) / DAY)} days left`);
 function drawUsers() {
   const q = $("usQ").value.trim().toLowerCase(), list = usersData.users.filter((u) => !q || (u.name + " " + u.user).toLowerCase().includes(q)).sort((a, b) => (b.seen || 0) - (a.seen || 0));
-  $("usList").innerHTML = list.length ? `<table class="sctable ustable"><tr><th>Student</th><th>Joined</th><th>Ends</th><th>Last active</th><th>AI today</th><th></th></tr>${list.map((u) => `<tr class="${u.paused ? "paused" : ""}">
-    <td><b>${esc(u.name)}</b>${u.owner ? ' <span class="pill gold">Owner</span>' : u.role === "admin" ? ' <span class="pill gold">Admin</span>' : ""}${u.paused ? ' <span class="pill">Paused</span>' : ""}<div class="muted">@${esc(u.user)}${u.plan ? " · " + esc(planLabel(u.plan)) : ""}</div></td><td>${dstr(u.joined)}</td><td>${endsLabel(u)}</td><td>${ago(u.seen)}</td>
+  $("usList").innerHTML = list.length ? `<table class="sctable ustable"><tr><th>Student</th><th>Subjects and units</th><th>Joined</th><th>Ends</th><th>Last active</th><th>AI today</th><th></th></tr>${list.map((u) => `<tr class="${u.paused ? "paused" : ""}">
+    <td><b>${esc(u.name)}</b>${u.owner ? ' <span class="pill gold">Owner</span>' : u.role === "admin" ? ' <span class="pill gold">Admin</span>' : ""}${u.paused ? ' <span class="pill">Paused</span>' : ""}<div class="muted">@${esc(u.user)}</div></td><td class="uplan">${planLines(u.plan)}${u.owner || u.id === usersData.me ? "" : `<button type="button" class="linkbtn" data-us="${esc(u.id)}" data-plan="1">Change</button>`}</td><td>${dstr(u.joined)}</td><td>${endsLabel(u)}</td><td>${ago(u.seen)}</td>
     <td>${u.used} of ${u.limit}${u.own != null ? ' <span class="muted">(own)</span>' : ""}</td><td><button type="button" class="ghost small" data-us="${esc(u.id)}">Open</button></td></tr>`).join("")}</table>` : '<p class="muted">No students match.</p>';
 }
-async function openUser(id) {
+async function openUser(id, toPlan) {
   const box = $("usOne"); box.hidden = false; box.innerHTML = '<p class="muted"><span class="spin"></span>Loading…</p>'; box.scrollIntoView({ behavior: "smooth", block: "start" });
   const r = await fetch("/api/users/one?id=" + encodeURIComponent(id)); const u = await r.json(); if (!r.ok) { box.innerHTML = `<p class="err">${esc(u.error)}</p>`; return; }
   const days = Array.from({ length: 30 }, (_, i) => new Date(Date.now() - (29 - i) * DAY).toISOString().slice(0, 10));
@@ -3128,13 +3148,13 @@ async function openUser(id) {
   const kl = (k) => (typeof keyLabel === "function" ? keyLabel(k) : k);
   box.innerHTML = `<div class="cardhead"><div><h3 class="serif" style="margin:0">${esc(u.name)} <span class="muted">@${esc(u.user)}</span></h3><p class="muted" style="margin:4px 0 0">Joined ${dstr(u.joined)} · last active ${ago(u.seen)} · signed in on ${u.sessions} device${u.sessions === 1 ? "" : "s"} · recovery code ${u.hasCode ? "saved" : "not set"}${u.paused ? " · <b>paused</b>" : ""}</p></div><button type="button" class="iconbtn" id="usClose" aria-label="Close">✕</button></div>
     <div class="kpis"><div><b class="big">${u.answers}</b><span>questions answered</span></div><div><b class="big">${u.accuracy ?? "–"}${u.accuracy != null ? "%" : ""}</b><span>accuracy</span></div><div><b class="big">${u.week}</b><span>answered this week</span></div><div><b class="big">${u.mistakesOpen}</b><span>mistakes to fix (${u.mistakesFixed} fixed)</span></div></div>
+    <div class="planbox" id="usPlanBox"><h4>Subjects and units</h4><p class="muted">What ${esc(u.name)} can see now:</p>${planLines(u.plan)}<div id="usPlan"></div></div>
     <div class="grid2"><div><h4>Study activity, last 30 days</h4>${bars(u.activity, maxA, "Study activity")}</div><div><h4>AI requests, last 30 days</h4>${bars(u.usage, maxU, "AI requests")}<p class="muted">Today: ${u.used} of ${u.limit}</p></div></div>
     <div class="grid2"><div><h4>Subjects</h4>${u.subjects.length ? u.subjects.map((x) => `<div class="trow"><span>${esc(kl(x.k))}</span><div class="bar"><i style="width:${x.pct || 0}%"></i></div><b>${x.pct ?? "–"}%</b></div><div class="muted small">${x.n} answers · last ${ago(x.last)}</div>`).join("") : '<p class="muted">Nothing yet.</p>'}</div>
       <div><h4>Weakest topics</h4>${u.weak.length ? u.weak.map((t) => `<div class="trow"><span>${esc(t.t)} <span class="muted small">${esc(kl(t.k))}</span></span><b>${t.pct}%</b></div>`).join("") : '<p class="muted">Not enough answers yet.</p>'}</div></div>
     <h4>Exam plan</h4>${u.examPlan ? `<p>${u.examPlan.done} of ${u.examPlan.total} tasks done (${u.examPlan.dueDone} of the ${u.examPlan.due} due by today) · mocks ${u.examPlan.mocksDone} of ${u.examPlan.mocks} · ${esc((SERIES.find((x) => x[0] === u.examPlan.series) || [, u.examPlan.series])[1])}</p>${u.examPlan.exams.length ? `<p class="muted small">${u.examPlan.exams.map((x) => `${esc(kl(x.k))}: ${esc(x.paper)} on ${esc(x.date)}`).join(" · ")}</p>` : ""}` : '<p class="muted">No exam plan made yet.</p>'}
     <h4>Mocks and checked papers</h4>${u.mocks.length ? `<table class="sctable"><tr><th>Paper</th><th>Date</th><th>Score</th><th>Estimated grade</th></tr>${u.mocks.map((m) => `<tr><td>${esc(kl(m.k))}: ${esc(m.t)}</td><td>${dstr(m.d)}</td><td>${m.s}/${m.m} (${Math.round((m.s / Math.max(1, m.m)) * 100)}%)</td><td>${esc(m.g || "–")}</td></tr>`).join("")}</table>` : '<p class="muted">None yet.</p>'}
     <h4>Manage</h4>
-    <div><b>Study plan:</b> ${esc(planLabel(u.plan))}</div><div id="usPlan" style="margin:6px 0 12px"></div>
     <div class="row"><label style="width:200px">Daily AI limit<input type="number" min="0" max="2000" id="usLim" value="${u.own ?? ""}" placeholder="Default (${usersData.def})"></label><button type="button" class="small" data-act="limit">Save limit</button></div>
     ${u.role === "admin" || u.owner ? "" : `<div class="row" style="margin-top:10px"><span><b>Account:</b> ${u.started ? "started " + dstr(u.started) : "not signed in yet"} · ${u.lenDays ? `ends ${u.lenDays} days after first sign-in` : u.ends ? (u.ended ? "ended " : "ends ") + dstr(u.ends) + (u.ended ? " (they can't sign in or use the AI; progress is kept)" : ` (${Math.ceil((u.ends - Date.now()) / DAY)} days left)`) : "no end date"}</span>
       <button type="button" class="small" data-act="extend" data-days="30">Add 30 days</button><button type="button" class="ghost small" data-act="extend" data-days="ask">Add days…</button>${u.ends || u.lenDays ? '<button type="button" class="ghost small" data-act="extend" data-days="0">Remove end date</button>' : ""}</div>`}
@@ -3147,7 +3167,10 @@ async function openUser(id) {
     <div class="err" id="usErr"></div><p class="muted small">Chats, written answers and photos stay private and aren't shown here.</p>`;
   $("usClose").addEventListener("click", () => (box.hidden = true));
   if (u.id === usersData.me) $("usPlan").innerHTML = '<p class="muted small">You always see everything.</p>';
-  else planEditor($("usPlan"), u.plan, async (plan) => { const r = await post("/api/users/action", { id: u.id, action: "plan", plan }); if (r.ok) { toast(plan ? "Plan saved. It applies next time they open the app." : "Plan removed: they see everything."); openUser(u.id); renderUsers(); } else $("usErr").textContent = r.error || "Couldn't save."; }, "Save plan");
+  else $("usPlan").innerHTML = '<button type="button" id="usPlanEdit" style="margin-top:10px">Change subjects and units</button>';
+  const editPlan = () => planEditor($("usPlan"), u.plan, async (plan) => { const r = await post("/api/users/action", { id: u.id, action: "plan", plan }); if (r.ok) { toast(plan ? "Subjects and units saved. They apply next time the student opens the app." : "Saved: this student sees every subject."); openUser(u.id); renderUsers(); } else toast(r.error || "Couldn't save."); }, "Save subjects and units");
+  $("usPlanEdit")?.addEventListener("click", editPlan);
+  if (toPlan && $("usPlanEdit")) { editPlan(); $("usPlanBox").scrollIntoView({ block: "start" }); }
   box.querySelectorAll("[data-act]").forEach((b) => b.addEventListener("click", async () => {
     const act = b.dataset.act, body = { id: u.id, action: act, role: b.dataset.role };
     if (act === "role" && b.dataset.role === "admin" && !confirm(`Make ${u.name} an admin? They'll be able to open this page without the page password and manage students (not you or other admins).`)) return;
@@ -3162,7 +3185,7 @@ async function openUser(id) {
     await renderUsers(); if (act === "delete") $("usOne").hidden = true; else openUser(u.id);
   }));
 }
-$("usList").addEventListener("click", (e) => { const b = e.target.closest("[data-us]"); if (b) openUser(b.dataset.us); });
+$("usList").addEventListener("click", (e) => { const b = e.target.closest("[data-us]"); if (b) openUser(b.dataset.us, !!b.dataset.plan); });
 $("usQ").addEventListener("input", () => usersData && drawUsers());
 $("usDefSave").addEventListener("click", async () => { const r = await post("/api/limits", { def: $("usDef").value }); if (r.students) { toast("Default limit saved."); renderUsers(); } else toast(r.error || "Couldn't save."); });
 $("usInvSave").addEventListener("click", async () => { const r = await post("/api/invite", { invite: $("usInv").value.trim() }); if (r.ok) { toast("Invite code saved."); renderUsers(); } else toast(r.error || "Couldn't save."); });
@@ -3180,12 +3203,11 @@ $("usInvCopy").addEventListener("click", () => { const c = $("usInv").value.trim
 let nuPlan = null;
 $("nuDate").addEventListener("input", () => (document.querySelector('input[name=nuEnd][value=date]').checked = true));
 $("nuDays").addEventListener("input", () => (document.querySelector('input[name=nuEnd][value=days]').checked = true));
-$("nuPlanBtn").addEventListener("click", () => {
-  const box = $("nuPlanBox"); if (!box.hidden) { box.hidden = true; return; } box.hidden = false;
-  planEditor(box, nuPlan, (plan) => { nuPlan = plan; box.hidden = true; $("nuPlanBtn").textContent = "Study plan: " + (plan ? planLabel(plan) : "everything"); }, "Use this plan");
-});
+// Always open in the form, so whatever is ticked when the account is made is what the student gets.
+function drawNuPlan() { planEditor($("nuPlanBox"), nuPlan, (plan) => (nuPlan = plan), ""); }
+setTimeout(drawNuPlan, 0);
 $("nuGo").addEventListener("click", async () => {
-  $("nuErr").textContent = ""; $("nuDone").innerHTML = "";
+  $("nuErr").textContent = ""; $("nuDone").innerHTML = ""; $("nuPlanBox").querySelector("[data-plansave]").click();
   const byDate = document.querySelector('input[name=nuEnd]:checked').value === "date", dv = $("nuDate").value;
   if (byDate && !dv) { $("nuErr").textContent = "Pick the end date."; return; }
   const endAt = byDate ? (([y, m, d]) => new Date(y, m - 1, d, 23, 59, 59, 999).getTime())(dv.split("-").map(Number)) : 0;
@@ -3197,7 +3219,7 @@ $("nuGo").addEventListener("click", async () => {
   const txt = `Website: ${link}\nUsername: ${r.user}\nTemporary password: ${r.password}`;
   $("nuText").textContent = txt; $("nuText").style.whiteSpace = "pre-line";
   $("nuCopy").addEventListener("click", () => navigator.clipboard?.writeText(txt).then(() => toast("Copied.")));
-  $("nuName").value = $("nuUser").value = $("nuLim").value = ""; $("nuDays").value = 30; $("nuDate").value = ""; nuPlan = null; $("nuPlanBtn").textContent = "Study plan: everything";
+  $("nuName").value = $("nuUser").value = $("nuLim").value = ""; $("nuDays").value = 30; $("nuDate").value = ""; nuPlan = null; drawNuPlan();
   renderUsers();
 });
 // The owner's lock screen: create the page password the first time, unlock it, or reset it with the recovery code.
@@ -3230,6 +3252,8 @@ onShow.users = () => { if (!document.body.classList.contains("owner")) return sh
 
 // ================= Study plans: a student sees only the boards, levels and subjects the owner chose =================
 const trackName = (t) => { const [b, l] = t.split("/"); return DATA_ALL[b] ? `${DATA_ALL[b].name.split(" ")[0] === "Pearson" ? "Edexcel" : "Cambridge"} ${DATA_ALL[b].levels[l]?.name || l}` : t; };
+const planLines = (pl) => !pl?.tracks?.length ? '<p class="plines">Every subject and unit</p>' : pl.tracks.map((t) => { const [b, l] = t.split("/"), subs = (DATA_ALL[b]?.levels[l]?.subjects || []).filter(([, c]) => pl.subjects?.includes(c));
+  return `<p class="plines"><b>${esc(trackName(t))}</b>${subs.length ? subs.map(([n, c]) => `<br>${esc(n)}: ${pl.units?.[c] ? esc(pl.units[c].join(", ")) : "all units"}${pl.targets?.[c] ? ` · target ${esc(pl.targets[c])}` : ""}`).join("") : pl.subjects?.length ? "" : "<br>All subjects"}</p>`; }).join("");
 const planLabel = (pl) => pl?.tracks?.length ? pl.tracks.map(trackName).join(" and ") + (pl.subjects?.length ? ` (${pl.subjects.length} subject${pl.subjects.length > 1 ? "s" : ""})` : "") + (pl.units ? `, chosen units in ${Object.keys(pl.units).length}` : "") + (pl.versions ? `, R/standard paper version set in ${Object.keys(pl.versions).length}` : "") + (pl.series ? `, ${(SERIES.find((x) => x[0] === pl.series) || [, pl.series])[1]}` : "") : "everything";
 function planCodes(tracks, subjects) { const out = []; for (const t of tracks) { const [b, l] = t.split("/"); for (const [, c] of DATA_ALL[b]?.levels[l]?.subjects || []) if (c && (!subjects.length || subjects.includes(c))) out.push(c); } return out; }
 function applyPlan(pl) {
@@ -3258,7 +3282,7 @@ function applyPlan(pl) {
     essay: /english|literature|history|geography|economics|business|sociology|psychology|global|law/,
     sheets: /math|physics|chemistry|biology|science|economics|accounting/, cmd: /./,
   };
-  for (const [k, re] of Object.entries(NEED)) { const b = document.querySelector(`#tabs [data-k="${k}"]`); if (b) b.hidden = !has(re); }
+  for (const [k, re] of Object.entries(NEED)) { const b = document.querySelector(`#tabs [data-k="${k}"]`); if (b) b.hidden = !has(re); } railUpdate();
 }
 const SERIES = (() => { const y = new Date().getFullYear(), out = []; for (let k = y; k <= y + 2; k++) out.push([k + "-01", "January " + k], [k + "-03", "February/March " + k], [k + "-06", "May/June " + k], [k + "-10", "October " + k], [k + "-11", "October/November " + k]); const now = new Date(), cur = now.getFullYear() * 100 + now.getMonth() + 1; return out.filter(([v]) => +v.replace("-", "") >= cur); })();
 const R_CODES = ["4PH1", "4CH1", "4BI1", "4MA1", "4EA1", "4ES1", "4IT1"];   // Pearson International GCSEs that have R papers (none for 4CP0)
@@ -3267,25 +3291,26 @@ function planEditor(box, plan, onSave, saveLabel) {
   const units = Object.fromEntries(Object.entries(plan?.units || {}).map(([c, l]) => [c, new Set(l)])), targets = { ...(plan?.targets || {}) }, versions = { ...(plan?.versions || {}) }; let series = plan?.series || "";
   const papersOf = (t, c) => { const [b, l] = t.split("/"); return (window.PAPERS || {})[`${b}-${l}-${c}`] || []; };
   const subjOpts = () => [...tr].flatMap((t) => { const [b, l] = t.split("/"); return (DATA_ALL[b]?.levels[l]?.subjects || []).filter(([, c]) => c).map(([n, c]) => ({ t, n, c })); });
+  const open = new Set((plan?.subjects || []).length < 4 ? plan?.subjects : []);   // subjects whose units are showing; a newly ticked subject opens by itself
   const draw = () => {
     const tracks = [...tr], ticked = subjOpts().filter((x) => sb.has(x.c));
     const settings = ticked.map(({ t, n, c }) => {
       const ps = papersOf(t, c), ids = ps.map(unitId), on = units[c] || new Set(ids), grades = /^edexcel\/igcse/.test(t) ? ["9", "8", "7", "6", "5", "4"] : ["A*", "A", "B", "C", "D", "E"];
       const tiers = [["Core", /\(Core\)/], ["Extended", /\(Extended\)/], ["Foundation", /\(Foundation\)/], ["Higher", /\(Higher\)/]].filter(([, re]) => ps.some((p) => re.test(p.p)));
-      return `<details class="subset" data-c="${c}"><summary><b>${esc(n)}</b> <span class="muted small">${units[c] ? `${units[c].size} of ${ids.length} units` : "all units"}${targets[c] ? " · target " + esc(targets[c]) : ""}</span></summary>
+      return `<details class="subset" data-c="${c}" ${open.has(c) ? "open" : ""}><summary><b>${esc(n)}</b> <span class="muted small">${units[c] ? `${units[c].size} of ${ids.length} units` : "all units"}${targets[c] ? " · target " + esc(targets[c]) : ""}</span></summary>
         ${ps.length ? `<div class="planpick">${ps.map((p) => `<label class="tick"><input type="checkbox" data-un="${c}" value="${esc(unitId(p))}" ${on.has(unitId(p)) ? "checked" : ""}> ${esc(p.p)}</label>`).join("")}</div>` : '<p class="muted small">No unit list for this subject yet.</p>'}
         ${tiers.length ? `<div class="row" style="gap:6px;margin:4px 0">${tiers.map(([nm]) => `<button type="button" class="ghost small" data-tier="${nm}" data-c="${c}">Only ${nm}</button>`).join("")}<button type="button" class="ghost small" data-tier="" data-c="${c}">All</button></div>` : ""}
         <div class="row" style="gap:10px"><label style="max-width:200px">Target grade<select data-tg="${c}"><option value="">Not set</option>${grades.map((g) => `<option ${targets[c] === g ? "selected" : ""}>${g}</option>`).join("")}</select></label>
         ${t === "edexcel/igcse" && R_CODES.includes(c) ? `<label style="max-width:330px">Paper version<select data-pv="${c}"><option value="">Not set (all versions mixed)</option><option value="R" ${versions[c] === "R" ? "selected" : ""}>R papers first (e.g. UAE, Oman)</option><option value="std" ${versions[c] === "std" ? "selected" : ""}>Standard papers first</option></select></label>` : ""}</div>
         ${t === "edexcel/igcse" && R_CODES.includes(c) ? '<p class="muted small">Pearson sets R papers, in June only, for some countries (its Information Manual lists them; Oman and the UAE are on it). The chosen version comes first in practice, mocks and the Practice room; the other version is still used after it.</p>' : ""}</details>`; }).join("");
-    box.innerHTML = `<div class="planpick">${Object.entries(DATA_ALL).flatMap(([b, B]) => Object.keys(B.levels).map((l) => `<label class="tick"><input type="checkbox" data-tr="${b}/${l}" ${tr.has(b + "/" + l) ? "checked" : ""}> ${esc(trackName(b + "/" + l))}</label>`)).join("")}</div>
-      ${tracks.length ? `<p class="muted small" style="margin:8px 0 4px">Subjects (leave all unticked for every subject in these):</p><div class="planpick">${subjOpts().map(({ n, c }) => `<label class="tick"><input type="checkbox" data-sb="${c}" ${sb.has(c) ? "checked" : ""}> ${esc(n)} <span class="muted">${c}</span></label>`).join("")}</div>
-        ${ticked.length ? `<p class="muted small" style="margin:8px 0 4px">Units and settings (optional, all units by default):</p>${settings}` : '<p class="muted small">Tick a subject to choose its units, tier or target grade.</p>'}
-        <label style="max-width:260px;margin-top:6px">Exam series<select data-series><option value="">Not set</option>${SERIES.map(([v, t]) => `<option value="${v}" ${series === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>` : '<p class="muted small">No plan: sees every board and level.</p>'}
-      <div class="row" style="margin-top:8px"><button type="button" class="small" data-plansave>${saveLabel}</button></div>`;
-    const keepOpen = new Set([...box.querySelectorAll("details.subset[open]")].map((d) => d.dataset.c));
+    box.innerHTML = `<h5>1. Exam board and level</h5><div class="planpick">${Object.entries(DATA_ALL).flatMap(([b, B]) => Object.keys(B.levels).map((l) => `<label class="tick"><input type="checkbox" data-tr="${b}/${l}" ${tr.has(b + "/" + l) ? "checked" : ""}> ${esc(trackName(b + "/" + l))}</label>`)).join("")}</div>
+      ${tracks.length ? `<h5>2. Subjects <span class="muted">none ticked means every subject</span></h5><div class="planpick">${subjOpts().map(({ n, c }) => `<label class="tick"><input type="checkbox" data-sb="${c}" ${sb.has(c) ? "checked" : ""}> ${esc(n)} <span class="muted">${c}</span></label>`).join("")}</div>
+        ${ticked.length ? `<h5>3. Units and target grade <span class="muted">untick the units they don't take</span></h5>${settings}` : '<p class="muted small">Tick a subject to choose its units and target grade.</p>'}
+        <label style="max-width:260px;margin-top:6px">Exam series<select data-series><option value="">Not set</option>${SERIES.map(([v, t]) => `<option value="${v}" ${series === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>` : '<p class="muted small">Nothing ticked: the student sees every subject and unit. Tick a board and level to choose subjects, then units.</p>'}
+      <div class="row" style="margin-top:10px" ${saveLabel ? "" : "hidden"}><button type="button" data-plansave>${saveLabel}</button></div>`;
+    box.querySelectorAll("details.subset").forEach((d) => d.addEventListener("toggle", () => (d.open ? open.add(d.dataset.c) : open.delete(d.dataset.c))));
     box.querySelectorAll("[data-tr]").forEach((i) => i.addEventListener("change", () => { i.checked ? tr.add(i.dataset.tr) : tr.delete(i.dataset.tr); draw(); }));
-    box.querySelectorAll("[data-sb]").forEach((i) => i.addEventListener("change", () => { i.checked ? sb.add(i.dataset.sb) : sb.delete(i.dataset.sb); draw(); }));
+    box.querySelectorAll("[data-sb]").forEach((i) => i.addEventListener("change", () => { i.checked ? (sb.add(i.dataset.sb), open.add(i.dataset.sb)) : sb.delete(i.dataset.sb); draw(); }));
     box.querySelectorAll("[data-un]").forEach((i) => i.addEventListener("change", () => { const c = i.dataset.un, all = [...box.querySelectorAll(`[data-un="${c}"]`)], on = all.filter((x) => x.checked).map((x) => x.value);
       if (!on.length) { i.checked = true; return; } units[c] = new Set(on); if (on.length === all.length) delete units[c]; i.closest("details").querySelector("summary .muted").textContent = units[c] ? `${on.length} of ${all.length} units` : "all units"; }));
     box.querySelectorAll("[data-tier]").forEach((bt) => bt.addEventListener("click", () => { const c = bt.dataset.c, re = new RegExp("\\(" + bt.dataset.tier + "\\)"), all = [...box.querySelectorAll(`[data-un="${c}"]`)];
@@ -3294,7 +3319,6 @@ function planEditor(box, plan, onSave, saveLabel) {
     box.querySelectorAll("[data-tg]").forEach((sl) => sl.addEventListener("change", () => { if (sl.value) targets[sl.dataset.tg] = sl.value; else delete targets[sl.dataset.tg]; }));
     box.querySelectorAll("[data-pv]").forEach((sl) => sl.addEventListener("change", () => { if (sl.value) versions[sl.dataset.pv] = sl.value; else delete versions[sl.dataset.pv]; }));
     box.querySelector("[data-series]")?.addEventListener("change", (e) => (series = e.target.value));
-    void keepOpen;
     box.querySelector("[data-plansave]").addEventListener("click", () => { const tracks = [...tr]; const codes = planCodes(tracks, []), subjects = [...sb].filter((c) => codes.includes(c));
       if (!tracks.length) return onSave(null);
       const out = { tracks, subjects, codes: planCodes(tracks, subjects) };
