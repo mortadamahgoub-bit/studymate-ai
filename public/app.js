@@ -270,7 +270,7 @@ function show(k) {
   if (!TABS.some((t) => t[0] === k) || document.querySelector(`#tabs [data-k="${k}"]`)?.hidden) k = "home";
   document.querySelectorAll("#tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.k === k));
   document.querySelectorAll(".pane").forEach((p) => p.classList.toggle("on", p.id === "p-" + k));
-  const was = local.get("tab", ""); $("tabSel").value = k; local.set("tab", k); onShow[k]?.(); if (was === "gen" && k !== "gen") renderChatCount();
+  $("tabSel").value = k; local.set("tab", k); onShow[k]?.();
 }
 $("tabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { show(b.dataset.k); closeSide(); } });
 // Sidebar on phones
@@ -303,7 +303,6 @@ $("starters").addEventListener("click", (e) => { const b = e.target.closest("but
   $("askIn").value = b.textContent + (t ? ` (topic: ${t})` : ""); $("askIn").focus(); });
 // Every visit starts with a fresh chat. Earlier chats are kept per subject (the last 50) and can be reopened.
 let chatId = null;
-const openId = () => chatId;
 const chatHistory = () => {
   const k = ctx().key, old = local.get("chat:" + k, null);
   if (old?.length) { const h = local.get("chats:" + k, []); h.unshift({ id: rid(), d: Date.now(), msgs: old }); local.set("chats:" + k, h.slice(0, KEEP)); local.set("chat:" + k, null); }
@@ -311,13 +310,12 @@ const chatHistory = () => {
 };
 function loadChat() { chat = []; chatId = null; $("chatList").hidden = true; renderChat(); renderChatCount(); }
 function renderChatCount() {
-  const g = genOn(), h = g ? genChats() : chatHistory(), chatId = g ? gen.id : openId();
+  const h = chatHistory();
   $("sideChats").innerHTML = h.length ? h.slice(0, KEEP).map((c) => { const first = c.msgs.find((m) => m.role === "user"); return `<button type="button" class="chatitem${c.id === chatId ? " on" : ""}" data-chat="${c.id}" title="${esc(new Date(c.d).toLocaleString())}">${esc((first?.text || "Chat").slice(0, 60))}</button>`; }).join("")
-    : `<span class="muted">${g ? "Your AI chats" : "Your chats for this subject"} appear here.</span>`;
+    : '<span class="muted">Your chats for this subject appear here.</span>';
 }
 $("sideChats").addEventListener("click", (e) => {
   const b = e.target.closest("[data-chat]"); if (!b) return;
-  if (genOn()) { openGen(b.dataset.chat); closeSide(); return; }
   const c = chatHistory().find((x) => x.id === b.dataset.chat); if (!c) return;
   chat = c.msgs; chatId = c.id; show("ask"); renderChat(); renderChatCount(); closeSide();
   setTimeout(() => $("log").lastElementChild?.scrollIntoView({ block: "nearest" }), 30);
@@ -3479,7 +3477,7 @@ async function syncNow(k = ctx().key) {
     local.set("synced:" + k, known); local.set("syncDel:" + k, left); syncAt = Date.now();
     if (r.full && !syncFull) toast("Your account's space for chats and notes is full, so the newest ones are only on this device. Delete some old chats to make room.", 9000);
     syncFull = !!r.full;
-    if (k === GEN_KEY && genOn()) renderChatCount(); if (k === ctx().key) { renderChatCount(); if ($("p-notes").classList.contains("on")) renderNotesList(); if ($("p-sheets").classList.contains("on")) showSheet(); }
+    if (k === GEN_KEY && genOn()) renderGenList(); if (k === ctx().key) { renderChatCount(); if ($("p-notes").classList.contains("on")) renderNotesList(); if ($("p-sheets").classList.contains("on")) showSheet(); }
   } finally { syncBusy = false; if (syncAgain) { syncAgain = false; syncSoon(200, k); } }
 }
 // Every subject that has something on this device (used once, when the student turns saving on).
@@ -3796,7 +3794,7 @@ $("genIdeas").addEventListener("click", (e) => { const b = e.target.closest("but
 const genGrow = () => { const t = $("genIn"); t.style.height = "auto"; t.style.height = Math.min(220, t.scrollHeight) + "px"; };
 $("genIn").addEventListener("input", genGrow);
 onShow.gen = async () => {
-  renderGen(); renderChatCount(); syncSoon(100, GEN_KEY);
+  renderGen(); renderGenList(); syncSoon(100, GEN_KEY);
   const r = await fetch("/api/general").catch(() => null); if (!r) return;
   if (r.status === 403) { if (genOn()) show("home"); return; }
   if (r.ok) { genInfo = await r.json(); drawGenModel(); }
@@ -3818,7 +3816,7 @@ document.addEventListener("click", (e) => { if (!$("genModels").hidden && !e.tar
 
 const genActs = (m, last) => `<div class="acts noprint">${m.model ? `<span class="by">${esc(m.model)}</span>` : ""}<button type="button" class="ghost small" data-g="copy">Copy</button>${speakBtn()}${last ? '<button type="button" class="ghost small" data-g="again">Try again</button>' : ""}</div>`;
 function renderGen() {
-  const l = gen.msgs; $("genHero").hidden = l.length > 0; $("genDel").hidden = !gen.id;
+  const l = gen.msgs; $("genHero").hidden = l.length > 0;
   $("genLog").innerHTML = l.map((m, i) => m.role === "user"
     ? `<div class="msg me">${(m.docs || []).map(docChip).join("")}${Array.isArray(m.imgs) ? m.imgs.map((x) => `<img src="${x.url}" alt="Your photo">`).join("") : m.imgs ? `<span style="opacity:.8">[${m.imgs} photo${m.imgs > 1 ? "s" : ""}]</span><br>` : ""}${esc(m.text).replace(/\n/g, "<br>")}</div>`
     : `<div class="msg ai md" data-n="${i}">${m.wait ? (m.text ? md(m.text) : '<span class="spin"></span>Thinking…') : md(m.text) + genActs(m, i === l.length - 1 && !genStop)}</div>`).join("");
@@ -3831,11 +3829,30 @@ $("genLog").addEventListener("click", (e) => {
 });
 function saveGen(c) {
   const h = genChats(), msgs = c.msgs.slice(-40).map((m) => ({ role: m.role, text: m.text, imgs: m.imgs ? (m.imgs.length ?? m.imgs) : 0, docs: m.docs?.map((d) => d.name || d), model: m.model }));
-  c.id ||= rid(); local.set("chats:" + GEN_KEY, [{ id: c.id, d: Date.now(), msgs }, ...h.filter((x) => x.id !== c.id)].slice(0, KEEP)); renderChatCount(); syncSoon(1500, GEN_KEY);
+  c.id ||= rid(); local.set("chats:" + GEN_KEY, [{ id: c.id, d: Date.now(), msgs }, ...h.filter((x) => x.id !== c.id)].slice(0, KEEP)); renderGenList(); syncSoon(1500, GEN_KEY);
 }
-function newGen() { gen = { id: null, msgs: [] }; genFiles = []; drawGenFiles(); renderGen(); renderChatCount(); $("genIn").focus(); }
-function openGen(id) { const c = genChats().find((x) => x.id === id); if (!c) return; if (gen.id !== id) gen = { id, msgs: c.msgs }; renderGen(); renderChatCount(); setTimeout(() => $("genLog").lastElementChild?.scrollIntoView({ block: "end" }), 30); }
-$("genDel").addEventListener("click", () => { if (!gen.id || !confirm("Delete this chat?")) return; genStop?.abort(); local.set("chats:" + GEN_KEY, genChats().filter((x) => x.id !== gen.id)); forgetItem("chats", gen.id, GEN_KEY); gen.gone = true; newGen(); });
+function newGen() { gen = { id: null, msgs: [] }; genFiles = []; drawGenFiles(); renderGen(); renderGenList(); $("genIn").focus(); }
+function openGen(id) { const c = genChats().find((x) => x.id === id); if (!c) return; if (gen.id !== id) gen = { id, msgs: c.msgs }; renderGen(); renderGenList(); setTimeout(() => $("genLog").lastElementChild?.scrollIntoView({ block: "end" }), 30); }
+// The AI chats' own list, inside the AI chat page (the tutor's chats stay in the menu). On phones a button opens it.
+const genTitle = (c) => { const m = c.msgs.find((x) => x.role === "user"); return (m?.text || "Chat").slice(0, 80); };
+function renderGenList() {
+  const all = genChats(), q = $("genFind").value.trim().toLowerCase(), l = q ? all.filter((c) => c.msgs.some((m) => String(m.text).toLowerCase().includes(q))) : all;
+  $("genCount").textContent = all.length ? ` (${all.length})` : ""; $("genFind").hidden = all.length < 5 && !q;
+  const today = todayStr(), yest = todayStr(new Date(Date.now() - DAY)), when = (d) => { const t = todayStr(new Date(d)); return t === today ? "Today" : t === yest ? "Yesterday" : "Earlier"; }; let head = "";
+  $("genList").innerHTML = l.length ? l.map((c) => { const w = when(c.d), h = w !== head ? `<span class="muted small">${(head = w)}</span>` : ""; return `${h}<div class="genrow${c.id === gen.id ? " on" : ""}"><button type="button" class="chatitem" data-open="${esc(c.id)}">${esc(genTitle(c))}</button><button type="button" class="genx" data-del="${esc(c.id)}" aria-label="Delete ${esc(genTitle(c))}" title="Delete">×</button></div>`; }).join("")
+    : `<span class="muted small">${q ? "No chats match." : "Your AI chats are kept here."}</span>`;
+}
+const genSide = (open) => { $("genSide").classList.toggle("open", open); $("genShow").setAttribute("aria-expanded", open); };
+$("genShow").addEventListener("click", () => genSide(!$("genSide").classList.contains("open")));
+$("genFind").addEventListener("input", renderGenList);
+$("genNew").addEventListener("click", () => { genSide(false); newGen(); });
+$("genList").addEventListener("click", (e) => {
+  const o = e.target.closest("[data-open]"), d = e.target.closest("[data-del]")?.dataset.del;
+  if (o) { genSide(false); openGen(o.dataset.open); }
+  if (!d || !confirm("Delete this chat?")) return;
+  local.set("chats:" + GEN_KEY, genChats().filter((x) => x.id !== d)); forgetItem("chats", d, GEN_KEY);
+  if (gen.id === d) { genStop?.abort(); gen.gone = true; newGen(); } else renderGenList();
+});
 
 async function genSend() {
   if (genStop) return;
