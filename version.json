@@ -1,5 +1,5 @@
 {
-  "version": "3.17.1",
+  "version": "3.18.1",
   "notes": "Making new flashcards keeps everything the free AI wrote, and cards from questions you missed show their options, table or picture.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
@@ -9,7 +9,7 @@
     },
     {
       "path": "README.txt",
-      "sha256": "ec67ad8c32290a1509e5d0cd1106a3c89028804e4c84cf87eb15d8abb4a02d31"
+      "sha256": "38ad89c6724f1ec92cabbf2cd17434f06729316d9f0f228a9fd1e9d88a9a0b81"
     },
     {
       "path": "accounts.mjs",
@@ -37,11 +37,11 @@
     },
     {
       "path": "pastpapers.mjs",
-      "sha256": "373d1731d60b8ce608be0e2371d8071ec33f040412ba859f1a377c551a588d90"
+      "sha256": "7d5d0839a3fe6ac66c0dbef894fef2836c253d6e2a482754a75a7c16b1125b86"
     },
     {
       "path": "public/app.js",
-      "sha256": "a024e5e856dfce69e98ff804702608eeabfe13b6a117d2fd441f9b7a9627aab0"
+      "sha256": "239687a2f3d477c516bac8762e4a12f51a1b598e44700b1c3db6f706088322fd"
     },
     {
       "path": "public/icons/apple-touch-icon.png",
@@ -61,7 +61,7 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "bc33bd7903d27b77b00806a8166a1e2bf3c777936fbcfa7fff493c396577a146"
+      "sha256": "f70649fce0e4c4150d5a9f871dee48527b76b153b76eef24912b955e2559101d"
     },
     {
       "path": "public/manifest.webmanifest",
@@ -285,7 +285,7 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "f4fa50b434de718a2971933d75ef0251f75dc80eedec7de11145655fe6696d54"
+      "sha256": "49983b455b41799fd6267033befdf45918b0d0ba4f299d287b2d66713a8f625b"
     },
     {
       "path": "store.mjs",
@@ -294,6 +294,90 @@
     {
       "path": "sync.mjs",
       "sha256": "481f258268e8f9e119e186a0fcf853d43072a05a94094580189dd2de04eec675"
+    },
+    {
+      "path": "topicindex/0417.json",
+      "sha256": "c6bf0437f2b53572af49564501d41776339712f48ac4772de09947eb7d2bb10f"
+    },
+    {
+      "path": "topicindex/0478.json",
+      "sha256": "426ceda10ae7865e1368acb43cf1e22926b7af7228ade0e1a4db57130964053a"
+    },
+    {
+      "path": "topicindex/0580.json",
+      "sha256": "218d3286cd3410df4697d6dce6069c671754548dcbf7b9d67d7bb7c9542a36a0"
+    },
+    {
+      "path": "topicindex/0610.json",
+      "sha256": "db1d945c338f8745e14a042af67d33298e6aa23fd7c92b7ad66bcd1495b4d317"
+    },
+    {
+      "path": "topicindex/0620.json",
+      "sha256": "7eeeb3c70858c45e94be7216c4e720b4d25695a216b60b6f6d15e57d605386cc"
+    },
+    {
+      "path": "topicindex/0625.json",
+      "sha256": "f83885700940ee06bb263230e83d64a0a6820be0c19dcbf410f2a7595c56a5d2"
+    },
+    {
+      "path": "topicindex/4BI1.json",
+      "sha256": "5419a9595048dbc53fdb2af7ecf8dde90022c60b584e3127b8040eeb7e37dd34"
+    },
+    {
+      "path": "topicindex/4CH1.json",
+      "sha256": "5bf70425755265e5ef3fd1cec07209557ab74ef115f6b0470f581f3321e406a6"
+    },
+    {
+      "path": "topicindex/4CP0.json",
+      "sha256": "2a3c5952381a1a4637652e3bb315d0356a7eb6d8dda36df08b8435dfa65d7d6a"
+    },
+    {
+      "path": "topicindex/4IT1.json",
+      "sha256": "f32892b4b5c80ca2abed48c2b1b670f060e890b268f310aa577a5bcd8b633c3f"
+    },
+    {
+      "path": "topicindex/4MA1.json",
+      "sha256": "75a3ec4d732213395ba51dac5a3dd55afe479f472d022ebf47f63ad0430ff603"
+    },
+    {
+      "path": "topicindex/4PH1.json",
+      "sha256": "85b49d8f3eb9f5d5a77b88da9e241ab70ec3c642d8edc1b1cbe24a3b4c1d1c6f"
+    },
+    {
+      "path": "topicindex/9700.json",
+      "sha256": "c6598e245c11e5d14e9973a0b670f5bc4a1ba382daa6a7959b41ed104e94731f"
+    },
+    {
+      "path": "topicindex/9701.json",
+      "sha256": "d230221c120333b708f80eb1a727c3458ff1e5c75a23048fc56d78d2166998c7"
+    },
+    {
+      "path": "topicindex/9702.json",
+      "sha256": "9b20cfc51bf4a1d5eb4ae6930b0f72cc1c727a947c8f87d7df2d8afa750aa028"
+    },
+    {
+      "path": "topicindex/9709.json",
+      "sha256": "8f01ff5f019dbe3fede7650d56d81f472f18c594d273d0316b89e83a8ca5488a"
+    },
+    {
+      "path": "topicindex/YBI11.json",
+      "sha256": "31712acc457fc89748bfc024001770b8c09d9b323e3dc66cc4e44723f4520db2"
+    },
+    {
+      "path": "topicindex/YCH11.json",
+      "sha256": "fdcd77ebaaaa1ebe81be04457922c7081310520ce4c5784553757f4cfa8be12a"
+    },
+    {
+      "path": "topicindex/YMA01.json",
+      "sha256": "37fcf5abcabee3d66bcc9c44a25133ee45a667d38fea45e3b7b25b5eac37e95d"
+    },
+    {
+      "path": "topicindex/YPH11.json",
+      "sha256": "a15107a9b17b4ad4518b11dfd5ef730ba341c20e29554760cded294bd72ad6d7"
+    },
+    {
+      "path": "topicindex.mjs",
+      "sha256": "eab462b5ba07ac85d4118ab3bbccdae10922ba366088ea826a92da6ba930798f"
     }
   ]
 }
