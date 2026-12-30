@@ -40,7 +40,7 @@ Learn
 Practise
 - Quiz me        : exam-style questions, marked for you. Send a quiz to a friend.
 - Mock exam      : real papers with the official time limit and a grade estimate.
-- By topic       : every past-paper question on a topic.
+- By topic       : every past-paper question on a topic, from all the open papers, as printed.
 - My level       : practice gets harder or easier as you answer.
 - Write by hand  : answer on the screen with a pen or finger.
 - Mark my work   : photo or typed answer, marked line by line, with a model answer.

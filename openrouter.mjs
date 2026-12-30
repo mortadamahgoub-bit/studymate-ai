@@ -87,9 +87,11 @@ export function toOpenAI(system, messages) {
 }
 
 export class ORError extends Error {
-  constructor(status, message) { super(message); this.status = status; }
+  // own: the message was written for the student, so show it instead of guessing one from the status.
+  constructor(status, message, own = false) { super(message); this.status = status; this.own = own; }
 }
 export function orErrText(e) {
+  if (e?.own) return e.message;
   const s = e?.status;
   if (s === 401) return "Your OpenRouter key was not accepted. Open Settings and paste a valid key from openrouter.ai/keys.";
   if (s === 402) return "That model needs OpenRouter credit. Pick a free model in Settings, or add credit at openrouter.ai.";
@@ -114,7 +116,9 @@ async function post(key, body, signal) {
 
 // Streams the answer; onText gets each piece. Returns { finish }.
 export async function streamChat(key, { model, system, messages, signal, onText, onModel, job = "chat" }) {
-  const r = await post(key, { models: modelList(model, messages, job), messages: toOpenAI(system, messages), stream: true }, signal);
+  return readStream(await post(key, { models: modelList(model, messages, job), messages: toOpenAI(system, messages), stream: true }, signal), onText, onModel);
+}
+async function readStream(r, onText, onModel) {
   const dec = new TextDecoder(); let buf = "", finish = null, any = false;
   for await (const chunk of r.body) {
     buf += dec.decode(chunk, { stream: true });
@@ -130,17 +134,41 @@ export async function streamChat(key, { model, system, messages, signal, onText,
       if (ch?.finish_reason) finish = ch.finish_reason;
     }
   }
-  if (!any) throw new ORError(502, "The model sent an empty answer. Try again, or pick another model in Settings.");
+  if (!any) throw new ORError(502, "The model sent an empty answer. Try again, or pick another model in Settings.", true);
   return { finish };
 }
 
+// LaTeX commands that begin like a JSON escape: "\times" would otherwise turn into a tab and "imes".
+const TEX = "times|theta|tau|text\\w*|tan|tanh|tfrac|therefore|to|triangle\\w*|frac|beta|bar|begin|binom|boxed|big\\w*|bullet|bf|boldsymbol|because|forall|rho|right\\w*|rm|rangle|Rightarrow|neq|nabla|not|notin";
+const ESC = new RegExp(`\\\\(\\\\|["/]|u[0-9a-fA-F]{4}|(?:${TEX})(?![a-zA-Z])|[bfnrt]|)`, "g");
+const fixEscapes = (t) => t.replace(ESC, (m, x) => (x === "" || (x.length > 1 && !/^u[0-9a-fA-F]{4}$/.test(x)) ? "\\\\" + x : m));
+
+// Rebuilds JSON that has line breaks inside its strings. With partial, an answer that was cut off keeps every finished item.
+function rebuild(t, partial) {
+  let out = "", str = false, safe = null; const stack = [];
+  for (let i = t.search(/[{[]/); i >= 0 && i < t.length; i++) {
+    const c = t[i];
+    if (str) {
+      if (c === "\\") { out += c + (t[++i] ?? ""); continue; }
+      if (c === '"') str = false;
+      out += c < " " ? (c === "\n" ? "\\n" : c === "\t" ? "\\t" : "") : c; continue;
+    }
+    out += c;
+    if (c === '"') str = true;
+    else if (c === "{" || c === "[") stack.push(c === "{" ? "}" : "]");
+    else if (c === "}" || c === "]") { stack.pop(); if (!stack.length) return out; safe = out + [...stack].reverse().join(""); }
+  }
+  return partial ? safe : null;
+}
+
 // Pull a JSON object out of a reply that may have extra words or ``` fences around it.
-export function parseJSON(text) {
-  const t = String(text || "").replace(/^\s*```(?:json)?/i, "").replace(/```\s*$/, "").trim();
+export function parseJSON(text, partial = false) {
+  const t = fixEscapes(String(text || "").replace(/^\s*<think>[\s\S]*?<\/think>/, "").replace(/^\s*```(?:json)?/i, "").replace(/```\s*$/, "").trim());
   try { return JSON.parse(t); } catch {}
   const a = t.indexOf("{"), b = t.lastIndexOf("}");
   if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)); } catch {} }
-  throw new ORError(502, "The model's answer wasn't in the right format. Try again, or pick a stronger model in Settings.");
+  try { const r = rebuild(t, partial); if (r) return JSON.parse(r); } catch {}
+  throw new ORError(502, "The model's answer wasn't in the right format. Try again, or pick a stronger model in Settings.", true);
 }
 
 // Fill in anything the schema requires that a weaker model left out, so the app never breaks on a missing field.
@@ -161,11 +189,10 @@ export function coerce(v, s) {
 
 // Structured answer: asks for JSON that follows the schema. Tries strict JSON mode first, then plain JSON.
 export async function getJSON(key, { model, system, messages, schema, signal, job = "strong" }) {
-  const sys = (system || "") + `\n\nReply with ONLY a JSON object (no other text, no code fences) that follows this JSON Schema exactly:\n${JSON.stringify(schema)}`;
-  const base = { models: modelList(model, messages, job), messages: toOpenAI(sys, messages) };
+  const { base, format } = jsonBody({ model, system, messages, schema, job });
   let r;
   try {
-    r = await post(key, { ...base, response_format: { type: "json_schema", json_schema: { name: "answer", strict: true, schema } } }, signal);
+    r = await post(key, { ...base, ...format }, signal);
   } catch (e) {
     if (![400, 404, 422].includes(e.status)) throw e;
     r = await post(key, base, signal); // this model doesn't do strict JSON; the prompt still asks for it
@@ -174,4 +201,36 @@ export async function getJSON(key, { model, system, messages, schema, signal, jo
   if (j.error) throw new ORError(j.error.code || 502, `OpenRouter error: ${j.error.message}`);
   const text = j.choices?.[0]?.message?.content || "";
   return coerce(parseJSON(text), schema);
+}
+function jsonBody({ model, system, messages, schema, job }) {
+  const sys = (system || "") + `\n\nReply with ONLY a JSON object (no other text, no code fences) that follows this JSON Schema exactly. Inside JSON strings write every LaTeX backslash twice, like \\\\frac.\n${JSON.stringify(schema)}`;
+  return { base: { models: modelList(model, messages, job), messages: toOpenAI(sys, messages) },
+    format: { response_format: { type: "json_schema", json_schema: { name: "answer", strict: true, schema } } } };
+}
+
+// For lists such as flashcards, where some items are better than none. The answer is read as it's written, so if the
+// model stops, breaks or runs past the time limit, every finished item is kept. Only when nothing at all came back is it
+// asked once more, starting with a different model: the free requests are limited, so never more than that.
+export async function getList(key, { model, system, messages, schema, job = "fast", ms = 100000 }) {
+  let last;
+  for (let turn = 0; turn < 2; turn++) {
+    const { base, format } = jsonBody({ model, system, messages, schema, job });
+    if (turn && base.models.length > 1) base.models.push(base.models.shift());
+    const body = { ...base, stream: true, reasoning: { effort: "low" } }, signal = AbortSignal.timeout(ms);   // long thinking is what makes the free models slow
+    let text = "";
+    try {
+      let r;
+      try { r = await post(key, { ...body, ...format }, signal); }
+      catch (e) { if (![400, 404, 422].includes(e.status)) throw e; r = await post(key, { ...base, stream: true }, signal); }
+      await readStream(r, (t) => { text += t; });
+    } catch (e) { last = e.name === "TimeoutError" ? new ORError(408, "Timed out") : e; }
+    if (text) try {
+      const d = parseJSON(text, true), list = Object.keys(schema.properties)[0];
+      const out = coerce(Array.isArray(d) ? { [list]: d } : d, schema);
+      if (out[list].length) return out;
+      last = new ORError(502, "The model sent an empty answer. Try again, or pick another model in Settings.", true);
+    } catch (e) { last ||= e; }
+    if ([401, 402, 429].includes(last?.status)) break;
+  }
+  throw last;
 }
