@@ -879,6 +879,7 @@ dialog.full[open]{display:flex;flex-direction:column;gap:10px}
    <div id="usMain">
    <div class="row" style="justify-content:flex-end;margin-bottom:8px" id="usOwnerBar" hidden><button type="button" class="ghost small" id="usPwChange">Change page password</button><button type="button" class="ghost small" id="usLockNow">Lock the page</button></div>
    <div class="stat" id="usStats"></div>
+   <p class="muted small" id="usAiNote" hidden></p>
    <div class="grid2">
     <div class="tile"><h3 class="serif" style="margin-top:0">Daily AI limit</h3><div class="row"><label style="flex:1">Default for every student<input id="usDef" type="number" min="0" max="2000"></label><button type="button" class="small" id="usDefSave">Save</button></div><p class="muted small" id="usDefNote"></p></div>
     <div class="tile" id="usGenBox"><h3 class="serif" style="margin-top:0">AI chat</h3><p class="muted small" style="margin-top:0">A general AI that isn't about studying. You can always use it.</p><label class="tick"><input type="checkbox" id="usGenAll"> Let students use it too</label><div class="row" style="margin-top:8px"><label style="flex:1">Messages a day for each student<input id="usGenEach" type="number" min="0" max="2000"></label><label style="flex:1">Most for the whole app in a day<input id="usGenCap" type="number" min="0" max="2000"></label><button type="button" class="small" id="usGenSave">Save</button></div><p class="muted small" id="usGenNote"></p></div>

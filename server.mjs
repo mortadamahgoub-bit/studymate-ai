@@ -398,6 +398,13 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { online: ONLINE, me: me?.id || null, role, log: role === "owner" ? (store.get("auditlog.json") || []).slice(0, 50) : [], gen: { ...GEN(), used: u.gen || 0 }, def: defaultLimit(), saved: Number.isFinite(l.def), env: Number(process.env.DAILY_LIMIT) || null, invite: getInviteCode(), inviteFixed: !!process.env.INVITE_CODE,
         users: ACC.admin().map((p) => ({ ...p, used: u.n[p.id] || 0, own: Number.isFinite(l.per?.[p.id]) ? l.per[p.id] : null, limit: limitFor(p.id), owner: isOwnerAcct(p) || (!!me && p.id === me.id && role === "owner") })) });
     }
+    // What's left of the day's AI requests, from OpenRouter itself. Only the owner gets it, not admins, and the key stays here.
+    if (url.pathname === "/api/users/ai" && req.method === "GET") {
+      if (role !== "owner") return send(res, 403, { error: "Only the owner can see this." });
+      if (!orKey()) return send(res, 200, { none: true });
+      try { return send(res, 200, await OR.dailyLeft(orKey())); }
+      catch (e) { console.error("  AI requests left:", e.message); return send(res, 502, { error: e.status === 401 ? "OpenRouter didn't accept the app's key." : "Couldn't get the number from OpenRouter just now." }); }
+    }
     if (url.pathname === "/api/users/one" && req.method === "GET") {
       const id = String(url.searchParams.get("id") || ""), p = ACC.admin().find((x) => x.id === id); if (!p) return send(res, 404, { error: "No such student." });
       return send(res, 200, { ...p, used: usage().n[id] || 0, limit: limitFor(id), own: Number.isFinite(LIM().per?.[id]) ? LIM().per[id] : null, ...studentSummary(id) });
