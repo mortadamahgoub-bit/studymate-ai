@@ -1,6 +1,6 @@
 {
-  "version": "3.17.0",
-  "notes": "Chats and notes can be saved to your account, revision notes for every topic, audio and video lessons, practice that follows your level, writing by hand, and study reminders.",
+  "version": "3.17.1",
+  "notes": "Making new flashcards keeps everything the free AI wrote, and cards from questions you missed show their options, table or picture.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -29,7 +29,7 @@
     },
     {
       "path": "openrouter.mjs",
-      "sha256": "14b1b7688fbf27715a92d3ca94dd685ce81f0aed36e8345f6115309b30aefa98"
+      "sha256": "48ca726cafa8a3cfb97baded13269b18e9ac0ca7de5cd3a3ef537db6e888988c"
     },
     {
       "path": "package.json",
@@ -41,7 +41,7 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "4a3a7d4cb32e358e4c5d925866e4108939bdbeb4e39ce53f0c1063dbcea2dcfe"
+      "sha256": "a024e5e856dfce69e98ff804702608eeabfe13b6a117d2fd441f9b7a9627aab0"
     },
     {
       "path": "public/icons/apple-touch-icon.png",
@@ -61,7 +61,7 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "a029d3a60b05d16f13edc6830de480145d2bdb8244c47296c13ad1c8602cadf1"
+      "sha256": "bc33bd7903d27b77b00806a8166a1e2bf3c777936fbcfa7fff493c396577a146"
     },
     {
       "path": "public/manifest.webmanifest",
@@ -285,7 +285,7 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "5ba63b0cc58c56477789aecf7dcec454413642520860d18ff31ef1b51b69556b"
+      "sha256": "f4fa50b434de718a2971933d75ef0251f75dc80eedec7de11145655fe6696d54"
     },
     {
       "path": "store.mjs",
