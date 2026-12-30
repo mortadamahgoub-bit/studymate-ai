@@ -197,9 +197,10 @@ export function createAccounts(store, getInvite, secure) {
       let code;
       if (!L?.hash) { if (hash(b.account || "", p.salt) !== p.hash) { failed(req, "lock:" + me.id); return { error: "Your account password is wrong.", field: "account" }; } }
       else if (b.old) { if (hash(b.old, L.salt) !== L.hash) { failed(req, "lock:" + me.id); return { error: "The current page password is wrong.", field: "old" }; } }
-      else if (b.code) { const g = normCode(b.code); if (!p.rhash || g.length !== 16 || hash(g, p.rsalt) !== p.rhash) { failed(req, "lock:" + me.id); return { error: "That recovery code is wrong.", field: "code" }; } code = newCode(p); writeList(l); }
+      else if (b.code) { const g = normCode(b.code); if (!p.rhash || g.length !== 16 || hash(g, p.rsalt) !== p.rhash) { failed(req, "lock:" + me.id); return { error: "That recovery code is wrong.", field: "code" }; } }
       else return { error: "Type the current page password, or your recovery code." };
       if (b.password === b.account || hash(b.password, p.salt) === p.hash) return { error: "Use a different password from your account password.", field: "password" };
+      if (L?.hash && !b.old) { code = newCode(p); writeList(l); }        // only now, with nothing left to refuse, is the recovery code used up
       const salt = crypto.randomBytes(16).toString("hex"); store.set("ownerlock.json", { salt, hash: hash(b.password, salt), d: Date.now() });
       for (const s of Object.values(sessions)) delete s.unlock;           // every device has to unlock again with the new one
       const s = sessions[th(tokenOf(req))]; s.unlock = Date.now() + 30 * 60000; saveSessions();

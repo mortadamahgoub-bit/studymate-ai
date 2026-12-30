@@ -1,5 +1,5 @@
 {
-  "version": "3.19.6",
+  "version": "3.19.8",
   "notes": "The Users page shows the owner how many AI requests are left today.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
@@ -13,7 +13,7 @@
     },
     {
       "path": "accounts.mjs",
-      "sha256": "df2b99dd5fbb92fac9a1814c86f1aad9793bee9fc56772b31d612a4bfedc5d7c"
+      "sha256": "0022bba308545247ba391ca40d528b4df6ee942ae678bef4be5fa176a01e42d2"
     },
     {
       "path": "downloader.mjs",
@@ -41,7 +41,7 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "3578a19b395ebb5414b26d5657772c9a4af2cc43e43f0d34841cbb8bcc8186fc"
+      "sha256": "d56e6195b7d38d28f88f323034ad8e23cbb9fbff037723b584fec2c386a45cbf"
     },
     {
       "path": "public/icons/apple-touch-icon.png",
