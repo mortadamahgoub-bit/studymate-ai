@@ -1,5 +1,5 @@
 {
-  "version": "3.19.3",
+  "version": "3.19.7",
   "notes": "Resetting the Users page password: a recovery code is only used up when the reset works.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
@@ -29,7 +29,7 @@
     },
     {
       "path": "openrouter.mjs",
-      "sha256": "a0de2c6430a75e8a490d05c28d84145f19c181f617e7d188f3b5a4dccc120368"
+      "sha256": "e4def69b318585c809b1677ee70aec3f0cc85d6123032b2ffc2f0e1ebfd4e031"
     },
     {
       "path": "package.json",
@@ -41,7 +41,7 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "473d6bc2a4c574a6d8835f2af1162825660a6d3ce7a540eea8147be227373437"
+      "sha256": "641d02ec472b3b907af49fe2e058e47eb69d080941429daca9bdc504321323be"
     },
     {
       "path": "public/icons/apple-touch-icon.png",
@@ -61,7 +61,7 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "c1aadec6f2e3394886a3e71fb8403f5d5df8a562640229b98861e405f572cb1c"
+      "sha256": "a20894e878aaf06150bd4ef81971ad8c3e773473968f735f040fe04eed6334c3"
     },
     {
       "path": "public/manifest.webmanifest",
@@ -285,7 +285,7 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "49f9d34edc8f7960bb77f1e6a187f50f2a686978bc5880ebbdb17001b50e1489"
+      "sha256": "3fa850e239abf8ca1963f9a262b9a065ad9a5b1c1e04bdae5f309a6f60671a27"
     },
     {
       "path": "store.mjs",
