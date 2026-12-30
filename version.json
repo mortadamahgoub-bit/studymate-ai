@@ -1,6 +1,6 @@
 {
   "version": "3.20.0",
-  "notes": "Edexcel AS subjects get notes and limits that match their units. Question pictures and papers are readable on phones. Official answers load reliably.",
+  "notes": "Edexcel AS subjects get notes and limits that match their units. Question pictures and papers are readable on phones, including older ones. Official answers load reliably.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -41,7 +41,7 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "88472a29d1986af3ba5025ffb7b56043a97579e91dd4b31b90990c90a89467da"
+      "sha256": "83250fab533e39a1abb41ac394f6c8b9d1008bd08e874125da3a4f61ecff584e"
     },
     {
       "path": "public/icons/apple-touch-icon.png",
@@ -110,6 +110,10 @@
     {
       "path": "public/notes/map.txt",
       "sha256": "252b7f36e2ce7e34abbcd5f8d09018ac48d5bbb83f53a2c737e6f1daede745d8"
+    },
+    {
+      "path": "public/older.js",
+      "sha256": "2a36251f97681e86f7a0dc920f65483a77ec8c1834340ae8ef3d68ac5542cc84"
     },
     {
       "path": "public/papers.js",
@@ -289,7 +293,7 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "915bc25cfbee74100d2d6a3f7090ad8c0310cff0ca6ab30b8c4dee560fa105aa"
+      "sha256": "9ab5d2998f13f1d9cfa297831052165474721223eb89a9401fd9368630b272c9"
     },
     {
       "path": "store.mjs",

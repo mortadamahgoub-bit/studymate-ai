@@ -388,7 +388,9 @@ $("log").addEventListener("click", async (e) => {
 
 // ---- Upload files (PDF or text) into the chat ----
 let pdfjs = null;
-const loadPdfjs = async () => (pdfjs ||= await import("/vendor/pdfjs.mjs"));
+// Some papers hold scanned pictures in formats that need an extra decoder, loaded only when one turns up; without it they're left out of the page.
+globalThis[Symbol.for("unpdf.loadImageDecoder")] ||= async (name) => (await import("/vendor/pdfjs-decoders.mjs")).loadDecoder(name);
+const loadPdfjs = async () => { if (!pdfjs) { await import("/older.js"); pdfjs = await import("/vendor/pdfjs.mjs"); } return pdfjs; };
 // Past-paper questions are shown as pictures cut from the original paper, so powers, fractions, roots, symbols,
 // diagrams and tables look exactly as printed. The text copy is only a fallback.
 const ppDocs = new Map(), shotCache = new Map();

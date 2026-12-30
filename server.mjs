@@ -638,9 +638,9 @@ const server = http.createServer(async (req, res) => {
       fs.writeFileSync(path.join(dir, name), buf); rescanSoon();
       return send(res, 200, { ok: true });
     }
-    if (req.method === "GET" && url.pathname === "/vendor/pdfjs.mjs") {
+    if (req.method === "GET" && /^\/vendor\/pdfjs(-(decoders|loader|rolldown-runtime|jbig2|jbig2_nowasm_fallback|openjpeg|openjpeg_nowasm_fallback))?\.mjs$/.test(url.pathname)) {
       res.writeHead(200, { "Content-Type": "text/javascript" });
-      return fs.createReadStream(path.join(here, "node_modules", "unpdf", "dist", "pdfjs.mjs")).pipe(res);
+      return fs.createReadStream(path.join(here, "node_modules", "unpdf", "dist", path.basename(url.pathname))).pipe(res);
     }
     if (req.method === "POST" && url.pathname === "/api/library/rescan") { library.scan(); return send(res, 200, { ok: true }); }
     if (req.method === "GET" && url.pathname === "/api/library/search") return send(res, 200, { hits: library.search(url.searchParams.get("q") || "", { code: url.searchParams.get("code"), subject: url.searchParams.get("subject"), types: (url.searchParams.get("types") || "").split(",").map(t => t.trim()).filter(Boolean), k: Math.min(50, Number(url.searchParams.get("k")) || 12), only: planFiles(req, me, url.searchParams.get("code")) }) });
