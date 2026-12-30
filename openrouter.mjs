@@ -116,6 +116,15 @@ async function post(key, body, signal) {
   return r;
 }
 
+// How many AI requests OpenRouter says the whole account has left today (UTC). Asking doesn't use one up.
+export async function dailyLeft(key) {
+  const r = await fetch(OR_URL + "/key", { headers: { "Authorization": `Bearer ${key}` }, signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw new ORError(r.status, `OpenRouter error (${r.status})`);
+  const d = (await r.json()).data?.free_model_daily_requests;
+  if (![d?.limit, d?.remaining].every(Number.isFinite)) throw new ORError(502, "OpenRouter didn't say how many requests are left.");
+  return { left: Math.max(0, Math.min(d.limit, d.remaining)), limit: d.limit };
+}
+
 // Streams the answer; onText gets each piece. Returns { finish }.
 export async function streamChat(key, { model, system, messages, signal, onText, onModel, job = "chat" }) {
   return readStream(await post(key, { models: modelList(model, messages, job), messages: toOpenAI(system, messages), stream: true }, signal), onText, onModel);

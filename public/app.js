@@ -3386,7 +3386,21 @@ async function renderUsers() {
   else $("usDefNote").textContent = !usersData.online ? "Limits apply on the website. The app on this computer has no limit." : usersData.env && !usersData.saved ? `Using ${usersData.env} from DAILY_LIMIT in Render until you save a number here. After that, this number is used.` : "Counts reset at midnight UTC.";
   const today = usersData.users.reduce((a, u) => a + u.used, 0);
   $("usStats").innerHTML = `<div><b>${usersData.users.length}</b>students</div><div><b>${usersData.users.filter((u) => u.seen && Date.now() - u.seen < 7 * DAY).length}</b>active this week</div><div><b>${today}</b>AI requests today</div><div><b>${usersData.users.filter((u) => u.paused).length}</b>paused</div>`;
-  drawUsers();
+  drawUsers(); $("usAiNote").hidden = true; if (own) aiLeft();
+}
+// The exact number left today, from OpenRouter. It's asked for separately so a slow answer doesn't hold up the page.
+async function aiLeft() {
+  $("usAiLeft")?.remove();
+  const box = document.createElement("div"), note = $("usAiNote"); note.hidden = true; box.id = "usAiLeft"; box.innerHTML = '<b>…</b>AI requests left today'; $("usStats").append(box);
+  const j = await fetch("/api/users/ai").then((r) => r.json()).catch(() => ({ error: "Couldn't get the number from OpenRouter just now." }));
+  if (!box.isConnected) return;   // the page was drawn again meanwhile
+  if (j.none) return box.remove();
+  const ok = Number.isFinite(j.left), at = new Date(); at.setUTCHours(24, 0, 0, 0);
+  box.firstChild.textContent = ok ? `${j.left} of ${j.limit}` : "–";
+  const hm = (t) => t.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  note.textContent = ok ? `The number left is OpenRouter's own count for the whole app, checked at ${hm(new Date())}. It renews every day at ${hm(at)} your time. Only you see it. ` : (j.error || "Couldn't get the number from OpenRouter just now.") + " ";
+  const again = document.createElement("button"); again.type = "button"; again.className = "linkbtn"; again.textContent = "Check again"; again.addEventListener("click", aiLeft); note.append(again);
+  note.hidden = false;
 }
 const endsLabel = (u) => (u.lenDays ? `<span class="muted">${u.lenDays} days after first sign-in</span>` : !u.ends ? '<span class="muted">No end</span>' : u.ended ? '<span class="pill">Ended</span>' : `${Math.ceil((u.ends - Date.now()) / DAY)} days left`);
 function drawUsers() {
