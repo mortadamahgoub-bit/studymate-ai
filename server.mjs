@@ -10,7 +10,7 @@ import { Library, matches } from "./library.mjs";
 import * as X from "./extras.mjs";
 import { createAccounts } from "./accounts.mjs";
 import { openStore } from "./store.mjs";
-import { pickPapers, ppContext, listOfficial, loadOfficial, loadStatus, buildMix, marksReady, practice, officialAnswer, paperList, loadPair, officialUrl, initPaperChecks, splitQuestions } from "./pastpapers.mjs";
+import { pickPapers, ppContext, listOfficial, loadOfficial, loadStatus, buildMix, marksReady, practice, officialAnswer, paperList, loadPair, officialUrl, initPaperChecks, splitQuestions, topicQuestions, onlineUrl } from "./pastpapers.mjs";
 import { Downloader, CATALOG } from "./downloader.mjs";
 import * as OR from "./openrouter.mjs";
 import { createSync } from "./sync.mjs";
@@ -403,7 +403,7 @@ const server = http.createServer(async (req, res) => {
     }
     // Units chosen in the plan: papers outside them are refused, and paper patterns are narrowed to them.
     if (/^\/api\/(pp|mix)(\/|$)/.test(url.pathname) && me?.plan?.units && !isAdmin(req, me)) {
-      const b = req.method === "POST" ? await readBody(req) : {}, code = String(url.searchParams.get("code") || b.code || ""), allow = unitPattern(code, me.plan.units[code]);
+      const b = req.method === "POST" ? await readBody(req) : {}, code = String(url.searchParams.get("code") || b.code || String(url.searchParams.get("rel") || "").match(/^Online\/([^/]+)\//)?.[1] || ""), allow = unitPattern(code, me.plan.units[code]);
       if (allow) {
         const re = new RegExp(allow, "i"), nm = url.searchParams.get("name") || b.name || path.basename(String(url.searchParams.get("rel") || b.rel || ""));
         if (nm && /(que|qp)/i.test(nm) && !re.test(nm)) return send(res, 403, { error: "That paper isn't one of the units in your study plan." });
@@ -433,7 +433,8 @@ const server = http.createServer(async (req, res) => {
       catch (e) { return send(res, 502, { error: "Couldn't get past papers: " + e.message }); }
     }
     if (url.pathname === "/api/pp/pdf" && req.method === "GET") {   // the original paper, so the browser can show questions exactly as printed
-      const rel = String(url.searchParams.get("rel") || ""), f = library.files[rel];
+      const rel = String(url.searchParams.get("rel") || ""); let f = library.files[rel];
+      if (!f) { const u = await onlineUrl(rel).catch(() => ""); if (u) f = { url: u }; }
       if (!f) return send(res, 404, { error: "Not found" });
       if (f.url) {
         try { const r = await fetch(f.url, { headers: { "User-Agent": "Mozilla/5.0 StudyMateAI" }, redirect: "manual", signal: AbortSignal.timeout(60000) }); if (r.status !== 200) throw new Error(String(r.status));
@@ -445,8 +446,13 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname === "/api/pp/practice" && req.method === "POST") {   // real past-paper questions, ones the student hasn't seen first
       const b = await readBody(req);
-      try { return send(res, 200, await practice(library, String(b.code || ""), safePattern(b.m), { kind: ["mcq", "written"].includes(b.kind) ? b.kind : "any", n: Math.max(1, Math.min(20, +b.n || 5)), seen: (Array.isArray(b.seen) ? b.seen : []).slice(-3000).map(String), ids: (Array.isArray(b.ids) ? b.ids : []).slice(0, 20).map(String), prefer: b.prefer === "R" || b.prefer === "std" ? b.prefer : "" })); }
+      try { return send(res, 200, await practice(library, String(b.code || ""), safePattern(b.m), { kind: ["mcq", "written"].includes(b.kind) ? b.kind : "any", n: Math.max(1, Math.min(20, +b.n || 5)), seen: (Array.isArray(b.seen) ? b.seen : []).slice(-3000).map(String), ids: (Array.isArray(b.ids) ? b.ids : []).slice(0, 20).map(String), prefer: b.prefer === "R" || b.prefer === "std" ? b.prefer : "", topics: (Array.isArray(b.topics) ? b.topics : []).slice(0, 80).map(String) })); }
       catch (e) { return send(res, 502, { error: "Couldn't get past papers: " + e.message }); }
+    }
+    if (url.pathname === "/api/pp/topic" && req.method === "POST") {   // every open past-paper question on a topic
+      const b = await readBody(req), q = String(b.q || "").slice(0, 200).trim(); if (!q) return send(res, 400, { error: "Type a topic first." });
+      try { return send(res, 200, await topicQuestions(String(b.code || ""), safePattern(b.m), { q, prefer: b.prefer === "R" || b.prefer === "std" ? b.prefer : "" })); }
+      catch (e) { return send(res, 502, { error: "Couldn't reach the board's website: " + e.message }); }
     }
     if (url.pathname === "/api/pp/question" && req.method === "POST") {   // one question of a paper, for the Practice room walk-through
       const b = await readBody(req), num = String(b.num || "").replace(/\D/g, "");
@@ -457,6 +463,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname === "/api/pp/answer" && req.method === "POST") {
       const b = await readBody(req), rel = String(b.rel || "");
+      if (!library.files[rel] && /^Online\//.test(rel)) { try { await loadPair(library, String(b.code || ""), path.basename(rel)); } catch {} }
       if (!library.files[rel]) return send(res, 404, { error: "That paper is no longer loaded. Get new questions." });
       return send(res, 200, await officialAnswer(library, String(b.code || ""), rel, String(b.num || "").replace(/\D/g, ""), msPart));
     }
@@ -573,7 +580,8 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "POST" && url.pathname === "/api/library/rescan") { library.scan(); return send(res, 200, { ok: true }); }
     if (req.method === "GET" && url.pathname === "/api/library/search") return send(res, 200, { hits: library.search(url.searchParams.get("q") || "", { code: url.searchParams.get("code"), subject: url.searchParams.get("subject"), types: (url.searchParams.get("types") || "").split(",").map(t => t.trim()).filter(Boolean), k: Math.min(50, Number(url.searchParams.get("k")) || 12), only: planFiles(req, me, url.searchParams.get("code")) }) });
     if (req.method === "GET" && url.pathname.startsWith("/file/")) {
-      const v = library.files[decodeURIComponent(url.pathname.slice(6))];
+      const name = decodeURIComponent(url.pathname.slice(6)); let v = library.files[name];
+      if (!v && name.startsWith("Online/")) { const u = await onlineUrl(name).catch(() => ""); if (u) v = { url: u }; }
       if (v?.url) { res.writeHead(302, { Location: v.url }); return res.end(); }   // online papers open on the board's own website
       const f = path.normalize(path.join(LIB_DIR, decodeURIComponent(url.pathname.slice(6))));
       if (!f.startsWith(LIB_DIR + path.sep) || !fs.existsSync(f)) return send(res, 404, { error: "Not found" });
