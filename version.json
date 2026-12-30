@@ -1,6 +1,6 @@
 {
-  "version": "3.18.0",
-  "notes": "Past papers by topic now covers every open paper and shows each question as it is printed. Choosing topics in Practice finds many more questions, and more maths and Cambridge multiple-choice questions are available.",
+  "version": "3.18.1",
+  "notes": "Making new flashcards keeps everything the free AI wrote, and cards from questions you missed show their options, table or picture.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -29,7 +29,7 @@
     },
     {
       "path": "openrouter.mjs",
-      "sha256": "14b1b7688fbf27715a92d3ca94dd685ce81f0aed36e8345f6115309b30aefa98"
+      "sha256": "48ca726cafa8a3cfb97baded13269b18e9ac0ca7de5cd3a3ef537db6e888988c"
     },
     {
       "path": "package.json",
@@ -41,7 +41,7 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "1ce3b2d32f3b30de6b986a0b4f02cc04a7b0437b6725a85b9e7ec0389e5ec052"
+      "sha256": "239687a2f3d477c516bac8762e4a12f51a1b598e44700b1c3db6f706088322fd"
     },
     {
       "path": "public/icons/apple-touch-icon.png",
@@ -61,7 +61,7 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "88806c7f23457b6bf4167d0062576bc60a5f5bee5a8d6f8090e1488ed1111918"
+      "sha256": "f70649fce0e4c4150d5a9f871dee48527b76b153b76eef24912b955e2559101d"
     },
     {
       "path": "public/manifest.webmanifest",
@@ -285,7 +285,7 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "d3b45baca3056954578ccb0b90bcac2ba28e152c395eef2692de0c641463447d"
+      "sha256": "49983b455b41799fd6267033befdf45918b0d0ba4f299d287b2d66713a8f625b"
     },
     {
       "path": "store.mjs",

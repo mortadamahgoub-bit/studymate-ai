@@ -140,6 +140,7 @@ p.lead{color:var(--mute);margin:0 0 22px;font-size:15px}
 .fb{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--soft)}
 .score{font-size:42px;font-weight:700;letter-spacing:-.02em;line-height:1}
 .card{min-height:240px;border-radius:20px;background:var(--accent);color:var(--onaccent);display:grid;place-items:center;text-align:center;padding:28px;font-size:20px;cursor:pointer;margin:12px 0;border:0;width:100%;font-weight:400}
+.card .copts{display:grid;gap:8px;margin-top:18px;text-align:left;font-size:17px}.card>div{max-width:100%;min-width:0}.card table{font-size:16px;text-align:left}
 .card.back{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
 .muted{color:var(--mute);font-size:13px}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:s 1s linear infinite;vertical-align:-2px;margin-right:8px}
@@ -753,6 +754,7 @@ dialog.full[open]{display:flex;flex-direction:column;gap:10px}
    <div class="row"><button id="fReview" type="button">Review due cards</button><button class="ghost" id="fManage" type="button">See all cards</button></div>
    <div id="fBox" style="display:none">
     <button class="card md" id="fCard" type="button"></button>
+    <div class="row muted" id="fNote" style="margin-bottom:10px"></div>
     <div class="row" style="justify-content:space-between">
      <span class="muted" id="fPos"></span>
      <div class="row" id="fBtns"><button class="ghost" id="fAgain" type="button">Again</button><button class="ghost" id="fHard" type="button">Hard</button><button id="fGot" type="button">Got it</button></div>
@@ -765,7 +767,7 @@ dialog.full[open]{display:flex;flex-direction:column;gap:10px}
     <label style="flex:1">Cards<select id="fNum"><option>10</option><option selected>15</option><option>25</option></select></label>
     <button id="fGo" type="button">Add to my deck</button>
    </div>
-   <div class="err" id="fErr"></div>
+   <div class="err" id="fErr" role="status"></div>
   </div>
  </section>
 
