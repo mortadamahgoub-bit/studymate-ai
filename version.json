@@ -1,6 +1,6 @@
 {
-  "version": "3.19.1",
-  "notes": "Making flashcards asks the AI in a simpler, quicker way, and says why if it can't.",
+  "version": "3.19.2",
+  "notes": "Marking and mock exams ask a more reliable AI first.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -29,7 +29,7 @@
     },
     {
       "path": "openrouter.mjs",
-      "sha256": "a0de2c6430a75e8a490d05c28d84145f19c181f617e7d188f3b5a4dccc120368"
+      "sha256": "a883e7374defc1a6801c6a1fa90db93490cb790dc74dd0877474809c60b765ce"
     },
     {
       "path": "package.json",

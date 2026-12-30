@@ -13,7 +13,8 @@ export const OR_MODELS = [
   { id: "openrouter/free", label: "Auto: any model that's available (reads photos)", vision: true },
 ];
 export const OR_DEFAULT = "auto";
-const TEXT_BACKUPS = ["z-ai/glm-5.3:free", "nvidia/nemotron-3-ultra-550b-a55b:free", "openrouter/free"];
+// Super VL comes before GLM so that a second examiner on Nemotron Ultra doesn't fall back to the model that marked first.
+const TEXT_BACKUPS = ["nvidia/nemotron-3.5-super-vl:free", "z-ai/glm-5.3:free", "openrouter/free"];
 const VISION_BACKUPS = ["google/gemma-4-31b-it:free", "nvidia/nemotron-3.5-super-vl:free", "openrouter/free"];
 
 const hasImages = (messages) => messages.some((m) => Array.isArray(m.content) && m.content.some((c) => c.type === "image"));
@@ -23,8 +24,9 @@ const knownVision = (id) => OR_MODELS.find((m) => m.id === id)?.vision ?? catalo
 // Each list is tried in order; OpenRouter moves to the next one if a model is busy or down.
 const JOBS = {
   chat: ["z-ai/glm-5.3:free", "nvidia/nemotron-3-ultra-550b-a55b:free", "openrouter/free"],
-  fast: ["z-ai/glm-5.3:free", "openrouter/free", "nvidia/nemotron-3-ultra-550b-a55b:free"],
-  strong: ["nvidia/nemotron-3-ultra-550b-a55b:free", "z-ai/glm-5.3:free", "openrouter/free"],
+  fast: ["z-ai/glm-5.3:free", "nvidia/nemotron-3.5-super-vl:free", "nvidia/nemotron-3-ultra-550b-a55b:free"],
+  // GLM first: on OpenRouter's own pages (30 December 2026) it answered 99.9% of requests over 3 days, Nemotron 3 Ultra about 8%.
+  strong: ["z-ai/glm-5.3:free", "nvidia/nemotron-3-ultra-550b-a55b:free", "nvidia/nemotron-3.5-super-vl:free"],
   vision: VISION_BACKUPS,
 };
 // Free models come and go, so the list of ones OpenRouter offers right now is checked twice a day.
