@@ -227,7 +227,7 @@ const scoreOf = (t) => { const m = String(t).match(/Score:\s*(\d+(?:\.\d+)?)\s*\
 const topicOf = (t) => (String(t).match(/^\s*Topic:\s*(.+)$/im) || [])[1]?.trim();
 
 // ================= Tabs =================
-const TABS = [["users", "Users"], ["home", "Dashboard"], ["subjects", "My subjects"], ["pp", "Practice"], ["script", "Script checker"], ["room", "Practice room"], ["ask", "Ask"], ["rev", "Revision notes"], ["lessons", "Lessons"], ["notes", "Notes maker"], ["quiz", "Quiz me"], ["mock", "Mock exam"], ["topic", "By topic"], ["mark", "Mark my work"], ["mist", "Mistakes"], ["cards", "Flashcards"],
+const TABS = [["users", "Users"], ["home", "Dashboard"], ["subjects", "My subjects"], ["pp", "Practice"], ["script", "Script checker"], ["room", "Practice room"], ["ask", "Ask"], ["gen", "AI chat"], ["rev", "Revision notes"], ["lessons", "Lessons"], ["notes", "Notes maker"], ["quiz", "Quiz me"], ["mock", "Mock exam"], ["topic", "By topic"], ["mark", "Mark my work"], ["mist", "Mistakes"], ["cards", "Flashcards"],
   ["sheets", "Formula sheets"], ["cmd", "Command words"], ["prac", "Practical skills"], ["essay", "Essay coach"], ["code", "Coding"],
   ["pattern", "Topic patterns"], ["night", "Exam night"], ["plan", "Plan & countdown"], ["progress", "Progress"], ["review", "Review"], ["lib", "Library"]];
 const ICONS = { users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.7.8 2.8 2.5 3 5.2"/>',
@@ -237,6 +237,7 @@ const ICONS = { users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3
   script: '<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8"/>',
   room: '<rect x="3" y="4" width="8" height="16" rx="1.5"/><rect x="13" y="4" width="8" height="16" rx="1.5"/>',
   ask: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
+  gen: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16v4M17 18h4"/>',
   rev: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19a2 2 0 0 0 2 2h13v-2M8 8h7M8 12h5"/>',
   lessons: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="m10.5 8 4 2.5-4 2.5zM8 21h8"/>',
   notes: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
@@ -258,7 +259,7 @@ const ICONS = { users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3
   review: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M8 15l2.5 2.5L16 13"/>',
   lib: '<path d="M4 4h6a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4z"/><path d="M20 4h-6a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h7z"/>',
 };
-const GROUPS = [["", ["home", "ask"]], ["Study", ["rev", "lessons", "pp", "mock", "cards", "script", "mark", "quiz", "mist"]], ["Subjects", ["subjects", "progress", "review", "plan", "room", "lib"]],
+const GROUPS = [["", ["home", "ask", "gen"]], ["Study", ["rev", "lessons", "pp", "mock", "cards", "script", "mark", "quiz", "mist"]], ["Subjects", ["subjects", "progress", "review", "plan", "room", "lib"]],
   ["More tools", ["notes", "sheets", "cmd", "prac", "essay", "code", "topic", "pattern", "night"]], ["Owner", ["users"]]];
 const tabName = (k) => (k === "ask" ? "AI tutor" : TABS.find((t) => t[0] === k)[1]);
 $("tabs").innerHTML = GROUPS.map(([g, ks]) => `<div class="navgroup">${g ? `<span>${g}</span>` : ""}${ks.map((k) => `<button role="tab" type="button" data-k="${k}" aria-selected="false"><svg class="ico" viewBox="0 0 24 24">${ICONS[k]}</svg>${tabName(k)}</button>`).join("")}</div>`).join("");
@@ -269,7 +270,7 @@ function show(k) {
   if (!TABS.some((t) => t[0] === k) || document.querySelector(`#tabs [data-k="${k}"]`)?.hidden) k = "home";
   document.querySelectorAll("#tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.k === k));
   document.querySelectorAll(".pane").forEach((p) => p.classList.toggle("on", p.id === "p-" + k));
-  $("tabSel").value = k; local.set("tab", k); onShow[k]?.();
+  const was = local.get("tab", ""); $("tabSel").value = k; local.set("tab", k); onShow[k]?.(); if (was === "gen" && k !== "gen") renderChatCount();
 }
 $("tabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { show(b.dataset.k); closeSide(); } });
 // Sidebar on phones
@@ -302,6 +303,7 @@ $("starters").addEventListener("click", (e) => { const b = e.target.closest("but
   $("askIn").value = b.textContent + (t ? ` (topic: ${t})` : ""); $("askIn").focus(); });
 // Every visit starts with a fresh chat. Earlier chats are kept per subject (the last 50) and can be reopened.
 let chatId = null;
+const openId = () => chatId;
 const chatHistory = () => {
   const k = ctx().key, old = local.get("chat:" + k, null);
   if (old?.length) { const h = local.get("chats:" + k, []); h.unshift({ id: rid(), d: Date.now(), msgs: old }); local.set("chats:" + k, h.slice(0, KEEP)); local.set("chat:" + k, null); }
@@ -309,12 +311,13 @@ const chatHistory = () => {
 };
 function loadChat() { chat = []; chatId = null; $("chatList").hidden = true; renderChat(); renderChatCount(); }
 function renderChatCount() {
-  const h = chatHistory();
+  const g = genOn(), h = g ? genChats() : chatHistory(), chatId = g ? gen.id : openId();
   $("sideChats").innerHTML = h.length ? h.slice(0, KEEP).map((c) => { const first = c.msgs.find((m) => m.role === "user"); return `<button type="button" class="chatitem${c.id === chatId ? " on" : ""}" data-chat="${c.id}" title="${esc(new Date(c.d).toLocaleString())}">${esc((first?.text || "Chat").slice(0, 60))}</button>`; }).join("")
-    : '<span class="muted">Your chats for this subject appear here.</span>';
+    : `<span class="muted">${g ? "Your AI chats" : "Your chats for this subject"} appear here.</span>`;
 }
 $("sideChats").addEventListener("click", (e) => {
   const b = e.target.closest("[data-chat]"); if (!b) return;
+  if (genOn()) { openGen(b.dataset.chat); closeSide(); return; }
   const c = chatHistory().find((x) => x.id === b.dataset.chat); if (!c) return;
   chat = c.msgs; chatId = c.id; show("ask"); renderChat(); renderChatCount(); closeSide();
   setTimeout(() => $("log").lastElementChild?.scrollIntoView({ block: "nearest" }), 30);
@@ -520,7 +523,7 @@ $("askIn").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shif
 $("askPhoto").addEventListener("click", () => $("askFile").click());
 $("askFile").addEventListener("change", async (e) => { askImgs.push(...await readImages(e.target.files)); e.target.value = ""; thumbs($("askThumbs"), askImgs); });
 $("askIn").addEventListener("paste", async (e) => { const f = [...e.clipboardData.files].filter((x) => x.type.startsWith("image/")); if (f.length) { askImgs.push(...await readImages(f)); thumbs($("askThumbs"), askImgs); } });
-$("askClear").addEventListener("click", () => { chat = []; chatId = null; askDocs = []; renderDocs(); renderChat(); renderChatCount(); show("ask"); closeSide(); $("askIn").focus(); });
+$("askClear").addEventListener("click", () => { if (genOn()) { closeSide(); return newGen(); } chat = []; chatId = null; askDocs = []; renderDocs(); renderChat(); renderChatCount(); show("ask"); closeSide(); $("askIn").focus(); });
 // The message box grows with what you type.
 const grow = () => { const t = $("askIn"); t.style.height = "auto"; t.style.height = Math.min(220, t.scrollHeight) + "px"; };
 $("askIn").addEventListener("input", grow);
@@ -1614,7 +1617,7 @@ $("sSave").addEventListener("click", async () => {
   dlg.close(); checkStatus();
 });
 async function checkStatus() {
-  try { const s = await (await fetch("/api/status")).json(); if (s.needLogin) return location.reload(); svc = s; applyOnline(); $("keyBanner").style.display = s.ready ? "none" : "block"; }
+  try { const s = await (await fetch("/api/status")).json(); if (s.needLogin) return location.reload(); svc = s; document.body.classList.toggle("general", !!s.general); applyOnline(); $("keyBanner").style.display = s.ready ? "none" : "block"; }
   catch { $("keyBanner").style.display = "block"; $("keyBanner").textContent = "The app server isn't running. Double-click START.bat in the StudyMate AI folder."; }
 }
 
@@ -3306,6 +3309,8 @@ async function renderUsers() {
   $("usOwnerBar").hidden = !own; $("usLogBox").hidden = !own;
   $("usDef").disabled = $("usDefSave").disabled = !own; if (!own) { $("usInv").disabled = $("usInvSave").disabled = true; }
   $("usLog").innerHTML = (j.log || []).length ? j.log.map((x) => `<div class="trow"><span><b>@${esc(x.by)}</b> ${esc(x.action)} ${esc(x.target)}</span><span class="muted">${ago(x.d)}</span></div>`).join("") : '<p class="muted">Nothing yet.</p>';
+  $("usGenBox").hidden = !own; $("usGenAll").checked = usersData.gen.all; $("usGenCap").value = usersData.gen.cap;
+  $("usGenNote").textContent = usersData.online ? `${usersData.gen.used} used today, by everyone together. These come out of the same daily AI requests as the study tools, so a low number keeps more for studying.` : "The daily share applies on the website. The app on this computer has no limit.";
   $("usDef").value = usersData.def; $("usInv").value = usersData.invite; $("usInv").disabled = $("usInvSave").disabled = usersData.inviteFixed;
   $("usInvNote").textContent = usersData.inviteFixed ? "Set as INVITE_CODE in Render's settings, so change it there." : "Leave it empty to stop new sign-ups.";
   if (usersData.role === "admin") { $("usDefNote").textContent = "Only the owner can change the default."; $("usInvNote").textContent = "Only the owner can change the invite code."; }
@@ -3474,12 +3479,12 @@ async function syncNow(k = ctx().key) {
     local.set("synced:" + k, known); local.set("syncDel:" + k, left); syncAt = Date.now();
     if (r.full && !syncFull) toast("Your account's space for chats and notes is full, so the newest ones are only on this device. Delete some old chats to make room.", 9000);
     syncFull = !!r.full;
-    if (k === ctx().key) { renderChatCount(); if ($("p-notes").classList.contains("on")) renderNotesList(); if ($("p-sheets").classList.contains("on")) showSheet(); }
+    if (k === GEN_KEY && genOn()) renderChatCount(); if (k === ctx().key) { renderChatCount(); if ($("p-notes").classList.contains("on")) renderNotesList(); if ($("p-sheets").classList.contains("on")) showSheet(); }
   } finally { syncBusy = false; if (syncAgain) { syncAgain = false; syncSoon(200, k); } }
 }
 // Every subject that has something on this device (used once, when the student turns saving on).
 async function syncAll() {
-  const keys = new Set([ctx().key]);
+  const keys = new Set([ctx().key, GEN_KEY]);
   for (const x of Object.keys(localStorage)) { const m = x.startsWith(lkey("")) && x.slice(lkey("").length).match(/^(?:chats|notes|sheet|night):(.+)$/); if (m) keys.add(m[1]); }
   for (const k of keys) { while (syncBusy) await new Promise((ok) => setTimeout(ok, 100)); try { await syncNow(k); } catch {} }
 }
@@ -3778,6 +3783,122 @@ function penToText(ta, question = "", btn, apply) {
 const PEN_BTN = '<svg class="ico" viewBox="0 0 24 24" style="width:16px;height:16px;vertical-align:-3px;margin-right:6px"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Write by hand';
 $("askPen").addEventListener("click", () => penInto(askImgs, $("askThumbs")));
 $("mPen").addEventListener("click", () => penInto(mImgs, $("mThumbs"), esc($("mQ").value)));
+
+// ================= AI chat: a general assistant, nothing to do with the syllabus =================
+// Its chats are kept like the tutor's, under the key "general" instead of a subject, so they save to the account the same way.
+const GEN_KEY = "general", genOn = () => $("p-gen").classList.contains("on");
+const GEN_IDEAS = ["Help me write a message", "Give me ideas for the weekend", "Explain something in the news simply", "Translate something for me", "Help me fix some code"];
+let gen = { id: null, msgs: [] }, genFiles = [], genInfo = { models: [], left: null }, genStop = null;
+const genChats = () => local.get("chats:" + GEN_KEY, []);
+const genModel = () => genInfo.models.find((m) => m.id === local.get("genModel", "auto")) || genInfo.models[0];
+$("genIdeas").innerHTML = GEN_IDEAS.map((s) => `<button type="button">${esc(s)}</button>`).join("");
+$("genIdeas").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { $("genIn").value = b.textContent + ": "; genGrow(); $("genIn").focus(); } });
+const genGrow = () => { const t = $("genIn"); t.style.height = "auto"; t.style.height = Math.min(220, t.scrollHeight) + "px"; };
+$("genIn").addEventListener("input", genGrow);
+onShow.gen = async () => {
+  renderGen(); renderChatCount(); syncSoon(100, GEN_KEY);
+  const r = await fetch("/api/general").catch(() => null); if (!r) return;
+  if (r.status === 403) { if (genOn()) show("home"); return; }
+  if (r.ok) { genInfo = await r.json(); drawGenModel(); }
+};
+function drawGenModel() {
+  const m = genModel(); $("genModelName").textContent = m ? m.label : "No models yet";
+  $("genNote").textContent = "AI can make mistakes, and some models may keep what you send. Don't share private details." + (genInfo.left != null ? ` ${genInfo.left} message${genInfo.left === 1 ? "" : "s"} left today for everyone.` : "");
+  const by = {}; for (const x of genInfo.models) (by[x.maker] ||= []).push(x);
+  $("genModels").innerHTML = Object.entries(by).map(([maker, l]) => `${maker ? `<span class="muted small">${esc(maker)}</span>` : ""}${l.map((x) => `<button type="button" role="option" data-m="${esc(x.id)}" aria-selected="${x === m}"><b>${esc(x.label)}</b><small>${x.id === "auto" ? "Picks a model that's working now" : [x.paid && "uses your Claude credit", x.vision && "reads photos", x.long && "handles long files"].filter(Boolean).join(" · ")}</small></button>`).join("")}`).join("");
+}
+const genPick = (open) => { $("genModels").hidden = !open; $("genModelBtn").setAttribute("aria-expanded", open); if (open) ($("genModels").querySelector('[aria-selected="true"]') || $("genModels").querySelector("button"))?.focus(); };
+$("genModelBtn").addEventListener("click", () => genPick($("genModels").hidden));
+$("genModels").addEventListener("click", (e) => { const b = e.target.closest("[data-m]"); if (!b) return; local.set("genModel", b.dataset.m); drawGenModel(); genPick(false); $("genIn").focus(); });
+$("genModels").addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { genPick(false); $("genModelBtn").focus(); }
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); const l = [...$("genModels").querySelectorAll("button")], i = l.indexOf(document.activeElement); l[(i + (e.key === "ArrowDown" ? 1 : -1) + l.length) % l.length]?.focus(); }
+});
+document.addEventListener("click", (e) => { if (!$("genModels").hidden && !e.target.closest(".modelwrap")) genPick(false); });
+
+const genActs = (m, last) => `<div class="acts noprint">${m.model ? `<span class="by">${esc(m.model)}</span>` : ""}<button type="button" class="ghost small" data-g="copy">Copy</button>${speakBtn()}${last ? '<button type="button" class="ghost small" data-g="again">Try again</button>' : ""}</div>`;
+function renderGen() {
+  const l = gen.msgs; $("genHero").hidden = l.length > 0; $("genDel").hidden = !gen.id;
+  $("genLog").innerHTML = l.map((m, i) => m.role === "user"
+    ? `<div class="msg me">${(m.docs || []).map(docChip).join("")}${Array.isArray(m.imgs) ? m.imgs.map((x) => `<img src="${x.url}" alt="Your photo">`).join("") : m.imgs ? `<span style="opacity:.8">[${m.imgs} photo${m.imgs > 1 ? "s" : ""}]</span><br>` : ""}${esc(m.text).replace(/\n/g, "<br>")}</div>`
+    : `<div class="msg ai md" data-n="${i}">${m.wait ? (m.text ? md(m.text) : '<span class="spin"></span>Thinking…') : md(m.text) + genActs(m, i === l.length - 1 && !genStop)}</div>`).join("");
+}
+$("genLog").addEventListener("click", (e) => {
+  const b = e.target.closest("button"), n = b?.closest("[data-n]")?.dataset.n, m = gen.msgs[n]; if (!m) return;
+  if (b.dataset.g === "copy") navigator.clipboard?.writeText(m.text).then(() => toast("Copied."), () => toast("Couldn't copy."));
+  else if (b.dataset.g === "again") { gen.msgs.splice(+n); genAnswer(); }
+  else if (b.classList.contains("spk")) { if (spkBtn === b) toggleSpeak(null, b); else { if (spkBtn) spkBtn.textContent = "🔊 Read aloud"; speak(m.text, b); } }
+});
+function saveGen(c) {
+  const h = genChats(), msgs = c.msgs.slice(-40).map((m) => ({ role: m.role, text: m.text, imgs: m.imgs ? (m.imgs.length ?? m.imgs) : 0, docs: m.docs?.map((d) => d.name || d), model: m.model }));
+  c.id ||= rid(); local.set("chats:" + GEN_KEY, [{ id: c.id, d: Date.now(), msgs }, ...h.filter((x) => x.id !== c.id)].slice(0, KEEP)); renderChatCount(); syncSoon(1500, GEN_KEY);
+}
+function newGen() { gen = { id: null, msgs: [] }; genFiles = []; drawGenFiles(); renderGen(); renderChatCount(); $("genIn").focus(); }
+function openGen(id) { const c = genChats().find((x) => x.id === id); if (!c) return; if (gen.id !== id) gen = { id, msgs: c.msgs }; renderGen(); renderChatCount(); setTimeout(() => $("genLog").lastElementChild?.scrollIntoView({ block: "end" }), 30); }
+$("genDel").addEventListener("click", () => { if (!gen.id || !confirm("Delete this chat?")) return; genStop?.abort(); local.set("chats:" + GEN_KEY, genChats().filter((x) => x.id !== gen.id)); forgetItem("chats", gen.id, GEN_KEY); gen.gone = true; newGen(); });
+
+async function genSend() {
+  if (genStop) return;
+  if (genFiles.some((f) => f.loading)) return toast("Wait for the file to finish reading.");
+  const text = $("genIn").value.trim(); if (!text && !genFiles.length) return;
+  const imgs = genFiles.filter((f) => f.url), docs = genFiles.filter((f) => !f.url); genFiles = []; drawGenFiles(); $("genIn").value = ""; genGrow();
+  gen.msgs.push({ role: "user", text: text || (docs.length ? "Tell me about this file." : "Tell me about this picture."), imgs, docs }); genAnswer();
+}
+async function genAnswer() {
+  const c = gen, out = { role: "assistant", text: "", wait: true }, stop = (genStop = new AbortController()), from = Math.max(0, c.msgs.length - 20);
+  // Files are sent with the last few messages only, so a long chat stays small enough to send.
+  const messages = c.msgs.slice(from).map((m, i, l) => {
+    const near = i >= l.length - 5, docs = (m.docs || []).filter((d) => typeof d === "object"), names = (m.docs || []).filter((d) => typeof d === "string" || !near).map((d) => d.name || d);
+    const pics = near ? [...(Array.isArray(m.imgs) ? m.imgs : []), ...docs.flatMap((d) => d.imgs || [])] : [];
+    const t = (near ? docs.map((d) => d.text ? `<document name="${d.name}">\n${d.text}\n</document>\n\n` : `(The file "${d.name}" is a scan: its pages are the attached pictures, in order.)\n\n`).join("") : "") + names.map((n) => `(Earlier I shared the file "${n}", which is no longer attached.)\n\n`).join("") + m.text;
+    return { role: m.role, content: pics.length ? [...imgBlocks(pics), { type: "text", text: t }] : t };
+  }).filter((m) => m.content);
+  while (messages[0]?.role === "assistant") messages.shift();
+  c.msgs.push(out); renderGen(); genBtn(); $("genLog").lastElementChild.scrollIntoView({ block: "nearest" });
+  const box = document.querySelector(".maincol"); let failed = "";
+  try {
+    const res = await fetch("/api/general", { method: "POST", signal: stop.signal, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model: genModel()?.id, messages }) });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Request failed.");
+    if (genInfo.left != null) genInfo.left = Math.max(0, genInfo.left - 1);
+    out.model = decodeURIComponent(res.headers.get("X-Model") || "");
+    const rd = res.body.getReader(), dec = new TextDecoder();
+    for (;;) { const { done, value } = await rd.read(); if (done) break; out.text += dec.decode(value, { stream: true });
+      if (gen === c) { const low = box.scrollHeight - box.scrollTop - box.clientHeight < 120; $("genLog").lastElementChild.innerHTML = md(out.text); if (low) box.scrollTop = box.scrollHeight; } }
+    if (!out.text) failed = "No answer came back. Try again.";
+  } catch (e) { if (!stop.signal.aborted) failed = e.message; }
+  genStop = null; delete out.wait;
+  if (!out.text) {   // nothing came back: give the message back to the person instead of keeping an empty answer
+    c.msgs.pop(); const mine = c.msgs.pop();
+    if (gen === c && !$("genIn").value) { $("genIn").value = mine.text; genFiles = [...(Array.isArray(mine.imgs) ? mine.imgs : []), ...(mine.docs || []).filter((d) => typeof d === "object")]; drawGenFiles(); genGrow(); }
+    if (failed) toast(failed, 9000);
+  }
+  if (c.msgs.length && !c.gone) saveGen(c);
+  if (gen === c) renderGen(); genBtn(); drawGenModel();
+}
+function genBtn() { $("genSend").innerHTML = `<svg class="ico" viewBox="0 0 24 24">${genStop ? '<rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor"/>' : '<path d="M12 19V5M5 12l7-7 7 7"/>'}</svg>`; $("genSend").setAttribute("aria-label", genStop ? "Stop" : "Send"); }
+$("genSend").addEventListener("click", () => (genStop ? genStop.abort() : genSend()));
+$("genIn").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); genSend(); } });
+
+function drawGenFiles() {
+  $("genFiles").innerHTML = genFiles.map((f, n) => `<span class="doc">${f.url ? `<img src="${f.url}" alt="Your photo">` : `📄 <b title="${esc(f.name)}">${esc(f.name)}</b> <span class="muted">${f.loading ? '<span class="spin"></span>' : ""}${esc(f.note)}</span>`}<button type="button" class="ghost" data-n="${n}" aria-label="Remove file">×</button></span>`).join("");
+}
+$("genFiles").addEventListener("click", (e) => { const b = e.target.closest("[data-n]"); if (b) { genFiles.splice(+b.dataset.n, 1); drawGenFiles(); } });
+async function genAdd(files) {
+  const l = [...files], pics = l.filter((f) => /^image\/(png|jpeg|webp|gif)$/.test(f.type));
+  if (pics.length) { genFiles.push(...await readImages(pics)); drawGenFiles(); }
+  for (const f of l.filter((x) => !pics.includes(x))) {
+    if (!/\.(pdf|txt|md|csv|json|js|py|html|css|java|c|cpp)$/i.test(f.name)) { toast(`Can't read ${f.name}. Use a photo, a PDF or a text file.`); continue; }
+    const d = { name: f.name, text: "", imgs: [], loading: true, note: "" }; genFiles.push(d); drawGenFiles();
+    try { Object.assign(d, await fileForAI(f, (n) => { d.note = n; drawGenFiles(); }), { loading: false }); } catch (e) { genFiles = genFiles.filter((x) => x !== d); toast(`Couldn't read ${f.name}: ${e.message}`); }
+    drawGenFiles();
+  }
+}
+$("genAttach").addEventListener("click", () => $("genFile").click());
+$("genFile").addEventListener("change", (e) => { genAdd(e.target.files); e.target.value = ""; });
+$("genIn").addEventListener("paste", (e) => { if (e.clipboardData.files.length) genAdd(e.clipboardData.files); });
+{ const c = document.querySelector("#p-gen .composer"); c.addEventListener("dragover", (e) => { e.preventDefault(); c.classList.add("drop"); }); c.addEventListener("dragleave", () => c.classList.remove("drop")); c.addEventListener("drop", (e) => { e.preventDefault(); c.classList.remove("drop"); genAdd(e.dataTransfer.files); }); }
+// The owner's settings for it, on the Users page.
+$("usGenSave").addEventListener("click", async () => { const r = await post("/api/limits", { gen: { all: $("usGenAll").checked, cap: $("usGenCap").value } }); if (r.ok) { toast($("usGenAll").checked ? "Saved. Students see AI chat the next time they open the app." : "Saved. Only you see AI chat."); renderUsers(); } else toast(r.error || "Couldn't save."); });
 
 // ================= Study reminders =================
 let rmd = null;

@@ -1,6 +1,6 @@
 {
-  "version": "3.18.2",
-  "notes": "Clearer wording: messages now just say AI.",
+  "version": "3.19.0",
+  "notes": "AI chat: a general AI that isn't about studying, with many models to choose from. The owner decides whether students can use it.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -9,7 +9,7 @@
     },
     {
       "path": "README.txt",
-      "sha256": "38ad89c6724f1ec92cabbf2cd17434f06729316d9f0f228a9fd1e9d88a9a0b81"
+      "sha256": "9fdfcff1b7a4d3408bb1c84449435e8f20c4ad54ebb8ff3318bbc89705c25bb6"
     },
     {
       "path": "accounts.mjs",
@@ -29,7 +29,7 @@
     },
     {
       "path": "openrouter.mjs",
-      "sha256": "b111de18030ec090c5867f83b81ded6278fe90da569a71a2a62a435137d31eba"
+      "sha256": "72c6b7399807a0da98c6c9bd02b098ba399610bc06aadea917cab411ce145b5b"
     },
     {
       "path": "package.json",
@@ -41,7 +41,7 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "ae0ea8a7fad472fa9c01883a7809ffb38731ed00a8f1b11d81eca98633281b66"
+      "sha256": "3643b3c32e23e58a550ae418f60b153fc7ee950524457b74809c66acfa3cf30b"
     },
     {
       "path": "public/icons/apple-touch-icon.png",
@@ -61,7 +61,7 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "8389342052e59b8ec444f032991869b60891f185f8359ce3e4232191f2bceb6c"
+      "sha256": "c1aadec6f2e3394886a3e71fb8403f5d5df8a562640229b98861e405f572cb1c"
     },
     {
       "path": "public/manifest.webmanifest",
@@ -285,7 +285,7 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "bf5c903eddfc112103404bcab0e93624dfc10ef370debed300738d195dfae0ef"
+      "sha256": "23da3b9a5b6433596c8b613259e41182cbf4c015035a296f76144f7e089deaea"
     },
     {
       "path": "store.mjs",
@@ -293,7 +293,7 @@
     },
     {
       "path": "sync.mjs",
-      "sha256": "481f258268e8f9e119e186a0fcf853d43072a05a94094580189dd2de04eec675"
+      "sha256": "1c2f6c4b92589f4c9b2ebe97cc9bd2218ef2be48d31c4a3fcae9e37618494a39"
     },
     {
       "path": "topicindex/0417.json",
