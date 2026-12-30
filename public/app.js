@@ -1129,14 +1129,22 @@ const nCards = (n) => `${n} card${n === 1 ? "" : "s"}`;
 $("fGo").addEventListener("click", async () => {
   const topic = $("fTopic").value.trim() || ctx().topic, want = +$("fNum").value, say = (t, bad) => { $("fErr").className = bad ? "err" : "muted"; $("fErr").textContent = t; };
   say(""); if (!topic) return say("Type a topic first.", true);
+<<<<<<< HEAD
   busy($("fGo"), true, "Making cards…"); say("The AI can take a minute or two. Keep this page open.");
+=======
+  busy($("fGo"), true, "Making cards…"); say("The AI can take a minute or two.");
+>>>>>>> origin/claude/project-thread-0vkzj5
   let cards = [], err = null;
   try { cards = (await getJSON({ system: system(), schema: CARD_SCHEMA, effort: "low", partial: true, library: libReq(topic + " definition", ["Syllabus", "Mark scheme", "Book", "Document"], { k: 6 }), prompt:
     `Make ${want} flashcards on "${topic}" for this syllabus: key definitions (worded as the mark scheme wants), equations with units, key facts and processes. Front: a short prompt or question. Back: the exact answer a student should learn, at most 3 lines.` })).cards || []; }
   catch (e) { err = e; }
   const { ai, own } = await fillDeck(cards, want, topic); renderDeck();
   if (!ai && !own) say(err ? err.message : "You already have these cards. Try a more exact topic.", !!err);
+<<<<<<< HEAD
   else if (!ai) say(`${err ? "The AI didn't answer" : "The AI had nothing new"}, so ${nCards(own)} from the app's own revision notes ${own === 1 ? "was" : "were"} added instead.${err ? " What went wrong: " + err.message : ""}`);
+=======
+  else if (!ai) say(`${err ? "The AI didn't answer" : "The AI had nothing new"}, so ${nCards(own)} from the app's own revision notes ${own === 1 ? "was" : "were"} added instead. ${err ? "Try again later for more." : ""}`);
+>>>>>>> origin/claude/project-thread-0vkzj5
   else say(`Added ${nCards(ai + own)}${own ? ` (${own} from the app's own revision notes)` : ""}. They're due now.${ai + own < want ? ` The AI stopped before all ${want}, so press the button again if you want more.` : ""}`);
   busy($("fGo"), false);
 });
