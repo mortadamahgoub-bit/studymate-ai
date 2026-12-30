@@ -1,6 +1,6 @@
 {
-  "version": "3.17.0",
-  "notes": "Chats and notes can be saved to your account, revision notes for every topic, audio and video lessons, practice that follows your level, writing by hand, and study reminders.",
+  "version": "3.19.0",
+  "notes": "AI chat: a general AI that isn't about studying, with a choice of free models. The owner decides whether students can use it.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -9,7 +9,7 @@
     },
     {
       "path": "README.txt",
-      "sha256": "ec67ad8c32290a1509e5d0cd1106a3c89028804e4c84cf87eb15d8abb4a02d31"
+      "sha256": "3f27abe51c95648792f1211d7ebff3e8529bbcbfd86deb6d4929317875ce7e11"
     },
     {
       "path": "accounts.mjs",
@@ -29,7 +29,7 @@
     },
     {
       "path": "openrouter.mjs",
-      "sha256": "14b1b7688fbf27715a92d3ca94dd685ce81f0aed36e8345f6115309b30aefa98"
+      "sha256": "af3c5b83d28c1efba72da0507f8c99ad4aa8f7fb17554fd844a22729559538f9"
     },
     {
       "path": "package.json",
@@ -41,7 +41,7 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "4a3a7d4cb32e358e4c5d925866e4108939bdbeb4e39ce53f0c1063dbcea2dcfe"
+      "sha256": "376c9e2010b978c5169edcf02450f361aa867de88d8a94b91b4f247a79a6cba2"
     },
     {
       "path": "public/icons/apple-touch-icon.png",
@@ -61,7 +61,7 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "a029d3a60b05d16f13edc6830de480145d2bdb8244c47296c13ad1c8602cadf1"
+      "sha256": "b3218bc2ade03b1deda390bd613924b5429d18638c3693a078c5c720a06c8da9"
     },
     {
       "path": "public/manifest.webmanifest",
@@ -285,7 +285,7 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "5ba63b0cc58c56477789aecf7dcec454413642520860d18ff31ef1b51b69556b"
+      "sha256": "2cc89bb167ea37461fbb832d72dcbaa875aa8a4e8345f8565720af6ab2be11d4"
     },
     {
       "path": "store.mjs",
@@ -293,7 +293,7 @@
     },
     {
       "path": "sync.mjs",
-      "sha256": "481f258268e8f9e119e186a0fcf853d43072a05a94094580189dd2de04eec675"
+      "sha256": "1c2f6c4b92589f4c9b2ebe97cc9bd2218ef2be48d31c4a3fcae9e37618494a39"
     }
   ]
 }
