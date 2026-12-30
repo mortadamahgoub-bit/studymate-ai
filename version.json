@@ -1,6 +1,6 @@
 {
-  "version": "3.19.5",
-  "notes": "AI chats have their own list with search, apart from the AI tutor's chats.",
+  "version": "3.19.7",
+  "notes": "Resetting the Users page password: a recovery code is only used up when the reset works.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -13,7 +13,7 @@
     },
     {
       "path": "accounts.mjs",
-      "sha256": "df2b99dd5fbb92fac9a1814c86f1aad9793bee9fc56772b31d612a4bfedc5d7c"
+      "sha256": "0022bba308545247ba391ca40d528b4df6ee942ae678bef4be5fa176a01e42d2"
     },
     {
       "path": "downloader.mjs",
@@ -41,7 +41,7 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "df8f53cb95d83e1958f85ae25613258607a02df377f67718d7be254ef64ca383"
+      "sha256": "641d02ec472b3b907af49fe2e058e47eb69d080941429daca9bdc504321323be"
     },
     {
       "path": "public/icons/apple-touch-icon.png",
