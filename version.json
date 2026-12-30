@@ -1,6 +1,6 @@
 {
-  "version": "3.19.0",
-  "notes": "AI chat: a general AI that isn't about studying, with many models to choose from. The owner decides whether students can use it.",
+  "version": "3.19.1",
+  "notes": "Making flashcards asks the AI in a simpler, quicker way, and says why if it can't.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -29,7 +29,7 @@
     },
     {
       "path": "openrouter.mjs",
-      "sha256": "72c6b7399807a0da98c6c9bd02b098ba399610bc06aadea917cab411ce145b5b"
+      "sha256": "a0de2c6430a75e8a490d05c28d84145f19c181f617e7d188f3b5a4dccc120368"
     },
     {
       "path": "package.json",
@@ -41,7 +41,7 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "3643b3c32e23e58a550ae418f60b153fc7ee950524457b74809c66acfa3cf30b"
+      "sha256": "9e4cf5e295e23d0a703039ac7dcf796468d766a8cd4825c76a8ecd9c410dc7e5"
     },
     {
       "path": "public/icons/apple-touch-icon.png",
@@ -285,7 +285,7 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "23da3b9a5b6433596c8b613259e41182cbf4c015035a296f76144f7e089deaea"
+      "sha256": "49f9d34edc8f7960bb77f1e6a187f50f2a686978bc5880ebbdb17001b50e1489"
     },
     {
       "path": "store.mjs",
