@@ -5,12 +5,12 @@ export const OR_URL = process.env.OPENROUTER_URL || "https://openrouter.ai/api/v
 
 // Free models (checked December 2026). vision = can read photos.
 export const OR_MODELS = [
-  { id: "auto", label: "Best free model for each job (recommended)", vision: true },
-  { id: "z-ai/glm-5.3:free", label: "GLM 5.3 (free, strong all-rounder)", vision: false },
-  { id: "nvidia/nemotron-3-ultra-550b-a55b:free", label: "Nemotron 3 Ultra (free, strong reasoning)", vision: false },
-  { id: "google/gemma-4-31b-it:free", label: "Gemma 4 31B (free, reads photos)", vision: true },
-  { id: "nvidia/nemotron-3.5-super-vl:free", label: "Nemotron 3.5 Super VL (free, reads photos)", vision: true },
-  { id: "openrouter/free", label: "Auto: any free model that's available (reads photos)", vision: true },
+  { id: "auto", label: "Best AI for each job (recommended)", vision: true },
+  { id: "z-ai/glm-5.3:free", label: "GLM 5.3 (strong all-rounder)", vision: false },
+  { id: "nvidia/nemotron-3-ultra-550b-a55b:free", label: "Nemotron 3 Ultra (strong reasoning)", vision: false },
+  { id: "google/gemma-4-31b-it:free", label: "Gemma 4 31B (reads photos)", vision: true },
+  { id: "nvidia/nemotron-3.5-super-vl:free", label: "Nemotron 3.5 Super VL (reads photos)", vision: true },
+  { id: "openrouter/free", label: "Auto: any model that's available (reads photos)", vision: true },
 ];
 export const OR_DEFAULT = "auto";
 const TEXT_BACKUPS = ["z-ai/glm-5.3:free", "nvidia/nemotron-3-ultra-550b-a55b:free", "openrouter/free"];
@@ -66,9 +66,9 @@ export function orErrText(e) {
   if (e?.own) return e.message;
   const s = e?.status;
   if (s === 401) return "Your OpenRouter key was not accepted. Open Settings and paste a valid key from openrouter.ai/keys.";
-  if (s === 402) return "That model needs OpenRouter credit. Pick a free model in Settings, or add credit at openrouter.ai.";
-  if (s === 429) return "The free models are busy or you've hit OpenRouter's free limit (about 20 a minute, plus a daily cap). Wait a minute and try again, or pick another model in Settings. Adding $10 of credit on OpenRouter raises the daily cap.";
-  if (s === 408 || s === 502 || s === 503) return "The free model didn't answer in time. Try again, or pick another model in Settings.";
+  if (s === 402) return "That model needs OpenRouter credit. Pick another model in Settings, or add credit at openrouter.ai.";
+  if (s === 429) return "The AI is busy or has reached its limit (about 20 a minute, plus a daily cap). Wait a minute and try again, or pick another model in Settings. Adding $10 of credit on OpenRouter raises the daily cap.";
+  if (s === 408 || s === 502 || s === 503) return "The AI didn't answer in time. Try again, or pick another model in Settings.";
   if (e?.cause?.code === "ENOTFOUND" || /fetch failed/i.test(e?.message || "")) return "Couldn't reach OpenRouter. Check your internet connection.";
   return e?.message || "Something went wrong.";
 }

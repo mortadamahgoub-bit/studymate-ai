@@ -1,6 +1,6 @@
 {
-  "version": "3.18.1",
-  "notes": "Making new flashcards keeps everything the free AI wrote, and cards from questions you missed show their options, table or picture.",
+  "version": "3.18.2",
+  "notes": "Clearer wording: messages now just say AI.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -29,7 +29,7 @@
     },
     {
       "path": "openrouter.mjs",
-      "sha256": "48ca726cafa8a3cfb97baded13269b18e9ac0ca7de5cd3a3ef537db6e888988c"
+      "sha256": "b111de18030ec090c5867f83b81ded6278fe90da569a71a2a62a435137d31eba"
     },
     {
       "path": "package.json",
@@ -41,7 +41,7 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "239687a2f3d477c516bac8762e4a12f51a1b598e44700b1c3db6f706088322fd"
+      "sha256": "ae0ea8a7fad472fa9c01883a7809ffb38731ed00a8f1b11d81eca98633281b66"
     },
     {
       "path": "public/icons/apple-touch-icon.png",
@@ -61,7 +61,7 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "f70649fce0e4c4150d5a9f871dee48527b76b153b76eef24912b955e2559101d"
+      "sha256": "8389342052e59b8ec444f032991869b60891f185f8359ce3e4232191f2bceb6c"
     },
     {
       "path": "public/manifest.webmanifest",
@@ -285,7 +285,7 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "49983b455b41799fd6267033befdf45918b0d0ba4f299d287b2d66713a8f625b"
+      "sha256": "bf5c903eddfc112103404bcab0e93624dfc10ef370debed300738d195dfae0ef"
     },
     {
       "path": "store.mjs",

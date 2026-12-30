@@ -692,7 +692,7 @@ Put any data, tables (as Markdown tables) or a description of diagrams inside th
   const out = []; for (let i = 0; i < chunks.length; i += 3) out.push(...(await Promise.all(chunks.slice(i, i + 3).map(write))).flat());
   const qs = out.filter((q) => q && q.question && (q.kind !== "mcq" || (q.options.length === 4 && q.correct >= 0 && q.correct < 4)));
   const got = qs.reduce((a, q) => a + q.marks, 0);
-  if (got < p.marks * 0.9) throw new Error(`Only ${got} of the ${p.marks} marks could be written (the free AI may be busy). Try again.`);
+  if (got < p.marks * 0.9) throw new Error(`Only ${got} of the ${p.marks} marks could be written (the AI may be busy). Try again.`);
   return { qs, note: got === p.marks ? "" : `This AI exam came out at ${got} marks instead of ${p.marks}; the score is out of ${got}.` };
 }
 $("mkPaper").addEventListener("change", () => { local.set("mkPaper:" + ctx().key, +$("mkPaper").value); renderMockSources(); });
@@ -1129,14 +1129,14 @@ const nCards = (n) => `${n} card${n === 1 ? "" : "s"}`;
 $("fGo").addEventListener("click", async () => {
   const topic = $("fTopic").value.trim() || ctx().topic, want = +$("fNum").value, say = (t, bad) => { $("fErr").className = bad ? "err" : "muted"; $("fErr").textContent = t; };
   say(""); if (!topic) return say("Type a topic first.", true);
-  busy($("fGo"), true, "Making cards…"); say("The free AI can take a minute or two.");
+  busy($("fGo"), true, "Making cards…"); say("The AI can take a minute or two.");
   let cards = [], err = null;
   try { cards = (await getJSON({ system: system(), schema: CARD_SCHEMA, effort: "low", partial: true, library: libReq(topic + " definition", ["Syllabus", "Mark scheme", "Book", "Document"], { k: 6 }), prompt:
     `Make ${want} flashcards on "${topic}" for this syllabus: key definitions (worded as the mark scheme wants), equations with units, key facts and processes. Front: a short prompt or question. Back: the exact answer a student should learn, at most 3 lines.` })).cards || []; }
   catch (e) { err = e; }
   const { ai, own } = await fillDeck(cards, want, topic); renderDeck();
   if (!ai && !own) say(err ? err.message : "You already have these cards. Try a more exact topic.", !!err);
-  else if (!ai) say(`${err ? "The free AI didn't answer" : "The AI had nothing new"}, so ${nCards(own)} from the app's own revision notes ${own === 1 ? "was" : "were"} added instead. ${err ? "Try again later for more." : ""}`);
+  else if (!ai) say(`${err ? "The AI didn't answer" : "The AI had nothing new"}, so ${nCards(own)} from the app's own revision notes ${own === 1 ? "was" : "were"} added instead. ${err ? "Try again later for more." : ""}`);
   else say(`Added ${nCards(ai + own)}${own ? ` (${own} from the app's own revision notes)` : ""}. They're due now.${ai + own < want ? ` The AI stopped before all ${want}, so press the button again if you want more.` : ""}`);
   busy($("fGo"), false);
 });

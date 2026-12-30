@@ -491,7 +491,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname === "/api/invite" && req.method === "GET") return send(res, 200, { invite: process.env.INVITE_CODE || store.get("settings.json")?.invite || "", fixed: !!process.env.INVITE_CODE });
     if (ONLINE && /^\/api\/(download|library\/upload|library\/rescan)/.test(url.pathname) && req.method === "POST") return send(res, 400, { error: "The online version can't store past-paper PDFs. Use the app on a PC for the Library." });
-    if ((url.pathname === "/api/chat" || url.pathname === "/api/json") && overLimit(me)) return send(res, 429, { error: `You've used today's ${limitFor(me.id)} AI requests. They reset at midnight (UTC). This keeps the shared free AI working for everyone.` });
+    if ((url.pathname === "/api/chat" || url.pathname === "/api/json") && overLimit(me)) return send(res, 429, { error: `You've used today's ${limitFor(me.id)} AI requests. They reset at midnight (UTC). This keeps the shared AI working for everyone.` });
     if (url.pathname === "/api/invite" && req.method === "POST") {
       const b = await readBody(req), v = String(b.invite || "").trim();
       if (process.env.INVITE_CODE) return send(res, 400, { error: "The invite code is set on the online host (INVITE_CODE). Change it there." });
