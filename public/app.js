@@ -280,7 +280,7 @@ function closeSide() { $("side").classList.remove("open"); $("scrim").classList.
 $("menuBtn").addEventListener("click", () => { $("side").classList.add("open"); $("scrim").classList.add("show"); });
 $("scrim").addEventListener("click", closeSide); $("sideClose").addEventListener("click", closeSide);
 // Subject picker (top left)
-function subjLabelUpdate() { const c = ctx(); $("subjLabel").textContent = `${c.label}${c.code ? " (" + c.code + ")" : ""}`; }
+function subjLabelUpdate() { const c = ctx(); const n = c.code ? ` (${c.code})` : ""; $("subjLabel").innerHTML = `<span class="wideonly">${esc(c.label + n)}</span><span class="phoneonly">${esc(c.subject + n)}</span>`; }
 $("subjBtn").addEventListener("click", (e) => { e.stopPropagation(); const p = $("subjPop"); p.hidden = !p.hidden; $("subjBtn").setAttribute("aria-expanded", !p.hidden); });
 $("subjDone").addEventListener("click", () => { $("subjPop").hidden = true; $("subjBtn").setAttribute("aria-expanded", "false"); });
 document.addEventListener("click", (e) => { if (!$("subjPop").hidden && !e.target.closest(".subjwrap")) $("subjDone").click(); });
@@ -443,14 +443,38 @@ async function questionShots(q, keepSpace = false) {
         if (last) h = Math.min(h, Math.max(40, last + 24)); } catch {}
       const c2 = document.createElement("canvas"); c2.width = cw; c2.height = h;
       c2.getContext("2d").drawImage(cv, x0, Math.round(top), cw, h, 0, 0, cw, h);
-      out.push({ src: c2.toDataURL("image/png"), w: cw, h });
+      if (!keepSpace) try { dropAnswerLines(c2); } catch {}
+      out.push({ src: c2.toDataURL("image/png"), w: cw, h: c2.height });
     }
     return out;
   })();
   shotCache.set(key, job); job.catch(() => shotCache.delete(key));
   return job;
 }
-const shotsHTML = (shots, alt) => shots.map((s) => `<img class="qshot" src="${s.src}" alt="${esc(alt)}" style="aspect-ratio:${s.w}/${s.h}">`).join("");
+// Answers are typed on the screen, so long stretches of empty answer lines are closed up. Only rows that are blank or one
+// straight line right across are removed: graph paper, tables and diagrams always have something else in them.
+function dropAnswerLines(c) {
+  const W = c.width, H = c.height, g = c.getContext("2d", { willReadFrequently: true }), px = g.getImageData(0, 0, W, H).data, a = Math.round(W * 0.04), b = Math.round(W * 0.96), B = 26, keep = [];
+  const empty = (y) => { const on = new Set(); for (let x = a; x < b; x++) { const i = (y * W + x) * 4; if (px[i] < 215 || px[i + 1] < 215 || px[i + 2] < 215) on.add(Math.floor((x - a) / (b - a) * B)); } return !on.size || on.size >= B * 0.8; };
+  let y = 0; while (y < H) { const s = y, e = empty(y); while (y < H && empty(y) === e) y++; if (e && y - s > 120) keep.push([s, s + 24], [y - 24, y]); else keep.push([s, y]); }
+  const h = keep.reduce((n, [p, q]) => n + q - p, 0); if (h === H) return;
+  const o = document.createElement("canvas"); o.width = W; o.height = h; const ox = o.getContext("2d"); let at = 0;
+  for (const [p, q] of keep) { ox.drawImage(c, 0, p, W, q - p, 0, at, W, q - p); at += q - p; }
+  c.height = h; g.drawImage(o, 0, 0);
+}
+// Tap a question (or a page) to see it bigger: on a phone the print of an A4 page is too small to read.
+function openZoom(imgs) {
+  let d = $("zmDlg"); if (!d) { d = document.createElement("dialog"); d.id = "zmDlg"; d.className = "full"; d.setAttribute("aria-label", "Bigger picture"); document.body.append(d);
+    d.innerHTML = '<div class="zmbar"><button type="button" class="ghost small" id="zmX">✕ Close</button><span class="grow"></span><button type="button" class="ghost small" id="zmOut" aria-label="Smaller">−</button><button type="button" class="ghost small" id="zmIn" aria-label="Bigger">+</button></div><div class="zmbox" id="zmBox" tabindex="0"></div>';
+    const size = (f) => { const x = $("zmBox"), mid = (x.scrollLeft + x.clientWidth / 2) / x.scrollWidth; d.dataset.w = Math.max(320, Math.min(2200, +d.dataset.w * f)); x.style.setProperty("--w", d.dataset.w + "px"); x.scrollLeft = mid * x.scrollWidth - x.clientWidth / 2; };
+    $("zmX").addEventListener("click", () => d.close()); $("zmIn").addEventListener("click", () => size(1.25)); $("zmOut").addEventListener("click", () => size(0.8)); }
+  d.dataset.w = Math.max(760, Math.min(1100, innerWidth - 40)); $("zmBox").style.setProperty("--w", d.dataset.w + "px"); $("zmBox").innerHTML = imgs.map((i) => `<img src="${i.src}" alt="${esc(i.alt)}">`).join(""); d.showModal(); $("zmBox").scrollTo(0, 0);
+}
+document.addEventListener("click", (e) => {
+  const bt = e.target.closest?.("[data-zoom]"), im = e.target.closest?.("img.qshot,img.pgimg"); if (!bt && (!im || im.closest("#fCard"))) return;
+  openZoom(im ? (im.matches(".pgimg") ? [im] : [...im.parentElement.querySelectorAll("img.qshot")]) : [...$("fCard").querySelectorAll("img.qshot")]);
+});
+const shotsHTML = (shots, alt) => '<p class="zoomtip phoneonly">Tap the picture to make it bigger.</p>' + shots.map((s) => `<img class="qshot" src="${s.src}" alt="${esc(alt)}" style="aspect-ratio:${s.w}/${s.h}">`).join("");
 const MAX_DOC_CHARS = 150000, MAX_SCAN_PAGES = 15;
 // Read a PDF or text file so the AI can use it: its text, or pictures of its pages if it's a scan.
 async function fileForAI(file, onNote = () => {}) {
@@ -873,6 +897,9 @@ summary: 2-3 sentences on strengths and what to fix. tips: up to 4 examiner tips
     const r = await getJSON({ ...args, schema: MOCK_RESULT });
     // MCQ with a known answer is marked by the app, not the AI.
     if (mock.qs) for (const q of r.questions) { const src = mock.qs.find((x, i) => String(x.number || i + 1) === String(q.number)); if (src?.kind === "mcq" && src.pick != null && src.correct != null && !mock.paper) q.awarded = src.pick === src.correct ? src.marks : 0; }
+    // The app adds up the marks itself, and nothing can score more than it is worth.
+    for (const q of r.questions) { const src = mock.qs?.find((x, i) => String(x.number || i + 1) === String(q.number)); if (src) q.max = src.marks; q.awarded = clampMark(q.awarded, q.max); }
+    r.max = Math.max(mock.qs ? mock.qs.reduce((a, q) => a + q.marks, 0) : p.marks, r.questions.reduce((a, q) => a + q.awarded, 0));
     r.total = r.questions.reduce((a, q) => a + q.awarded, 0);
     const view = (dc) => { const pct = r.max ? Math.round((r.total / r.max) * 100) : 0; box.innerHTML = mockLabel() + `<div class="box"><div class="score">${r.total} / ${r.max}</div><p><b>${pct}%</b> · estimated grade <b>${esc(r.grade)}</b> · time used ${used} of ${p.min} min</p>
       ${dcPaperHTML(dc)}<p class="muted">${esc(r.gradeNote)}</p><div class="md">${md(r.summary)}</div>
@@ -1097,7 +1124,7 @@ function renderCard() {
   } else if (c.shot && !flip) {
     const at = ri, here = () => ri === at && !flip && review[ri]?.id === c.id;
     $("fNote").textContent = "Loading the question as printed…";
-    withPaper(c.shot, () => questionShots(c.shot)).then((s) => { if (!here()) return; if (s.length) $("fCard").innerHTML = `<div>${shotsHTML(s, "Question from " + (c.source || "a past paper"))}</div>`; $("fNote").textContent = c.source || ""; })
+    withPaper(c.shot, () => questionShots(c.shot)).then((s) => { if (!here()) return; if (s.length) $("fCard").innerHTML = `<div>${shotsHTML(s, "Question from " + (c.source || "a past paper"))}</div>`; $("fNote").innerHTML = `<span style="flex:1">${esc(c.source || "")}</span>${s.length ? '<button type="button" class="ghost small" data-zoom>Make it bigger</button>' : ""}`; })
       .catch(() => { if (here()) $("fNote").textContent = `Couldn't load the picture of this question, so this is its text only.${c.source ? " It's from " + c.source + "." : ""}`; });
   } else if (!flip && lacksFigure(c)) $("fNote").innerHTML = `<span style="flex:1">This question mentions a table or picture that wasn't saved with it. If you can't answer it without that, remove the card.</span><button type="button" class="ghost small" id="fDrop">Remove card</button>`;
   $("fPos").textContent = `Card ${ri + 1} of ${review.length}` + (flip ? "" : " · tap the card (or press space) to see the answer");
@@ -1154,7 +1181,7 @@ $("shGo").addEventListener("click", async () => {
   if (!libFiles.length) await loadLibFiles();
   const spec = specFile(), what = { both: "all formulas and equations (with units and what each symbol means) and all key definitions", formulas: "all formulas and equations, with units and what each symbol means", defs: "all key definitions, worded exactly as the mark schemes want", facts: "the key facts, processes and diagrams-in-words students must learn" }[$("shType").value];
   const topic = $("shTopic").value.trim();
-  $("shErr").textContent = spec ? `Using ${spec.name}` : "No syllabus for this subject in your Library yet, so this comes from the tutor's own knowledge of the syllabus.";
+  $("shErr").textContent = spec ? `Using ${spec.name}` : officialTopics() ? "Made by the AI from the official topic list for your units. Check exact wording against your textbook." : "Made by the AI from its own knowledge of the syllabus. Check exact wording against your textbook."; $("shErr").className = "muted";
   const out = $("shOut"); out.innerHTML = '<span class="spin"></span>Writing your sheet…'; busy($("shGo"), true, "Writing…");
   try {
     const t = await streamChat({ system: system(), fromFile: spec?.rel, effort: "medium", messages: [{ role: "user", content:
@@ -1604,7 +1631,9 @@ function fillModels() {
   $("sModel").value = svc.models.some((m) => m.id === settings.model) ? settings.model : svc.default;
   $("sHave").textContent = [svc.openrouter && "OpenRouter key saved.", svc.anthropic && "Anthropic key saved."].filter(Boolean).join(" ") || "No key saved yet.";
 }
-$("setBtn").addEventListener("click", async () => { await checkStatus(); fillModels(); $("sDouble").checked = !!settings.doubleCheck; $("sSpeak").checked = !!settings.autoSpeak; renderLanUpd(); renderReset(); renderInvite(); renderLimits(); $("accForm").innerHTML = ""; $("sCustom").value = settings.custom || ""; $("sStyle").value = settings.style; $("sKey").value = ""; $("sErr").textContent = ""; dlg.showModal(); });
+// Keys and models are the owner's business: a student's Settings leaves them out.
+function studentSettings() { const own = document.body.classList.contains("owner"); for (const el of [$("dlg").querySelector("p"), $("sKey").closest("label"), $("sHave"), $("sModel").closest("label"), $("sCustom").closest("label"), $("sCustom").closest("label").nextElementSibling]) el.hidden = !own; }
+$("setBtn").addEventListener("click", async () => { await checkStatus(); studentSettings(); fillModels(); $("sDouble").checked = !!settings.doubleCheck; $("sSpeak").checked = !!settings.autoSpeak; renderLanUpd(); renderReset(); renderInvite(); renderLimits(); $("accForm").innerHTML = ""; $("sCustom").value = settings.custom || ""; $("sStyle").value = settings.style; $("sKey").value = ""; $("sErr").textContent = ""; dlg.showModal(); });
 $("sClose").addEventListener("click", () => dlg.close());
 $("sSave").addEventListener("click", async () => {
   settings.model = $("sModel").value; settings.custom = $("sCustom").value.trim(); settings.style = $("sStyle").value; settings.doubleCheck = $("sDouble").checked; settings.autoSpeak = $("sSpeak").checked; local.set("settings", settings);
@@ -2972,6 +3001,10 @@ $("scGo").addEventListener("click", async () => {
     const sArgs = { system: system(EXAMINER), effort: "high", images: sc.imgs.slice(0, 20), files: [pair.qp],
       prompt: `Mark this student's whole script for the past paper ${name}. The paper and its official mark scheme are provided. Their answers are in the attached photos${sc.texts.length ? " and in this text:\n" + sc.texts.join("\n\n").slice(0, 40000) : ""}.\nMark every question in the paper (a question left blank scores 0). One entry in "questions" per numbered question or part, using the paper's numbering, with "lost" saying exactly which marking points were missed and why (empty if full marks). "max" is the paper's total. "topics" adds up marks per syllabus topic. "fixes" are the 3 changes that would gain the most marks, each quoting the student's own words. If grade boundaries are not known, leave "grade" empty.` };
     const d = await getJSON({ ...sArgs, schema: SCRIPT_SCHEMA });
+    // The app adds up the marks itself: the AI's own total can be wrong.
+    for (const q of d.questions) q.awarded = clampMark(q.awarded, q.max);
+    for (const t of d.topics) t.awarded = clampMark(t.awarded, t.max);
+    if (d.questions.length) { d.total = d.questions.reduce((n, q) => n + q.awarded, 0); d.max = Math.max(d.max, d.questions.reduce((n, q) => n + q.max, 0)); }
     const label = sc.papers.find((p) => p.name === name)?.label || name;
     const view = (dc) => { $("scOut").innerHTML = `<div class="tile"><div class="cardhead"><h3 class="serif" style="margin:0">${esc(label)}</h3><span class="score serif">${d.total}/${d.max}</span></div><p class="muted">${Math.round((d.total / Math.max(1, d.max)) * 100)}%${d.grade ? " · about grade " + esc(d.grade) : ""} · marked against ${esc(pair.ms.split("/").pop())}</p>${dcPaperHTML(dc)}
       <div class="md">${md(d.summary)}</div>
@@ -2989,9 +3022,30 @@ onShow.script = () => { fillScript(); scDraw(); };
 
 // ================= Practice room: paper and mark scheme side by side =================
 const viewURL = (name) => `/api/pp/view?code=${encodeURIComponent(ctx().code || "")}&name=${encodeURIComponent(name)}`;
+// Phones and tablets can't show a PDF inside a page (Android shows nothing, iPhones only page 1), so the pages are drawn as pictures.
+function drawPages(p) {
+  const part = (t, c, name) => `<div class="pgpart ${c}"><b>${t}</b><div class="pgs" data-name="${esc(name)}"><p class="muted"><span class="spin"></span>Loading…</p></div></div>`;
+  $("rmBox").innerHTML = part("Question paper", "", p.name) + (p.ms ? part("Mark scheme", "rmms", p.ms) : '<div class="tile empty rmms"><p class="muted">This paper has no public mark scheme.</p></div>');
+  $("rmBox").classList.toggle("noms", $("rmMs").dataset.off === "1");
+  for (const el of $("rmBox").querySelectorAll(".pgs")) (async () => {
+    try {
+      const lib = await loadPdfjs(), r = await fetch(viewURL(el.dataset.name)); if (!r.ok) throw new Error("paper " + r.status);
+      const doc = await lib.getDocument({ data: new Uint8Array(await r.arrayBuffer()), isEvalSupported: false, useSystemFonts: false, standardFontDataUrl: "/vendor/standard_fonts/" }).promise;
+      el.innerHTML = Array.from({ length: doc.numPages }, (_, i) => `<div class="pg" data-n="${i + 1}"></div>`).join("");
+      const io = new IntersectionObserver((es) => es.forEach(async (x) => {
+        if (!x.isIntersecting) return; io.unobserve(x.target); const n = +x.target.dataset.n;
+        try { const page = await doc.getPage(n), vp = page.getViewport({ scale: 2 }), cv = document.createElement("canvas"); cv.width = vp.width; cv.height = vp.height;
+          await page.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise; x.target.innerHTML = `<img class="pgimg" src="${cv.toDataURL("image/jpeg", 0.85)}" alt="Page ${n}">`; x.target.style.aspectRatio = "auto"; cv.width = 0; }
+        catch { x.target.innerHTML = '<p class="muted">This page couldn\'t be drawn.</p>'; }
+      }), { root: el, rootMargin: "600px" });
+      el.querySelectorAll(".pg").forEach((g) => io.observe(g));
+    } catch { el.innerHTML = `<p class="muted">Couldn't load it here. <a href="${viewURL(el.dataset.name)}" target="_blank" rel="noopener">Open it in a new tab</a></p>`; }
+  })();
+}
 function drawRoom() {
   const p = sc.papers.find((x) => x.name === $("rmPaper").value);
   if (!p) { $("rmBox").innerHTML = ""; return; }
+  if (matchMedia("(max-width:860px),(pointer:coarse)").matches) { drawPages(p); return; }
   $("rmBox").innerHTML = `<iframe class="pdf" src="${viewURL(p.name)}" title="Question paper"></iframe>${p.ms ? `<iframe class="pdf rmms" src="${viewURL(p.ms)}" title="Mark scheme"></iframe>` : '<div class="tile empty rmms"><p class="muted">This paper has no public mark scheme.</p></div>'}`;
   $("rmBox").classList.toggle("noms", $("rmMs").dataset.off === "1");
 }
@@ -3579,13 +3633,13 @@ async function openRev(name) {
   try {
     const bl = await topicNotes(name), cards = noteCards(bl); if (rvTopic !== name) return;
     $("rvOne").innerHTML = `<div class="row noprint"><button type="button" class="linkbtn" data-rvback>← All topics</button></div>
-      <div class="row noprint rvacts"><button type="button" class="small gold" data-les="watch" data-t="${esc(name)}">▶ Watch</button><button type="button" class="ghost small" data-les="listen" data-t="${esc(name)}">🎧 Listen</button><button type="button" class="ghost small" data-rvprac>Practise this topic</button>${cards.length ? `<button type="button" class="ghost small" data-rvcards>Add ${cards.length} flashcards</button>` : ""}<button type="button" class="ghost small" data-rvprint>Print</button></div>
+      <div class="row noprint rvacts"><button type="button" class="small gold" data-les="watch" data-t="${esc(name)}">▶ Watch</button><button type="button" class="ghost small" data-les="listen" data-t="${esc(name)}">🎧 Listen</button><button type="button" class="ghost small" data-rvprac>Practise this topic</button>${cards.length ? `<button type="button" class="ghost small" data-rvcards>Add ${cards.length} flashcard${cards.length === 1 ? "" : "s"}</button>` : ""}<button type="button" class="ghost small" data-rvprint>Print</button></div>
       <div class="tile md rvnotes">${bl.length ? bl.map((b) => blockHTML(b, bl.length > 1)).join("") : '<p class="muted">These notes are missing. Please report it.</p>'}</div>
       <p class="muted small">Written with AI for this app, following the syllabus topic list. Not published or checked by the exam board. <button type="button" class="linkbtn noprint" data-rvreport>Found a mistake? Report it</button></p><div id="rvRep"></div>`;
     $("rvOne").querySelector("[data-rvprac]").addEventListener("click", () => startSession({ topicMode: "choose", topics: [name], n: 10 }));
     $("rvOne").querySelector("[data-rvprint]").addEventListener("click", () => window.print());
     $("rvOne").querySelector("[data-rvreport]").addEventListener("click", () => reportBox($("rvRep"), { where: "Revision notes", source: name, question: bl.map((b) => b.title).join(", ") }));
-    $("rvOne").querySelector("[data-rvcards]")?.addEventListener("click", (e) => { const n = saved.deck.length; cards.forEach(([f, b]) => addCard(f, b)); const added = saved.deck.length - n; toast(added ? `Added ${added} flashcards. Review them in Flashcards.` : "You already have these flashcards."); e.target.disabled = true; });
+    $("rvOne").querySelector("[data-rvcards]")?.addEventListener("click", (e) => { const n = saved.deck.length; cards.forEach(([f, b]) => addCard(f, b)); const added = saved.deck.length - n; toast(added ? `Added ${added} flashcard${added === 1 ? "" : "s"}. Review them in Flashcards.` : "You already have these flashcards."); e.target.disabled = true; });
   } catch (e) { $("rvOne").innerHTML = `<div class="row"><button type="button" class="linkbtn" data-rvback>← All topics</button></div><p class="err">${esc(e.message)}</p>`; }
 }
 function renderLessons() {

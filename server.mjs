@@ -10,7 +10,7 @@ import { Library, matches } from "./library.mjs";
 import * as X from "./extras.mjs";
 import { createAccounts } from "./accounts.mjs";
 import { openStore } from "./store.mjs";
-import { pickPapers, ppContext, listOfficial, loadOfficial, loadStatus, buildMix, marksReady, practice, officialAnswer, paperList, loadPair, officialUrl, initPaperChecks, splitQuestions, topicQuestions, onlineUrl } from "./pastpapers.mjs";
+import { pickPapers, ppContext, listOfficial, loadOfficial, loadStatus, buildMix, marksReady, practice, officialAnswer, ensureMs, paperList, loadPair, officialUrl, initPaperChecks, splitQuestions, topicQuestions, onlineUrl } from "./pastpapers.mjs";
 import { Downloader, CATALOG } from "./downloader.mjs";
 import * as OR from "./openrouter.mjs";
 import { createSync } from "./sync.mjs";
@@ -82,6 +82,7 @@ function unitFile(code, units) {
 }
 const planFiles = (req, me, code) => (me?.plan?.units && !isAdmin(req, me) ? unitFile(String(code || ""), me.plan.units[code]) : null);
 initPaperChecks(store);   // hide papers the boards keep locked
+if (ONLINE) { library.walk = () => []; library.scan(); }   // online there is no Library folder of one's own, only the note that ships in it for the PC version
 // The owner: whoever sits at the PC, or online the account named in ADMIN_USER. They can reset passwords and set the invite code.
 const isAdmin = (req, me) => X.isLocal(req) || (!!process.env.ADMIN_USER && me?.user === process.env.ADMIN_USER.trim().toLowerCase());   // the owner
 const isOwnerAcct = (p) => !!process.env.ADMIN_USER && p?.user === process.env.ADMIN_USER.trim().toLowerCase();
@@ -179,6 +180,11 @@ function msPart(msRel, num) {
   if (i < 0) return library.text(msRel, 12000);
   return pages.slice(i, i + 2).map((t, k) => `[Page ${i + k + 1}]\n${t}`).join("\n").slice(0, 9000);
 }
+// Before marking: the papers and mark schemes being used must be loaded (the online app drops old ones to save memory).
+async function needMs(b) {
+  const rels = [...new Set([...(Array.isArray(b.msq) ? b.msq.map((q) => String(q?.rel || "")) : []), ...(b.msOnly && Array.isArray(b.files) ? b.files.map(String) : [])])].filter((r) => /^Online\/[^/]+\/[^/]+$/.test(r)).slice(0, 40);
+  await Promise.all(rels.map(async (r) => { const code = r.split("/")[1]; try { if (!library.files[r]) await loadPair(library, code, path.basename(r)); else await ensureMs(library, code, r); } catch {} }));
+}
 function papersContext(rels, msOnly, msq) {
   if (Array.isArray(msq) && msq.length) {   // marking a mix: the official mark scheme part for each question
     return "\n\nOfficial mark scheme extracts for the questions being marked:\n" + msq.slice(0, 40).map((q) => { const ms = library.files[q.rel] && library.markSchemeFor(q.rel);
@@ -264,6 +270,7 @@ async function chat(req, res) {
 async function json(req, res) {
   const b = await readBody(req);
   if (route(b.model) === "openrouter") {
+    await needMs(b);
     const extra = libraryContext(b.library, planFiles(req, ACC.who(req), b.library?.code)).text + paperContext(b.fromFile) + papersContext(b.files, b.msOnly, b.msq);
     try { return send(res, 200, { data: await (b.partial ? OR.getList : OR.getJSON)(orKey(), { model: b.model, system: String(b.system || "") + extra, messages: b.messages || [], schema: b.schema, job: b.effort === "low" ? "fast" : "strong" }) }); }
     catch (e) { return send(res, 502, { error: OR.orErrText(e) }); }
@@ -271,6 +278,7 @@ async function json(req, res) {
   if (!client) return send(res, 400, { error: "No API key yet. Open Settings to add one." });
   const model = pick(b.model, MODELS, MODELS[0]);
   const effort = pick(b.effort, EFFORTS, "medium");
+  await needMs(b);
   const extra = libraryContext(b.library, planFiles(req, ACC.who(req), b.library?.code)).text + paperContext(b.fromFile) + papersContext(b.files, b.msOnly, b.msq);
   const p = params({ model, effort, system: String(b.system || "") + extra, messages: b.messages, maxTokens: 32000,
     format: { type: "json_schema", schema: b.schema } });
@@ -547,7 +555,7 @@ const server = http.createServer(async (req, res) => {
       downloader.run((b.ids || []).map(String), +b.from || 2019, +b.to || 2026);
       return send(res, 200, { ok: true });
     }
-    if (req.method === "GET" && url.pathname === "/api/library/ms") return send(res, 200, { ms: library.markSchemeFor(url.searchParams.get("rel") || "") });
+    if (req.method === "GET" && url.pathname === "/api/library/ms") { const rel = url.searchParams.get("rel") || ""; if (library.files[rel]?.url) await ensureMs(library, rel.split("/")[1], rel); return send(res, 200, { ms: library.markSchemeFor(rel) }); }
     if (url.pathname === "/api/mydata") {   // the student's own chats and notes; there is no way to ask for someone else's
       if (req.method === "GET") return send(res, 200, SYNC.info(me.id));
       if (req.method === "POST") { const b = await readBody(req), r = b.choice ? SYNC.choose(me.id, b.choice) : SYNC.sync(me.id, b); return send(res, r.ok ? 200 : 400, r); }
@@ -583,6 +591,7 @@ const server = http.createServer(async (req, res) => {
       const name = decodeURIComponent(url.pathname.slice(6)); let v = library.files[name];
       if (!v && name.startsWith("Online/")) { const u = await onlineUrl(name).catch(() => ""); if (u) v = { url: u }; }
       if (v?.url) { res.writeHead(302, { Location: v.url }); return res.end(); }   // online papers open on the board's own website
+      if (ONLINE) return send(res, 404, { error: "Not found" });
       const f = path.normalize(path.join(LIB_DIR, decodeURIComponent(url.pathname.slice(6))));
       if (!f.startsWith(LIB_DIR + path.sep) || !fs.existsSync(f)) return send(res, 404, { error: "Not found" });
       res.writeHead(200, { "Content-Type": f.toLowerCase().endsWith(".pdf") ? "application/pdf" : "text/plain; charset=utf-8" });
