@@ -5,6 +5,7 @@ import path from "node:path";
 import { extractText } from "unpdf";
 import { CATALOG, cambridgeItems, pearsonItems } from "./downloader.mjs";
 import { describe, pearsonMs, msConfirms } from "./library.mjs";
+import { findQuestions, topicIndex } from "./topicindex.mjs";
 
 const UA = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) StudyMateAI/1.0" };
 const lists = new Map();            // subject code -> { t, items }
@@ -149,18 +150,22 @@ export function splitQuestions(pages) {
   pages.forEach((p, i) => { if (i === 0) return; starts.push([all.length, i + 1]); all += p.split("\n").map((l) => l.replace(/DO NOT WRITE IN THIS (AREA|MARGIN)/g, "")).filter((l) => !NOISE.test(l)).join("\n") + "\n"; });
   const pageAt = (pos) => { let pg = 2; for (const [o, n] of starts) if (o <= pos) pg = n; return pg; };
   const out = []; let prev = 0;
-  const re = /\(Total for Question (\d+) (?:=|is) (\d+) marks?\)|\[Total: (\d+)\]/gi; let m;
+  // Three printed forms: "(Total for Question 4 is 9 marks)", "[Total: 9]", and "(Total 9 marks)" on 2020-21 Pearson maths papers.
+  const re = /\(Total for Question (\d+) (?:=|is) (\d+) marks?\)|\[Total: (\d+)\]|\(Total (\d+) marks?\)/gi; let m;
+  const full = +(String(pages[0] || "").match(/total mark for this paper is (\d+)/i) || [])[1] || Infinity;
   while ((m = re.exec(all))) {
+    if (m[4] && out.reduce((a, q) => a + q.marks, 0) >= full) break;   // the rest is the answer booklet, which repeats every question
     let seg = all.slice(prev, m.index); const end = re.lastIndex;
-    let num = m[1];
-    const want = num ? new RegExp(`(^|\\n)${num}\\s`) : /(^|\n)(\d{1,2})\s+\S/;
+    let num = m[1] || (m[4] ? String(out.length + 1) : undefined);
+    if (m[1] && out.some((q) => q.num === num)) { prev = end; continue; }   // the answer-booklet copy of a question already read
+    const want = num ? new RegExp(`(^|\\n)\\s*${num}\\.?\\s(?!\\s*\\d+ \\d+ \\d+ )`) : /(^|\n)(\d{1,2})\s+\S/;
     const at = seg.search(want);
     if (!num) { const x = seg.match(/(^|\n)(\d{1,2})\s+\S/); num = x ? x[2] : String(out.length + 1); }
     let base = prev + Math.max(0, at); if (at >= 0) seg = seg.slice(at);
-    let marks = +(m[2] || m[3]);
+    let marks = +(m[2] || m[3] || m[4]);
     // Cambridge prints "[Total: N]" only after questions with parts, so a one-part question can run into the next one.
     // Split it off where the next question number starts, giving it the marks shown in its own brackets.
-    if (!m[1]) for (let k = 0; k < 4; k++) {
+    if (m[3]) for (let k = 0; k < 4; k++) {
       const nx = seg.slice(5).search(new RegExp(`\\n${+num + 1}\\s+[A-Z]`)); if (nx < 0) break;
       const head = seg.slice(0, nx + 5), hm = [...head.matchAll(/\[(\d{1,2})\]/g)].reduce((a, x) => a + +x[1], 0);
       if (!hm || hm > 20) break;
@@ -198,8 +203,41 @@ export function splitQuestions(pages) {
       if (marks && marks <= 30 && text.length > 20) out.push({ num, marks, text: text.slice(0, 6000), page: pageAt2(at), endPage: pageAt2(Math.max(at, stop - 1)) });
     });
   }
+  // Cambridge multiple-choice papers print no marks at all: every question is a number followed by the options A to D.
+  if (!out.length) {
+    let txt = "", st2 = []; pages.forEach((p, i) => { if (i === 0) return; st2.push([txt.length, i + 1]); txt += p + "\n"; });
+    const pageAt2 = (pos) => { let pg = 2; for (const [o, n] of st2) if (o <= pos) pg = n; return pg; };
+    const cuts = []; let from = 0;
+    for (let n = 1; n <= 40; n++) {   // question n starts at its number, once the question before has shown its four options
+      const re = new RegExp(`(^|\\n)[ ]*${n}[ ]+(?=[A-Z(“"'‘]|\\d)`, "g"); re.lastIndex = from; let mm, at = -1;
+      while ((mm = re.exec(txt))) { const p = mm.index + mm[1].length; if (!cuts.length || HAS_OPTS.test(txt.slice(cuts.at(-1)[0], p))) { at = p; break; } }
+      if (at < 0) continue; cuts.push([at, String(n)]); from = at + 2;
+    }
+    // Newer files give the text back with each number and option letter after its words: "What is M?6", "water, H2OD".
+    // There a question starts right after the last option of the one before.
+    if (cuts.length < 10) {
+      cuts.length = 0; from = 0;
+      for (let n = 1; n <= 40; n++) {
+        const re = new RegExp(`(?:[^\\d\\n]|(?:^|\\n))${n}(?=\\n)`, "g"); re.lastIndex = from; let mm, at = -1;
+        while ((mm = re.exec(txt))) { const prev = txt.slice(from, mm.index), seen = (prev.match(/[ABCD]\n/g) || []).length;
+          if (/UCLES \d{4}\s*$/.test(prev)) continue;                       // the page number under the copyright line
+          if (seen > 9) break;                                             // too far on: this number wasn't printed as text
+          if (n === 1 || seen >= 1) { at = mm.index; break; } }
+        if (at < 0) continue;
+        const opts = [...txt.slice(from, at).matchAll(/[ABCD]\n/g)].at(-1), pg = [...st2].reverse().find(([o]) => o <= at)?.[0] ?? 0;
+        cuts.push([Math.max(pg, cuts.length && opts ? from + opts.index + 2 : 0), String(n)]); from = at + String(n).length + 1;
+      }
+    }
+    if (cuts.length >= 10) cuts.forEach(([at, num], i) => {
+      const stop = i + 1 < cuts.length ? cuts[i + 1][0] : txt.length, seg = txt.slice(at, stop);
+      if (i + 1 < cuts.length && +cuts[i + 1][1] !== +num + 1) return;   // the next question's start wasn't found, so this piece holds two
+      const text = seg.split("\n").filter((l) => !NOISE.test(l)).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+      if ((HAS_OPTS.test(seg) || /[A-D]\n[\s\S]*[A-D](\n|$)/.test(seg)) && text.length < 2500) out.push({ num, marks: 1, text, page: pageAt2(at), endPage: pageAt2(at) });
+    });
+  }
   return out;
 }
+const HAS_OPTS = /(^|\s)A\s[\s\S]*\sB\s[\s\S]*\sC\s[\s\S]*\sD(\s|$)/;
 // Build a mix worth `target` marks from many different papers (up to `nPapers`), one question per paper where possible.
 // Only the question papers are needed to start; their mark schemes load in the background while the student works.
 const msPending = new Map();                             // question paper rel -> promise of its mark scheme
@@ -277,20 +315,25 @@ async function ensure(library, code, item) {
   if (!library.files[rel]) { library.addVirtual(rel, await readPages(item.url), item.url); loaded.push(rel); while (loaded.length > MAX_ONLINE) library.dropVirtual(loaded.shift()); }
   return rel;
 }
-const isMcq = (q) => q.marks === 1 && /(^|\n)\s*A\s+\S[\s\S]*\n\s*B\s+\S[\s\S]*\n\s*C\s+\S/.test(q.text);
+export const isMcq = (q) => q.marks === 1 && (/(^|\n)\s*A\s+\S[\s\S]*\n\s*B\s+\S[\s\S]*\n\s*C\s+\S/.test(q.text) || (/_qp_/i.test(q.name || "") && !/\[\d+\]/.test(q.text))
+  || (/^[wW]/.test(q.name || "") && !/……|_{6}/.test(q.text) && ["A", "B", "C", "D"].every((l) => new RegExp(`(^|\\s)${l}(\\s|$)`).test(q.text))));   // options that are graphs or pictures, with only their letters as text
 // A few random question papers (with mark schemes) for this paper, split into questions; seen ones are skipped.
-export async function practice(library, code, pattern, { kind = "any", n = 5, seen = [], ids = [], prefer = "" } = {}) {
-  const re = new RegExp(pattern, "i"), skip = new Set(seen);
+export async function practice(library, code, pattern, { kind = "any", n = 5, seen = [], ids = [], prefer = "", topics = [] } = {}) {
+  const re = new RegExp(pattern, "i"), skip = new Set(seen); let byTopic = false;
+  if (!ids.length && topics.length && topicIndex(code)) {   // chosen topics: straight to the questions on them, from any open paper
+    const found = await topicQuestions(code, pattern, { topics, kind, prefer }), fresh = found.items.filter((q) => !skip.has(q.id)), mix = (l) => l.sort(() => Math.random() - 0.5), rank = (l) => preferFirst([...mix(l.filter((q) => q.main)), ...mix(l.filter((q) => !q.main))], prefer);
+    if (found.items.length) { ids = rank(fresh).slice(0, Math.min(n, 8)).map((q) => q.id); byTopic = true; if (!ids.length) return { questions: [], exhausted: true, byTopic }; }
+  }
   if (ids.length) {   // specific questions again (the student's past mistakes)
     const items = await listFor(code).catch(() => []), want = new Map();
     for (const id of ids.slice(0, 20)) { const [name, num] = id.split("#"); if (!want.has(name)) want.set(name, new Set()); want.get(name).add(num); }
     const out = [];
-    for (const [name, nums] of want) {
+    await pool([...want], 4, async ([name, nums]) => {
       let rel = Object.keys(library.files).find((r) => path.basename(r) === name);
-      if (!rel) { const it = items.find((x) => x.name === name); if (!it) continue; try { rel = await ensure(library, code, it); const ms = msFor(name, items); if (ms) ensure(library, code, ms).catch(() => {}); } catch { continue; } }
-      for (const q of splitQuestions(library.files[rel].pages)) if (nums.has(q.num)) out.push({ ...q, rel, name, id: name + "#" + q.num });
-    }
-    return { questions: finishQs(out), exhausted: false };
+      if (!rel) { const it = items.find((x) => x.name === name); if (!it) return; try { rel = await ensure(library, code, it); const ms = msFor(name, items); if (ms) ensure(library, code, ms).catch(() => {}); } catch { return; } }
+      for (const q of splitQuestions(library.files[rel]?.pages || [])) if (nums.has(q.num)) out.push({ ...q, rel, name, id: name + "#" + q.num });
+    });
+    return { questions: finishQs(out), exhausted: false, byTopic };
   }
   const local = preferFirst(Object.keys(library.files).filter((r) => !library.files[r].url && re.test(path.basename(r)) && library.markSchemeFor(r)), prefer, (r) => path.basename(r));
   const items = await listFor(code).catch(() => []);
@@ -311,6 +354,21 @@ export async function practice(library, code, pattern, { kind = "any", n = 5, se
   }
   return { questions: finishQs(out).sort(() => Math.random() - 0.5), exhausted: !out.length && skip.size > 0 };
 }
+// Every real question on a topic (or matching any words), from all the open papers for these paper patterns, newest first.
+// Only says where each question is; the browser shows it from the board's own PDF.
+export async function topicQuestions(code, pattern, { topics = [], q = "", kind = "any", prefer = "" } = {}) {
+  const items = await listFor(code), open = new Set(items.filter((x) => new RegExp(pattern, "i").test(x.name)).map((x) => x.name));
+  const opt = { q, kind, allow: (n) => open.has(n) }; let r = findQuestions(code, { ...opt, topics });
+  if (!r) return { items: [], topics: [], indexed: false };
+  if (!r.hits.length && r.topics.length) r = findQuestions(code, { ...opt, q: r.topics.map((t) => t.replace(/\(.*?\)/g, " ")).join(" ") + " " });   // nothing filed under the topic: look for its words
+  const month = (n) => +(n.match(/20\d{2}(\d{2})\d{2}/) || [])[1] || ({ m: 3, s: 6, w: 11 })[(n.match(/_([msw])\d\d_/i) || [])[1]?.toLowerCase()] || 0;
+  const list = r.hits.map((h) => { const m = describe(h.name); return { ...h, id: h.name + "#" + h.num, rel: `Online/${code}/${h.name}`, year: m.year || 0, mo: month(h.name), session: m.session || "",
+    label: `${m.session ? m.session + " " : ""}${m.year || ""}${m.board === "cambridge" && m.paper ? " Paper " + m.paper : m.board === "edexcel" ? (/^W/.test(m.code) ? " " + m.code : m.paper ? " Paper " + m.paper : "") : ""}, Q${h.num}`.trim() }; });
+  list.sort((a, b) => b.main - a.main || b.year - a.year || b.mo - a.mo || a.name.localeCompare(b.name) || a.num - b.num);
+  return { items: preferFirst(list, prefer), topics: r.topics, indexed: true };
+}
+// A paper the browser asks for by its Library name ("Online/<code>/<file>") when it isn't loaded: its address on the board's site, if it's open.
+export async function onlineUrl(rel) { const m = String(rel).match(/^Online\/([A-Za-z0-9]{4,5})\/([^/]+)$/); return m ? (await listFor(m[1])).find((x) => x.name === m[2])?.url || "" : ""; }
 function finishQs(out) {
   for (const q of out) {
     const m = describe(q.name); q.mcq = isMcq(q);
