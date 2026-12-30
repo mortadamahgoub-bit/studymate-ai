@@ -1146,9 +1146,11 @@ $("fCard").addEventListener("click", () => { if (ri < review.length) { flip = !f
 $("fAgain").addEventListener("click", () => grade("again")); $("fHard").addEventListener("click", () => grade("hard")); $("fGot").addEventListener("click", () => grade("got"));
 document.addEventListener("keydown", (e) => { if (!$("p-cards").classList.contains("on") || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || $("fBox").style.display === "none" || document.activeElement.id === "fDrop") return;
   if (e.key === " ") { e.preventDefault(); $("fCard").click(); } if (flip && e.key === "1") grade("again"); if (flip && e.key === "2") grade("hard"); if (flip && e.key === "3") grade("got"); });
+// Shortens text without cutting a formula in half.
+const clip = (t, n) => { if (t.length <= n) return t; let s = t.slice(0, n); for (const [o, c] of [["\\(", "\\)"], ["\\[", "\\]"]]) if (s.lastIndexOf(o) > s.lastIndexOf(c)) s = s.slice(0, s.lastIndexOf(o)); return s.replace(/\n\s*\|[\s\S]*$/, "").trimEnd() + "…"; };
 $("fManage").addEventListener("click", () => {
   const cards = myCards().sort((a, b) => a.due - b.due);
-  $("fList").innerHTML = cards.length ? cards.map((c) => `<div class="file"><div class="md" style="flex:1">${md(c.front.slice(0, 220))}<span class="muted">Next: ${c.due <= Date.now() ? "now" : new Date(c.due).toLocaleDateString()} · level ${c.box}</span></div><button class="ghost small" type="button" data-del="${c.id}">Delete</button></div>`).join("") : '<p class="muted">No cards yet for this subject.</p>';
+  $("fList").innerHTML = cards.length ? cards.map((c) => `<div class="file"><div class="md" style="flex:1">${md(clip(c.front, 220))}<span class="muted">Next: ${c.due <= Date.now() ? "now" : new Date(c.due).toLocaleDateString()} · level ${c.box}</span></div><button class="ghost small" type="button" data-del="${c.id}">Delete</button></div>`).join("") : '<p class="muted">No cards yet for this subject.</p>';
 });
 $("fList").addEventListener("click", (e) => { const b = e.target.closest("[data-del]"); if (!b) return; saved.deck = saved.deck.filter((c) => c.id !== b.dataset.del); persist("deck"); b.closest(".file").remove(); renderDeck(); });
 // Adds what the AI wrote. If it wrote too few, or didn't answer, the app's own revision notes fill the gap (no AI request).
