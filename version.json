@@ -1,6 +1,6 @@
 {
-  "version": "3.20.1",
-  "notes": "Separate buttons for a new AI tutor chat and a new AI chat.",
+  "version": "3.20.2",
+  "notes": "Settings on the website now says your API key is saved in Render.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -41,7 +41,7 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "9b93f5f0727e4bc4e902eb40511abefac932569b4996dd78d209ca946e7a2ca2"
+      "sha256": "fe3906aa4e5fb4d6bfe2a6d53de9c02c1e6515f9db3bff0b485c62cf7cf6f507"
     },
     {
       "path": "public/icons/apple-touch-icon.png",
@@ -61,7 +61,7 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "1c9338a4b2afac3d87545c40c343821df1673a54469bb794b1af837006a3336b"
+      "sha256": "18a0bc89dc80242339cdef84e41ecbe809377e57c9dc3ed6f85467b55e9b83bf"
     },
     {
       "path": "public/manifest.webmanifest",

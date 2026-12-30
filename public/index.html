@@ -1122,8 +1122,8 @@ dialog.full[open]{display:flex;flex-direction:column;gap:10px}
 </dialog>
 <dialog id="dlg">
  <h2>Settings</h2>
- <p class="muted">Paste an <b>OpenRouter</b> key (get one at <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a>) or an <b>Anthropic</b> key (<a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com</a>). It's stored only on this computer, in the app folder's config.json. Never share it.</p>
- <label>API key<input id="sKey" type="password" autocomplete="off" placeholder="sk-or-… or sk-ant-…"></label>
+ <p class="muted pconly">Paste an <b>OpenRouter</b> key (get one at <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a>) or an <b>Anthropic</b> key (<a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com</a>). It's stored only on this computer, in the app folder's config.json. Never share it.</p>
+ <label class="pconly">API key<input id="sKey" type="password" autocomplete="off" placeholder="sk-or-… or sk-ant-…"></label>
  <div class="muted" id="sHave" style="margin-top:4px"></div>
  <div class="err" id="sErr"></div>
  <label style="margin-top:12px">Model<select id="sModel"></select></label>
