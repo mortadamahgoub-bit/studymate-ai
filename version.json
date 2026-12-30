@@ -13,7 +13,7 @@
     },
     {
       "path": "accounts.mjs",
-      "sha256": "df2b99dd5fbb92fac9a1814c86f1aad9793bee9fc56772b31d612a4bfedc5d7c"
+      "sha256": "0022bba308545247ba391ca40d528b4df6ee942ae678bef4be5fa176a01e42d2"
     },
     {
       "path": "downloader.mjs",
@@ -41,7 +41,7 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "33ccff94335c4ba063d81ba14414086a06cbcdfb6c3da692014126dae5aa4a1a"
+      "sha256": "88472a29d1986af3ba5025ffb7b56043a97579e91dd4b31b90990c90a89467da"
     },
     {
       "path": "public/icons/apple-touch-icon.png",
