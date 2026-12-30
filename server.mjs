@@ -99,9 +99,15 @@ function overLimit(me) {
 }
 // The general chat isn't about studying, and it shares the same AI requests as the study tools. So the owner chooses whether
 // students can use it, and it stops for everyone once it has used its own share of the day.
-const GEN = () => { const g = LIM().gen || {}; return { all: !!g.all, cap: Number.isFinite(g.cap) ? g.cap : 20 }; };
+const GEN = () => { const g = LIM().gen || {}; return { all: !!g.all, cap: Number.isFinite(g.cap) ? g.cap : 20, each: Number.isFinite(g.each) ? g.each : 10 }; };
 const genAllowed = (req, me) => isAdmin(req, me) || GEN().all;
-const genLeft = () => (ONLINE ? Math.max(0, GEN().cap - (usage().gen || 0)) : null);
+const genAllLeft = () => (ONLINE ? Math.max(0, GEN().cap - (usage().gen || 0)) : null);   // the whole app's share: only the owner sees this number, on the Users page
+// How many messages this person has left today. The owner has no number of their own, so theirs is what's left of the whole share.
+function genLeft(req, me) {
+  if (!ONLINE) return null;
+  const u = usage(), day = Math.max(0, limitFor(me.id) - (u.n[me.id] || 0)), all = genAllLeft();
+  return isAdmin(req, me) ? Math.min(all, day) : all === 0 ? 0 : Math.min(day, Math.max(0, GEN().each - (u.genBy?.[me.id] || 0)));
+}
 const GEN_SYSTEM = () => `You are a friendly, capable general assistant in an app. You can help with anything: everyday questions, writing, ideas, advice, languages, coding, plans, or just a chat. This is not a study tool, so don't steer the conversation towards schoolwork or exams unless the person asks.
 Answer in the language the person writes in. Match the length of the answer to the question: short for simple ones. Use Markdown where it helps, and put code in fenced code blocks. Write any maths in LaTeX between \\( and \\) inline, or \\[ and \\] for display.
 Today is ${new Date().toISOString().slice(0, 10)}. You can't search the web, so say when something may have changed since you were trained. If you don't know, say so instead of guessing.
@@ -310,9 +316,10 @@ async function generalChat(req, res, me) {
   if (!list.length) return send(res, 400, { error: "No API key yet. Open Settings to add one." });
   const messages = (Array.isArray(b.messages) ? b.messages : []).slice(-40).filter((m) => (m?.role === "user" || m?.role === "assistant") && m.content);
   if (messages.at(-1)?.role !== "user") return send(res, 400, { error: "Type a message first." });
-  if (genLeft() === 0) return send(res, 429, { error: "The general chat has used its share of today's AI requests. It starts again at midnight (UTC). The study tools still work." });
+  if (ONLINE && !isAdmin(req, me) && (usage().genBy?.[me.id] || 0) >= GEN().each) return send(res, 429, { error: "You've used all your AI chat messages for today. They come back at midnight (UTC)." });
+  if (genAllLeft() === 0) return send(res, 429, { error: "AI chat has reached its limit for today. It works again after midnight (UTC). The study tools aren't affected." });
   if (overLimit(me)) return send(res, 429, { error: `You've used today's ${limitFor(me.id)} AI requests. They reset at midnight (UTC).` });
-  if (ONLINE) { const u = usage(); u.gen = (u.gen || 0) + 1; store.set("usage.json", u); }
+  if (ONLINE) { const u = usage(); u.gen = (u.gen || 0) + 1; (u.genBy ||= {})[me.id] = (u.genBy[me.id] || 0) + 1; store.set("usage.json", u); }
   const model = (list.find((m) => m.id === b.model) || list[0]).id, ac = new AbortController();
   res.on("close", () => { if (!res.writableEnded) ac.abort(); });
   let started = false, name = "";
@@ -430,7 +437,7 @@ const server = http.createServer(async (req, res) => {
         const b = await readBody(req), l = LIM(), num = (v) => (v === "" || v == null ? null : Math.max(0, Math.min(2000, Math.round(Number(v)))));
         if ("def" in b) { const d = num(b.def); if (d == null) delete l.def; else if (Number.isFinite(d)) l.def = d; }
         l.per = l.per || {}; for (const [id, v] of Object.entries(b.per || {}).slice(0, 500)) { const n = num(v); if (n == null || !Number.isFinite(n)) delete l.per[id]; else l.per[id] = n; }
-        if (b.gen && typeof b.gen === "object") { const c = num(b.gen.cap); l.gen = { all: !!b.gen.all, ...(Number.isFinite(c) && c != null ? { cap: c } : {}) }; }
+        if (b.gen && typeof b.gen === "object") { const c = num(b.gen.cap), e = num(b.gen.each); l.gen = { all: !!b.gen.all, ...(Number.isFinite(c) && c != null ? { cap: c } : {}), ...(Number.isFinite(e) && e != null ? { each: e } : {}) }; }
         store.set("limits.json", l); audit(me, b.gen ? "changed the general chat settings" : "changed daily limits");
       }
       const l = LIM(), u = usage();
@@ -562,7 +569,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname === "/api/library/topics" && req.method === "POST") { const b = await readBody(req); return send(res, 200, X.topicCounts(library, matches, b)); }
     if (req.method === "GET" && url.pathname === "/api/status") return send(res, 200, { ...statusInfo(), general: genAllowed(req, me) });
-    if (req.method === "GET" && url.pathname === "/api/general") return genAllowed(req, me) ? send(res, 200, { models: await genModels(req, me), left: genLeft() }) : send(res, 403, { error: "Not turned on." });
+    if (req.method === "GET" && url.pathname === "/api/general") return genAllowed(req, me) ? send(res, 200, { models: await genModels(req, me), left: genLeft(req, me) }) : send(res, 403, { error: "Not turned on." });
     if (req.method === "POST" && url.pathname === "/api/general") return await generalChat(req, res, me);
     if (req.method === "POST" && url.pathname === "/api/key") {
       const { key } = await readBody(req);

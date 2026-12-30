@@ -1,6 +1,6 @@
 {
-  "version": "3.19.1",
-  "notes": "Making flashcards asks the AI in a simpler, quicker way, and says why if it can't.",
+  "version": "3.19.2",
+  "notes": "AI chat shows each person only their own messages left.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -41,7 +41,7 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "9e4cf5e295e23d0a703039ac7dcf796468d766a8cd4825c76a8ecd9c410dc7e5"
+      "sha256": "39731d3ec55b16f3063f0986bf0bcbd316e641ba2f11a157421a0d60d2117d2f"
     },
     {
       "path": "public/icons/apple-touch-icon.png",
@@ -61,7 +61,7 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "c1aadec6f2e3394886a3e71fb8403f5d5df8a562640229b98861e405f572cb1c"
+      "sha256": "c882ca9cf6110a928f01afa29586f84966948855891024294324f2cc289c71fa"
     },
     {
       "path": "public/manifest.webmanifest",
@@ -285,7 +285,7 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "49f9d34edc8f7960bb77f1e6a187f50f2a686978bc5880ebbdb17001b50e1489"
+      "sha256": "3fa850e239abf8ca1963f9a262b9a065ad9a5b1c1e04bdae5f309a6f60671a27"
     },
     {
       "path": "store.mjs",

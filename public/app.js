@@ -3309,8 +3309,8 @@ async function renderUsers() {
   $("usOwnerBar").hidden = !own; $("usLogBox").hidden = !own;
   $("usDef").disabled = $("usDefSave").disabled = !own; if (!own) { $("usInv").disabled = $("usInvSave").disabled = true; }
   $("usLog").innerHTML = (j.log || []).length ? j.log.map((x) => `<div class="trow"><span><b>@${esc(x.by)}</b> ${esc(x.action)} ${esc(x.target)}</span><span class="muted">${ago(x.d)}</span></div>`).join("") : '<p class="muted">Nothing yet.</p>';
-  $("usGenBox").hidden = !own; $("usGenAll").checked = usersData.gen.all; $("usGenCap").value = usersData.gen.cap;
-  $("usGenNote").textContent = usersData.online ? `${usersData.gen.used} used today, by everyone together. These come out of the same daily AI requests as the study tools, so a low number keeps more for studying.` : "The daily share applies on the website. The app on this computer has no limit.";
+  $("usGenBox").hidden = !own; $("usGenAll").checked = usersData.gen.all; $("usGenCap").value = usersData.gen.cap; $("usGenEach").value = usersData.gen.each;
+  $("usGenNote").textContent = usersData.online ? `${usersData.gen.used} used today by the whole app. Only you see this number: each person sees just their own messages left. These come out of the same daily AI requests as the study tools, so a low number keeps more for studying.` : "The daily share applies on the website. The app on this computer has no limit.";
   $("usDef").value = usersData.def; $("usInv").value = usersData.invite; $("usInv").disabled = $("usInvSave").disabled = usersData.inviteFixed;
   $("usInvNote").textContent = usersData.inviteFixed ? "Set as INVITE_CODE in Render's settings, so change it there." : "Leave it empty to stop new sign-ups.";
   if (usersData.role === "admin") { $("usDefNote").textContent = "Only the owner can change the default."; $("usInvNote").textContent = "Only the owner can change the invite code."; }
@@ -3803,7 +3803,7 @@ onShow.gen = async () => {
 };
 function drawGenModel() {
   const m = genModel(); $("genModelName").textContent = m ? m.label : "No models yet";
-  $("genNote").textContent = "AI can make mistakes, and some models may keep what you send. Don't share private details." + (genInfo.left != null ? ` ${genInfo.left} message${genInfo.left === 1 ? "" : "s"} left today for everyone.` : "");
+  $("genNote").textContent = "AI can make mistakes, and some models may keep what you send. Don't share private details." + (genInfo.left != null ? ` ${genInfo.left} message${genInfo.left === 1 ? "" : "s"} left today.` : "");
   const by = {}; for (const x of genInfo.models) (by[x.maker] ||= []).push(x);
   $("genModels").innerHTML = Object.entries(by).map(([maker, l]) => `${maker ? `<span class="muted small">${esc(maker)}</span>` : ""}${l.map((x) => `<button type="button" role="option" data-m="${esc(x.id)}" aria-selected="${x === m}"><b>${esc(x.label)}</b><small>${x.id === "auto" ? "Picks a model that's working now" : [x.paid && "uses your Claude credit", x.vision && "reads photos", x.long && "handles long files"].filter(Boolean).join(" · ")}</small></button>`).join("")}`).join("");
 }
@@ -3898,7 +3898,7 @@ $("genFile").addEventListener("change", (e) => { genAdd(e.target.files); e.targe
 $("genIn").addEventListener("paste", (e) => { if (e.clipboardData.files.length) genAdd(e.clipboardData.files); });
 { const c = document.querySelector("#p-gen .composer"); c.addEventListener("dragover", (e) => { e.preventDefault(); c.classList.add("drop"); }); c.addEventListener("dragleave", () => c.classList.remove("drop")); c.addEventListener("drop", (e) => { e.preventDefault(); c.classList.remove("drop"); genAdd(e.dataTransfer.files); }); }
 // The owner's settings for it, on the Users page.
-$("usGenSave").addEventListener("click", async () => { const r = await post("/api/limits", { gen: { all: $("usGenAll").checked, cap: $("usGenCap").value } }); if (r.ok) { toast($("usGenAll").checked ? "Saved. Students see AI chat the next time they open the app." : "Saved. Only you see AI chat."); renderUsers(); } else toast(r.error || "Couldn't save."); });
+$("usGenSave").addEventListener("click", async () => { const r = await post("/api/limits", { gen: { all: $("usGenAll").checked, cap: $("usGenCap").value, each: $("usGenEach").value } }); if (r.ok) { toast($("usGenAll").checked ? "Saved. Students see AI chat the next time they open the app." : "Saved. Only you see AI chat."); renderUsers(); } else toast(r.error || "Couldn't save."); });
 
 // ================= Study reminders =================
 let rmd = null;
