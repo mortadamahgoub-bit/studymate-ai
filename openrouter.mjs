@@ -196,12 +196,14 @@ export async function getJSON(key, { model, system, messages, schema, signal, jo
   const sys = (system || "") + `\n\nReply with ONLY a JSON object (no other text, no code fences) that follows this JSON Schema exactly. Inside JSON strings write every LaTeX backslash twice, like \\\\frac.\n${JSON.stringify(schema)}`;
   const base = { models: modelList(model, messages, job), messages: toOpenAI(sys, messages) };
   const format = { response_format: { type: "json_schema", json_schema: { name: "answer", strict: true, schema } } };
+  // Left alone, GLM 5.3 thinks as hard as it can ("max"), which can take minutes. High is plenty for marking, low for quick jobs.
+  let think = { reasoning: { effort: job === "fast" ? "low" : "high" } };
   for (let turn = 0; ; turn++) {
     try {
-      const j = await (await post(key, turn ? { ...base, models: turnOf(base.models) } : { ...base, ...format }, signal)).json();
+      const j = await (await post(key, turn ? { ...base, ...think, models: turnOf(base.models) } : { ...base, ...think, ...format }, signal)).json();
       if (j.error) throw new ORError(j.error.code || 502, `OpenRouter error: ${j.error.message}`);
       return coerce(parseJSON(j.choices?.[0]?.message?.content || ""), schema);
-    } catch (e) { if (turn || ![400, 404, 408, 422, 502, 503].includes(e.status)) throw e; console.error("  AI:", e.message, "- trying another model"); }
+    } catch (e) { if (turn || ![400, 404, 408, 422, 502, 503].includes(e.status)) throw e; if ([400, 422].includes(e.status)) think = {}; console.error("  AI:", e.message, "- trying another model"); }
   }
 }
 const turnOf = (l) => (l.length > 1 ? [...l.slice(1), l[0]] : l);

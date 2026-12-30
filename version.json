@@ -1,6 +1,6 @@
 {
-  "version": "3.19.2",
-  "notes": "Marking and mock exams ask a more reliable AI first.",
+  "version": "3.19.3",
+  "notes": "Quizzes, marking and mock exams wait less for the AI to think.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -29,7 +29,7 @@
     },
     {
       "path": "openrouter.mjs",
-      "sha256": "a883e7374defc1a6801c6a1fa90db93490cb790dc74dd0877474809c60b765ce"
+      "sha256": "e4def69b318585c809b1677ee70aec3f0cc85d6123032b2ffc2f0e1ebfd4e031"
     },
     {
       "path": "package.json",
