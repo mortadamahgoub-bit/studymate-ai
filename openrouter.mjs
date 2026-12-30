@@ -203,7 +203,7 @@ export async function getCards(key, { model, system, messages, start = 75000, to
     const body = { models, messages: toOpenAI(sys, messages), stream: true };
     try {
       let r;
-      try { r = await post(key, { ...body, reasoning: { effort: "low" } }, ac.signal); }
+      try { r = await post(key, turn ? body : { ...body, reasoning: { effort: "low" } }, ac.signal); }   // the second try is exactly like a chat message
       catch (e) { if (![400, 422].includes(e.status)) throw e; r = await post(key, body, ac.signal); }
       await readStream(r, (t) => { clearTimeout(t1); text += t; }, () => { thinking = true; });
     } catch (e) { err = ac.signal.aborted ? ac.signal.reason : e; }
