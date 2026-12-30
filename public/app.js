@@ -3149,7 +3149,7 @@ function pathSteps() {
 }
 function renderPath() {
   const k = ctx().key, steps = pathSteps(), now = steps.findIndex((s) => !s.done && !s.locked), g = goalGrade();
-  $("ptGoal").textContent = g === "9" ? "a 9" : "an A*"; $("ptWhere").textContent = `${steps.filter((s) => s.done).length} of ${steps.length} done`;
+  $("ptGoal").textContent = g === "9" ? "a 9" : g === "A" ? "an A" : "an A*"; $("ptWhere").textContent = `${steps.filter((s) => s.done).length} of ${steps.length} done`;
   $("ptHead").textContent = now < 0 ? "You're on track. Keep the streak going." : "Here's what to do next.";
   $("ptSteps").innerHTML = steps.map((s, i) => `<div class="ptstep ${s.done ? "done" : ""} ${i === now ? "now" : ""}"><b class="n">${s.done ? "✓" : i + 1}</b><span><strong>${esc(s.t)}</strong><small>${s.d}</small></span>${s.locked ? '<span class="muted small">Locked for now</span>' : `<button type="button" class="${i === now ? "gold" : "ghost"} small go" data-pt="${i}">${esc(s.go)}</button>`}</div>`).join("");
   $("ptSteps").querySelectorAll("[data-pt]").forEach((b) => b.addEventListener("click", () => steps[+b.dataset.pt].fn()));
@@ -3524,7 +3524,7 @@ addEventListener("online", () => syncSoon(500));
 // ================= Ready-made revision notes =================
 // Written once and shipped with the app (public/notes), so opening them uses no AI. map.txt says which pages belong to each
 // official topic. In a notes file: "## id | title", "# heading", "- point", "= formula | meaning", "~ graph", "! common mistake", "? exam tip".
-const NOTE_FILES = { gp: "igcse-physics", gc: "igcse-chemistry", gb: "igcse-biology", gm: "igcse-maths", cs: "computing", it: "computing", ap: "alevel-physics", ac: "alevel-chemistry", ab: "alevel-biology", am: "alevel-maths", mm: "alevel-maths", ms: "alevel-maths", md: "alevel-maths" };
+const NOTE_FILES = { gp: "igcse-physics", gc: "igcse-chemistry", gb: "igcse-biology", gm: "igcse-maths", cs: "computing", it: "computing", ap: "alevel-physics", ac: "alevel-chemistry", ab: "alevel-biology", am: "alevel-maths", mm: "alevel-maths", ms: "alevel-maths", md: "alevel-maths", ib: "ial-as", ic: "ial-as", im: "ial-as" };
 const noteFiles = {}; let noteMap = null;
 const getText = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error("Couldn't load the notes. Check your internet and try again."); return r.text(); };
 function parseNotes(src) {
