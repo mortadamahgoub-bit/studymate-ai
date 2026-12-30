@@ -1,6 +1,6 @@
 {
-  "version": "3.18.2",
-  "notes": "Clearer wording: messages now just say AI.",
+  "version": "3.18.3",
+  "notes": "Making flashcards asks the AI in a simpler, quicker way, and says why if it can't.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -29,7 +29,7 @@
     },
     {
       "path": "openrouter.mjs",
-      "sha256": "b111de18030ec090c5867f83b81ded6278fe90da569a71a2a62a435137d31eba"
+      "sha256": "872a1ce8a3577c71f197fcdaecd37c940b0d369c7244fea9e0f8067bfeb6595f"
     },
     {
       "path": "package.json",
@@ -41,7 +41,7 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "ae0ea8a7fad472fa9c01883a7809ffb38731ed00a8f1b11d81eca98633281b66"
+      "sha256": "7b62b46df2ae273ad7d4f0c0a0854dee237b9f56353dac6d5cefb74c9b8abfa6"
     },
     {
       "path": "public/icons/apple-touch-icon.png",
@@ -285,7 +285,7 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "bf5c903eddfc112103404bcab0e93624dfc10ef370debed300738d195dfae0ef"
+      "sha256": "737065a7b816ee50e1ac181d515c8d1efec87d3ca1b4d6c63be663548ae35059"
     },
     {
       "path": "store.mjs",
