@@ -1,5 +1,5 @@
 {
-  "version": "3.19.2",
+  "version": "3.19.4",
   "notes": "AI chat shows each person only their own messages left.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
@@ -29,7 +29,7 @@
     },
     {
       "path": "openrouter.mjs",
-      "sha256": "a0de2c6430a75e8a490d05c28d84145f19c181f617e7d188f3b5a4dccc120368"
+      "sha256": "e4def69b318585c809b1677ee70aec3f0cc85d6123032b2ffc2f0e1ebfd4e031"
     },
     {
       "path": "package.json",
