@@ -97,6 +97,16 @@ function overLimit(me) {
   for (const d of Object.keys(mine)) if (d < new Date(Date.now() - 31 * 86400000).toISOString().slice(0, 10)) delete mine[d];
   store.set("usagehist.json", h); return false;
 }
+// The general chat isn't about studying, and it shares the same AI requests as the study tools. So the owner chooses whether
+// students can use it, and it stops for everyone once it has used its own share of the day.
+const GEN = () => { const g = LIM().gen || {}; return { all: !!g.all, cap: Number.isFinite(g.cap) ? g.cap : 20 }; };
+const genAllowed = (req, me) => isAdmin(req, me) || GEN().all;
+const genLeft = () => (ONLINE ? Math.max(0, GEN().cap - (usage().gen || 0)) : null);
+const GEN_SYSTEM = () => `You are a friendly, capable general assistant in an app. You can help with anything: everyday questions, writing, ideas, advice, languages, coding, plans, or just a chat. This is not a study tool, so don't steer the conversation towards schoolwork or exams unless the person asks.
+Answer in the language the person writes in. Match the length of the answer to the question: short for simple ones. Use Markdown where it helps, and put code in fenced code blocks. Write any maths in LaTeX between \\( and \\) inline, or \\[ and \\] for display.
+Today is ${new Date().toISOString().slice(0, 10)}. You can't search the web, so say when something may have changed since you were trained. If you don't know, say so instead of guessing.
+Many people here are school students, some under 18. Keep everything suitable for that age: nothing sexual, no help with self-harm, violence, drugs or breaking the law. If someone seems to be in danger or thinking about hurting themselves, respond kindly and encourage them to talk to an adult they trust or their local emergency number now.
+If asked which AI you are, say you are the AI model named under your answer, running in this app.`;
 // The student's exam session plan, as numbers only: how many tasks, how many done, what's due.
 function planSummary(v) {
   const sp = Array.isArray(v) ? v[0] : null; if (!sp || !Array.isArray(sp.tasks)) return null;
@@ -288,6 +298,43 @@ async function orChat(req, res, b) {
   }
 }
 
+// The models offered in the general chat: OpenRouter's free ones, plus Claude for the owner when there's a Claude key (it costs money).
+async function genModels(req, me) {
+  const out = orKey() ? await OR.chatModels() : [];
+  if (hasAnthropic() && isAdmin(req, me)) out.push(...[["claude-opus-5-5", "Claude Opus 5.5"], ["claude-sonnet-5-5", "Claude Sonnet 5.5"], ["claude-haiku-5-5", "Claude Haiku 5.5"]].map(([id, label]) => ({ id, label, maker: "Anthropic", vision: true, paid: true })));
+  return out;
+}
+async function generalChat(req, res, me) {
+  if (!genAllowed(req, me)) return send(res, 403, { error: "The owner hasn't turned on the general chat for students." });
+  const b = await readBody(req), list = await genModels(req, me);
+  if (!list.length) return send(res, 400, { error: "No API key yet. Open Settings to add one." });
+  const messages = (Array.isArray(b.messages) ? b.messages : []).slice(-40).filter((m) => (m?.role === "user" || m?.role === "assistant") && m.content);
+  if (messages.at(-1)?.role !== "user") return send(res, 400, { error: "Type a message first." });
+  if (genLeft() === 0) return send(res, 429, { error: "The general chat has used its share of today's AI requests. It starts again at midnight (UTC). The study tools still work." });
+  if (overLimit(me)) return send(res, 429, { error: `You've used today's ${limitFor(me.id)} AI requests. They reset at midnight (UTC).` });
+  if (ONLINE) { const u = usage(); u.gen = (u.gen || 0) + 1; store.set("usage.json", u); }
+  const model = (list.find((m) => m.id === b.model) || list[0]).id, ac = new AbortController();
+  res.on("close", () => { if (!res.writableEnded) ac.abort(); });
+  let started = false, name = "";
+  const start = () => { if (!started) { started = true; res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Model": encodeURIComponent(name) }); } };
+  const onText = (t) => { start(); res.write(t); };
+  const claude = model.startsWith("claude-"), say = (e) => (claude ? errText(e) : e?.status === 429 ? "The AI is busy or has reached its limit for now. Wait a minute and try again, or pick another model." : e?.status === 402 ? "That model isn't available. Pick another model." : [408, 502, 503].includes(e?.status) ? "The AI didn't answer in time. Try again, or pick another model." : OR.orErrText(e));
+  try {
+    let cut;
+    if (claude) {
+      name = list.find((m) => m.id === model).label;
+      const s = client.beta.messages.stream(params({ model, effort: "medium", system: GEN_SYSTEM(), messages, maxTokens: 32000 }), { signal: ac.signal }); s.on("text", onText);
+      const msg = await s.finalMessage(); cut = msg.stop_reason === "max_tokens"; start();
+      if (msg.stop_reason === "refusal") res.write("\n\n_I can't help with that one._");
+    } else cut = (await OR.streamChat(orKey(), { model, system: GEN_SYSTEM(), messages, signal: ac.signal, onText, onModel: (id) => { name = OR.modelName(id); } })).finish === "length";
+    if (cut) res.write("\n\n_(Answer cut short. Ask me to continue.)_");
+    res.end();
+  } catch (e) {
+    if (ac.signal.aborted) return res.end();
+    if (started) res.end(`\n\n_Error: ${say(e)}_`); else send(res, 502, { error: say(e) });
+  }
+}
+
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".json": "application/json", ".txt": "text/plain; charset=utf-8", ".webmanifest": "application/manifest+json" };
 
 const server = http.createServer(async (req, res) => {
@@ -341,7 +388,7 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === "/api/profiles" && req.method === "GET") return send(res, 200, ACC.list());
     if (url.pathname === "/api/users" && req.method === "GET") {
       const u = usage(), l = LIM();
-      return send(res, 200, { online: ONLINE, me: me?.id || null, role, log: role === "owner" ? (store.get("auditlog.json") || []).slice(0, 50) : [], def: defaultLimit(), saved: Number.isFinite(l.def), env: Number(process.env.DAILY_LIMIT) || null, invite: getInviteCode(), inviteFixed: !!process.env.INVITE_CODE,
+      return send(res, 200, { online: ONLINE, me: me?.id || null, role, log: role === "owner" ? (store.get("auditlog.json") || []).slice(0, 50) : [], gen: { ...GEN(), used: u.gen || 0 }, def: defaultLimit(), saved: Number.isFinite(l.def), env: Number(process.env.DAILY_LIMIT) || null, invite: getInviteCode(), inviteFixed: !!process.env.INVITE_CODE,
         users: ACC.admin().map((p) => ({ ...p, used: u.n[p.id] || 0, own: Number.isFinite(l.per?.[p.id]) ? l.per[p.id] : null, limit: limitFor(p.id), owner: isOwnerAcct(p) || (!!me && p.id === me.id && role === "owner") })) });
     }
     if (url.pathname === "/api/users/one" && req.method === "GET") {
@@ -383,7 +430,8 @@ const server = http.createServer(async (req, res) => {
         const b = await readBody(req), l = LIM(), num = (v) => (v === "" || v == null ? null : Math.max(0, Math.min(2000, Math.round(Number(v)))));
         if ("def" in b) { const d = num(b.def); if (d == null) delete l.def; else if (Number.isFinite(d)) l.def = d; }
         l.per = l.per || {}; for (const [id, v] of Object.entries(b.per || {}).slice(0, 500)) { const n = num(v); if (n == null || !Number.isFinite(n)) delete l.per[id]; else l.per[id] = n; }
-        store.set("limits.json", l); audit(me, "changed daily limits");
+        if (b.gen && typeof b.gen === "object") { const c = num(b.gen.cap); l.gen = { all: !!b.gen.all, ...(Number.isFinite(c) && c != null ? { cap: c } : {}) }; }
+        store.set("limits.json", l); audit(me, b.gen ? "changed the general chat settings" : "changed daily limits");
       }
       const l = LIM(), u = usage();
       return send(res, 200, { online: ONLINE, def: defaultLimit(), saved: Number.isFinite(l.def), env: Number(process.env.DAILY_LIMIT) || null,
@@ -513,7 +561,9 @@ const server = http.createServer(async (req, res) => {
       catch (e) { return send(res, 502, { error: e.message }); }
     }
     if (url.pathname === "/api/library/topics" && req.method === "POST") { const b = await readBody(req); return send(res, 200, X.topicCounts(library, matches, b)); }
-    if (req.method === "GET" && url.pathname === "/api/status") return send(res, 200, statusInfo());
+    if (req.method === "GET" && url.pathname === "/api/status") return send(res, 200, { ...statusInfo(), general: genAllowed(req, me) });
+    if (req.method === "GET" && url.pathname === "/api/general") return genAllowed(req, me) ? send(res, 200, { models: await genModels(req, me), left: genLeft() }) : send(res, 403, { error: "Not turned on." });
+    if (req.method === "POST" && url.pathname === "/api/general") return await generalChat(req, res, me);
     if (req.method === "POST" && url.pathname === "/api/key") {
       const { key } = await readBody(req);
       const k = String(key || "").trim();

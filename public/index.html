@@ -382,7 +382,14 @@ main:has(#p-pp.on){max-width:1120px}
 .gcb{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.gcb label{width:78px;font-size:12.5px}.gcb input{min-height:34px}
 @media(max-width:700px){.ttrow{grid-template-columns:1fr auto}.ttrow>span:first-child{grid-column:1/-1;font-weight:600}}
 .limrow{display:grid;grid-template-columns:1fr 110px 110px;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.limrow input{min-height:34px}
-body:not(.owner) #tabs [data-k=users]{display:none}
+body:not(.owner) #tabs [data-k=users],body:not(.general) #tabs [data-k=gen]{display:none}
+/* AI chat: no subject picker or exam countdown, a model list that opens upwards */
+.maincol:has(#p-gen.on) :is(.subjwrap,#countdown){display:none}
+#genLog{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;padding:10px 0 20px}
+#genLog .by{color:var(--mute);font-size:13px;padding:4px 6px 4px 0}#genFiles img{height:44px;border-radius:8px}#genDel{font-size:13px;margin-right:6px}
+.modelwrap{position:relative}.modelbtn{display:flex;align-items:center;gap:4px;background:transparent;color:var(--ink);min-height:36px;padding:2px 10px;font-size:14px;max-width:52vw}.modelbtn:hover{background:var(--hover)}.modelbtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.modelbtn .ico{width:14px;height:14px;flex:none}
+.modelpop{position:absolute;bottom:44px;left:-40px;width:min(320px,calc(100vw - 48px));max-height:min(420px,60vh);overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 40px #0003;padding:8px;z-index:30}
+.modelpop>span{display:block;padding:8px 10px 2px}.modelpop button{display:block;width:100%;text-align:left;background:transparent;color:var(--ink);border-radius:10px;padding:7px 10px;font-weight:400;line-height:1.35}.modelpop button:hover{background:var(--hover)}.modelpop button[aria-selected=true]{background:var(--goldbg)}.modelpop b{font-weight:600;display:block}.modelpop small{color:var(--mute)}
 .ustable td{vertical-align:top}.ustable tr.paused td{opacity:.6}
 .usone{margin:14px 0}.usone h4{margin:16px 0 8px;font-size:13px;color:var(--gold);text-transform:uppercase;letter-spacing:.06em}
 .usbars{display:flex;align-items:flex-end;gap:2px;height:70px;border-bottom:1px solid var(--line)}.usbars i{flex:1;background:var(--gold);border-radius:2px 2px 0 0;min-height:1px;opacity:.85}
@@ -666,6 +673,32 @@ dialog.full[open]{display:flex;flex-direction:column;gap:10px}
   </div>
  </section>
 
+ <section class="pane chatpane" id="p-gen">
+  <div class="thread">
+   <div class="hero" id="genHero">
+    <h2>What's on your mind?</h2>
+    <p class="muted">Ask about anything. This chat isn't tied to your subjects.</p>
+    <div class="chips" id="genIdeas"></div>
+   </div>
+   <div id="genLog"></div>
+  </div>
+  <div class="composer">
+   <div class="box2">
+    <div class="docs" id="genFiles"></div>
+    <textarea id="genIn" rows="1" placeholder="Message the AI" aria-label="Message the AI"></textarea>
+    <div class="ctools">
+     <button class="iconbtn" id="genAttach" type="button" title="Add a photo, PDF or text file" aria-label="Add a photo or file"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+     <div class="modelwrap"><button type="button" class="modelbtn" id="genModelBtn" aria-haspopup="listbox" aria-expanded="false" title="Choose the AI model"><span id="genModelName">Auto</span><svg class="ico" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><div class="modelpop" id="genModels" role="listbox" aria-label="AI model" hidden></div></div>
+     <span class="grow"></span>
+     <button type="button" class="linkbtn" id="genDel" hidden>Delete chat</button>
+     <button class="sendbtn" id="genSend" type="button" aria-label="Send"><svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+    </div>
+   </div>
+   <p class="muted fine" id="genNote"></p>
+   <input type="file" id="genFile" accept="image/png,image/jpeg,image/webp,image/gif,.pdf,.txt,.md,.csv,.json,.js,.py,.html,.css,.java,.c,.cpp" multiple hidden>
+  </div>
+ </section>
+
  <section class="pane" id="p-quiz">
   <div class="paper">
    <h2>Quiz me</h2>
@@ -831,6 +864,7 @@ dialog.full[open]{display:flex;flex-direction:column;gap:10px}
    <div class="stat" id="usStats"></div>
    <div class="grid2">
     <div class="tile"><h3 class="serif" style="margin-top:0">Daily AI limit</h3><div class="row"><label style="flex:1">Default for every student<input id="usDef" type="number" min="0" max="2000"></label><button type="button" class="small" id="usDefSave">Save</button></div><p class="muted small" id="usDefNote"></p></div>
+    <div class="tile" id="usGenBox"><h3 class="serif" style="margin-top:0">AI chat</h3><p class="muted small" style="margin-top:0">A general AI that isn't about studying. You can always use it.</p><label class="tick"><input type="checkbox" id="usGenAll"> Let students use it too</label><div class="row" style="margin-top:8px"><label style="flex:1">Messages a day, shared by everyone<input id="usGenCap" type="number" min="0" max="2000"></label><button type="button" class="small" id="usGenSave">Save</button></div><p class="muted small" id="usGenNote"></p></div>
     <div class="tile" id="usNewBox"><h3 class="serif" style="margin-top:0">Make a student account</h3><p class="muted small" style="margin-top:0">Only you and admins can make accounts. Students can't sign up by themselves.</p>
      <div class="grid2"><label>Name<input id="nuName" maxlength="40" autocomplete="off"></label><label>Username<input id="nuUser" maxlength="24" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="3 to 24 letters or numbers"></label>
      <label>Daily AI limit<input id="nuLim" type="number" min="0" max="2000" placeholder="Default"></label><span></span></div>

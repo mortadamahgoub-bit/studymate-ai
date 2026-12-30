@@ -17,7 +17,7 @@ const TEXT_BACKUPS = ["z-ai/glm-5.3:free", "nvidia/nemotron-3-ultra-550b-a55b:fr
 const VISION_BACKUPS = ["google/gemma-4-31b-it:free", "nvidia/nemotron-3.5-super-vl:free", "openrouter/free"];
 
 const hasImages = (messages) => messages.some((m) => Array.isArray(m.content) && m.content.some((c) => c.type === "image"));
-const knownVision = (id) => OR_MODELS.find((m) => m.id === id)?.vision;
+const knownVision = (id) => OR_MODELS.find((m) => m.id === id)?.vision ?? catalogue.find((m) => m.id === id)?.vision;
 
 // "auto" picks by job: quick chat answers, careful marking and maths, or reading photos.
 // Each list is tried in order; OpenRouter moves to the next one if a model is busy or down.
@@ -28,11 +28,39 @@ const JOBS = {
   vision: VISION_BACKUPS,
 };
 // Free models come and go, so the list of ones OpenRouter offers right now is checked twice a day.
-let live = null, liveAt = 0;
+let live = null, liveAt = 0, catalogue = [], names = new Map();
 export async function refreshFree() {
   if (Date.now() - liveAt < 12 * 3600000) return; liveAt = Date.now();
-  try { const r = await fetch(OR_URL + "/models", { signal: AbortSignal.timeout(15000) }); const j = await r.json(); const ids = (j.data || []).map((m) => m.id); if (ids.length) live = new Set(ids); } catch {}
+  try { const r = await fetch(OR_URL + "/models", { signal: AbortSignal.timeout(15000) }); const j = await r.json(); const ids = (j.data || []).map((m) => m.id); if (ids.length) { live = new Set(ids); readCatalogue(j.data); } else liveAt = Date.now() - 11.9 * 3600000; }
+  catch { liveAt = Date.now() - 11.9 * 3600000; }   // try again in a few minutes
 }
+// The free chat models OpenRouter has right now, for the general chat's model list. Models that only sort, check or rank text can't chat, so they're left out.
+const NOT_CHAT = /guard|safety|moderat|decider|decision|toolcall|embed|rerank|router|raven|span-|ocr|translat|lyria/i;
+const tidyName = (n) => String(n || "").replace(/\s*\(free\)\s*$/i, "").trim();
+function readCatalogue(data) {
+  names = new Map(); const out = [];
+  for (const m of data) {
+    const full = tidyName(m.name || m.id), cut = full.indexOf(": "), maker = cut > 0 ? full.slice(0, cut) : "", label = cut > 0 ? full.slice(cut + 2) : full;
+    names.set(m.id, label); if (m.canonical_slug && !names.has(m.canonical_slug)) names.set(m.canonical_slug, label);
+    const inp = m.architecture?.input_modalities || ["text"], outp = m.architecture?.output_modalities || ["text"];
+    if (!String(m.id).endsWith(":free") || m.id.startsWith("~") || NOT_CHAT.test(m.id) || !inp.includes("text") || outp.some((x) => x !== "text")) continue;
+    if (m.expiration_date && new Date(m.expiration_date) < new Date()) continue;
+    out.push({ id: m.id, label, maker, vision: inp.includes("image"), long: (m.context_length || 0) >= 200000 });
+  }
+  catalogue = out.sort((a, b) => (a.maker + a.label).localeCompare(b.maker + b.label));
+}
+// Used until OpenRouter's own list has been read, or if it can't be reached.
+const BUILT_IN = [
+  { id: "google/gemma-4-31b-it:free", label: "Gemma 4 31B", maker: "Google", vision: true },
+  { id: "nvidia/nemotron-3-ultra-550b-a55b:free", label: "Nemotron 3 Ultra", maker: "NVIDIA", vision: false },
+  { id: "nvidia/nemotron-3.5-super-vl:free", label: "Nemotron 3.5 Super VL", maker: "NVIDIA", vision: true },
+  { id: "z-ai/glm-5.3:free", label: "GLM 5.3", maker: "Z.ai", vision: false },
+];
+export async function chatModels() {
+  await refreshFree();
+  return [{ id: "auto", label: "Auto", maker: "", vision: true }, ...(catalogue.length ? catalogue : BUILT_IN)];
+}
+export const modelName = (id) => names.get(id) || BUILT_IN.find((m) => m.id === id)?.label || String(id || "").split("/").pop().replace(/:free$/, "");
 const offered = (id) => !live || id === "openrouter/free" || live.has(id);
 
 // The model to ask first, plus up to two backups OpenRouter tries if that one is busy or down.
@@ -87,10 +115,10 @@ async function post(key, body, signal) {
 }
 
 // Streams the answer; onText gets each piece. Returns { finish }.
-export async function streamChat(key, { model, system, messages, signal, onText, job = "chat" }) {
-  return readStream(await post(key, { models: modelList(model, messages, job), messages: toOpenAI(system, messages), stream: true }, signal), onText);
+export async function streamChat(key, { model, system, messages, signal, onText, onModel, job = "chat" }) {
+  return readStream(await post(key, { models: modelList(model, messages, job), messages: toOpenAI(system, messages), stream: true }, signal), onText, onModel);
 }
-async function readStream(r, onText, onThink) {
+async function readStream(r, onText, onModel, onThink) {
   const dec = new TextDecoder(); let buf = "", finish = null, any = false;
   for await (const chunk of r.body) {
     buf += dec.decode(chunk, { stream: true });
@@ -103,7 +131,7 @@ async function readStream(r, onText, onThink) {
       if (j.error) throw new ORError(j.error.code || 502, `OpenRouter error: ${j.error.message || "the model stopped"}`);
       const ch = j.choices?.[0];
       if (ch?.delta?.reasoning || ch?.delta?.reasoning_details?.length) onThink?.();
-      if (ch?.delta?.content) { any = true; onText(ch.delta.content); }
+      if (ch?.delta?.content) { if (!any && j.model) onModel?.(j.model); any = true; onText(ch.delta.content); }
       if (ch?.finish_reason) finish = ch.finish_reason;
     }
   }
@@ -205,7 +233,7 @@ export async function getCards(key, { model, system, messages, start = 75000, to
       let r;
       try { r = await post(key, turn ? body : { ...body, reasoning: { effort: "low" } }, ac.signal); }   // the second try is exactly like a chat message
       catch (e) { if (![400, 422].includes(e.status)) throw e; r = await post(key, body, ac.signal); }
-      await readStream(r, (t) => { clearTimeout(t1); text += t; }, () => { thinking = true; });
+      await readStream(r, (t) => { clearTimeout(t1); text += t; }, null, () => { thinking = true; });
     } catch (e) { err = ac.signal.aborted ? ac.signal.reason : e; }
     finally { clearTimeout(t1); clearTimeout(t2); }
     const cards = readCards(text, !!err); if (cards.length) return { cards };

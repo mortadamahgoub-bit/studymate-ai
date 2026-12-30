@@ -1,5 +1,5 @@
 {
-  "version": "3.18.3",
+  "version": "3.19.1",
   "notes": "Making flashcards asks the AI in a simpler, quicker way, and says why if it can't.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
@@ -9,7 +9,7 @@
     },
     {
       "path": "README.txt",
-      "sha256": "38ad89c6724f1ec92cabbf2cd17434f06729316d9f0f228a9fd1e9d88a9a0b81"
+      "sha256": "9fdfcff1b7a4d3408bb1c84449435e8f20c4ad54ebb8ff3318bbc89705c25bb6"
     },
     {
       "path": "accounts.mjs",
@@ -29,7 +29,7 @@
     },
     {
       "path": "openrouter.mjs",
-      "sha256": "c369bf5f7dd738b9ee0e490b539c5c7a80ca1d075309f217eba4e8cb82912725"
+      "sha256": "a0de2c6430a75e8a490d05c28d84145f19c181f617e7d188f3b5a4dccc120368"
     },
     {
       "path": "package.json",
@@ -41,7 +41,7 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "7b62b46df2ae273ad7d4f0c0a0854dee237b9f56353dac6d5cefb74c9b8abfa6"
+      "sha256": "9e4cf5e295e23d0a703039ac7dcf796468d766a8cd4825c76a8ecd9c410dc7e5"
     },
     {
       "path": "public/icons/apple-touch-icon.png",
@@ -61,7 +61,7 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "8389342052e59b8ec444f032991869b60891f185f8359ce3e4232191f2bceb6c"
+      "sha256": "c1aadec6f2e3394886a3e71fb8403f5d5df8a562640229b98861e405f572cb1c"
     },
     {
       "path": "public/manifest.webmanifest",
@@ -285,7 +285,7 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "737065a7b816ee50e1ac181d515c8d1efec87d3ca1b4d6c63be663548ae35059"
+      "sha256": "49f9d34edc8f7960bb77f1e6a187f50f2a686978bc5880ebbdb17001b50e1489"
     },
     {
       "path": "store.mjs",
@@ -293,7 +293,7 @@
     },
     {
       "path": "sync.mjs",
-      "sha256": "481f258268e8f9e119e186a0fcf853d43072a05a94094580189dd2de04eec675"
+      "sha256": "1c2f6c4b92589f4c9b2ebe97cc9bd2218ef2be48d31c4a3fcae9e37618494a39"
     },
     {
       "path": "topicindex/0417.json",
