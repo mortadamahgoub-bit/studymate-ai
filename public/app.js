@@ -3803,9 +3803,9 @@ onShow.gen = async () => {
 };
 function drawGenModel() {
   const m = genModel(); $("genModelName").textContent = m ? m.label : "No models yet";
-  $("genNote").textContent = "AI can make mistakes, and free models may keep what you send. Don't share private details." + (genInfo.left != null ? ` ${genInfo.left} message${genInfo.left === 1 ? "" : "s"} left today for everyone.` : "");
+  $("genNote").textContent = "AI can make mistakes, and some models may keep what you send. Don't share private details." + (genInfo.left != null ? ` ${genInfo.left} message${genInfo.left === 1 ? "" : "s"} left today for everyone.` : "");
   const by = {}; for (const x of genInfo.models) (by[x.maker] ||= []).push(x);
-  $("genModels").innerHTML = Object.entries(by).map(([maker, l]) => `${maker ? `<span class="muted small">${esc(maker)}</span>` : ""}${l.map((x) => `<button type="button" role="option" data-m="${esc(x.id)}" aria-selected="${x === m}"><b>${esc(x.label)}</b><small>${x.id === "auto" ? "Picks a free model that's working now" : [x.paid ? "uses your Claude credit" : "free", x.vision && "reads photos", x.long && "handles long files"].filter(Boolean).join(" · ")}</small></button>`).join("")}`).join("");
+  $("genModels").innerHTML = Object.entries(by).map(([maker, l]) => `${maker ? `<span class="muted small">${esc(maker)}</span>` : ""}${l.map((x) => `<button type="button" role="option" data-m="${esc(x.id)}" aria-selected="${x === m}"><b>${esc(x.label)}</b><small>${x.id === "auto" ? "Picks a model that's working now" : [x.paid && "uses your Claude credit", x.vision && "reads photos", x.long && "handles long files"].filter(Boolean).join(" · ")}</small></button>`).join("")}`).join("");
 }
 const genPick = (open) => { $("genModels").hidden = !open; $("genModelBtn").setAttribute("aria-expanded", open); if (open) ($("genModels").querySelector('[aria-selected="true"]') || $("genModels").querySelector("button"))?.focus(); };
 $("genModelBtn").addEventListener("click", () => genPick($("genModels").hidden));

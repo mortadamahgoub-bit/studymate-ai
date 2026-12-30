@@ -318,7 +318,7 @@ async function generalChat(req, res, me) {
   let started = false, name = "";
   const start = () => { if (!started) { started = true; res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Model": encodeURIComponent(name) }); } };
   const onText = (t) => { start(); res.write(t); };
-  const claude = model.startsWith("claude-"), say = (e) => (claude ? errText(e) : OR.orErrText(e).replace("pick another model in Settings", "pick another model").replace("Pick a free model in Settings", "Pick a free model"));
+  const claude = model.startsWith("claude-"), say = (e) => (claude ? errText(e) : e?.status === 429 ? "The AI is busy or has reached its limit for now. Wait a minute and try again, or pick another model." : e?.status === 402 ? "That model isn't available. Pick another model." : [408, 502, 503].includes(e?.status) ? "The AI didn't answer in time. Try again, or pick another model." : OR.orErrText(e));
   try {
     let cut;
     if (claude) {

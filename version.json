@@ -1,6 +1,6 @@
 {
   "version": "3.19.0",
-  "notes": "AI chat: a general AI that isn't about studying, with a choice of free models. The owner decides whether students can use it.",
+  "notes": "AI chat: a general AI that isn't about studying, with many models to choose from. The owner decides whether students can use it.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -9,7 +9,7 @@
     },
     {
       "path": "README.txt",
-      "sha256": "1bee3e3732fc0b7205a2b96b3662df8720fcb8649bfe11dcfd1a90b0c3301125"
+      "sha256": "9fdfcff1b7a4d3408bb1c84449435e8f20c4ad54ebb8ff3318bbc89705c25bb6"
     },
     {
       "path": "accounts.mjs",
@@ -41,7 +41,7 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "0e78e018c3c2c2c0d74529fef823feb5e6878b110c9fbb31d670366236c3b6eb"
+      "sha256": "c485711cc150774ace604f954567e09ebfabb83e1f59a5b014dbba3afb801e54"
     },
     {
       "path": "public/icons/apple-touch-icon.png",
@@ -285,7 +285,7 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "7cf42a8552504f483a11c4efb12d9e62e4270992e6e56eb0b642a382185a03e8"
+      "sha256": "679f48574b1dc634cc0cb039f31ce713fa79c2a145d371b4acf782170a0b3690"
     },
     {
       "path": "store.mjs",

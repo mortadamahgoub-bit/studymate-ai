@@ -31,7 +31,7 @@ Learn
                    (even scanned ones) and voice. Draws graphs and diagrams.
                    Modes: explain fully, step-by-step hints, or explain it back.
 - AI chat        : a general AI for anything, not tied to your subjects. Pick
-                   from the free models. The owner chooses if students see it.
+                   from many models. The owner chooses if students see it.
 - Revision notes : ready-made notes for every topic in 20 subjects. No AI used.
                    Written by AI and not checked by a teacher.
 - Lessons        : listen to a topic, or watch it as slides with a voice.
