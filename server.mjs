@@ -391,7 +391,7 @@ const server = http.createServer(async (req, res) => {
     }
     // Units chosen in the plan: papers outside them are refused, and paper patterns are narrowed to them.
     if (/^\/api\/(pp|mix)(\/|$)/.test(url.pathname) && me?.plan?.units && !isAdmin(req, me)) {
-      const b = req.method === "POST" ? await readBody(req) : {}, code = String(url.searchParams.get("code") || b.code || ""), allow = unitPattern(code, me.plan.units[code]);
+      const b = req.method === "POST" ? await readBody(req) : {}, code = String(url.searchParams.get("code") || b.code || String(url.searchParams.get("rel") || "").match(/^Online\/([^/]+)\//)?.[1] || ""), allow = unitPattern(code, me.plan.units[code]);
       if (allow) {
         const re = new RegExp(allow, "i"), nm = url.searchParams.get("name") || b.name || path.basename(String(url.searchParams.get("rel") || b.rel || ""));
         if (nm && /(que|qp)/i.test(nm) && !re.test(nm)) return send(res, 403, { error: "That paper isn't one of the units in your study plan." });
