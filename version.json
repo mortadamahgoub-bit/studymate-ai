@@ -29,7 +29,7 @@
     },
     {
       "path": "openrouter.mjs",
-      "sha256": "45b768108cee5204c18b90b29c349f832a927708de70c674627791c152c04f49"
+      "sha256": "72c6b7399807a0da98c6c9bd02b098ba399610bc06aadea917cab411ce145b5b"
     },
     {
       "path": "package.json",
@@ -41,7 +41,7 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "c485711cc150774ace604f954567e09ebfabb83e1f59a5b014dbba3afb801e54"
+      "sha256": "3643b3c32e23e58a550ae418f60b153fc7ee950524457b74809c66acfa3cf30b"
     },
     {
       "path": "public/icons/apple-touch-icon.png",
@@ -61,7 +61,7 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "4bd61f3fbb0873f13d27716f0703030406d3a5495b88be5511188203d4887686"
+      "sha256": "c1aadec6f2e3394886a3e71fb8403f5d5df8a562640229b98861e405f572cb1c"
     },
     {
       "path": "public/manifest.webmanifest",
@@ -285,7 +285,7 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "679f48574b1dc634cc0cb039f31ce713fa79c2a145d371b4acf782170a0b3690"
+      "sha256": "23da3b9a5b6433596c8b613259e41182cbf4c015035a296f76144f7e089deaea"
     },
     {
       "path": "store.mjs",
