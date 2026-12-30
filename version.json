@@ -1,6 +1,6 @@
 {
-  "version": "3.20.0",
-  "notes": "Edexcel AS subjects get notes and limits that match their units. Question pictures and papers are readable on phones, including older ones. Official answers load reliably.",
+  "version": "3.20.1",
+  "notes": "Separate buttons for a new AI tutor chat and a new AI chat.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -41,7 +41,7 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "14b85e9e26fba2abbf160674a3c4138807e79ecb8635f7a46bf00479dde0a729"
+      "sha256": "9b93f5f0727e4bc4e902eb40511abefac932569b4996dd78d209ca946e7a2ca2"
     },
     {
       "path": "public/icons/apple-touch-icon.png",
@@ -61,7 +61,7 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "e1f42dacdd116143086669e048e0f14183d32db4ea868043a0b62380b9bfaa5f"
+      "sha256": "1c9338a4b2afac3d87545c40c343821df1673a54469bb794b1af837006a3336b"
     },
     {
       "path": "public/manifest.webmanifest",

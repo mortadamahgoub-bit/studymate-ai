@@ -550,7 +550,7 @@ $("askIn").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shif
 $("askPhoto").addEventListener("click", () => $("askFile").click());
 $("askFile").addEventListener("change", async (e) => { askImgs.push(...await readImages(e.target.files)); e.target.value = ""; thumbs($("askThumbs"), askImgs); });
 $("askIn").addEventListener("paste", async (e) => { const f = [...e.clipboardData.files].filter((x) => x.type.startsWith("image/")); if (f.length) { askImgs.push(...await readImages(f)); thumbs($("askThumbs"), askImgs); } });
-$("askClear").addEventListener("click", () => { if (genOn()) { closeSide(); return newGen(); } chat = []; chatId = null; askDocs = []; renderDocs(); renderChat(); renderChatCount(); show("ask"); closeSide(); $("askIn").focus(); });
+$("askClear").addEventListener("click", () => { chat = []; chatId = null; askDocs = []; renderDocs(); renderChat(); renderChatCount(); show("ask"); closeSide(); $("askIn").focus(); });
 // The message box grows with what you type.
 const grow = () => { const t = $("askIn"); t.style.height = "auto"; t.style.height = Math.min(220, t.scrollHeight) + "px"; };
 $("askIn").addEventListener("input", grow);
@@ -3930,6 +3930,7 @@ function renderGenList() {
 const genSide = (open) => { $("genSide").classList.toggle("open", open); $("genShow").setAttribute("aria-expanded", open); };
 $("genShow").addEventListener("click", () => genSide(!$("genSide").classList.contains("open")));
 $("genFind").addEventListener("input", renderGenList);
+$("genNewSide").addEventListener("click", () => { closeSide(); genSide(false); show("gen"); newGen(); });
 $("genNew").addEventListener("click", () => { genSide(false); newGen(); });
 $("genList").addEventListener("click", (e) => {
   const o = e.target.closest("[data-open]"), d = e.target.closest("[data-del]")?.dataset.del;
