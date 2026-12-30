@@ -3154,7 +3154,7 @@ function renderPath() {
   $("ptSteps").innerHTML = steps.map((s, i) => `<div class="ptstep ${s.done ? "done" : ""} ${i === now ? "now" : ""}"><b class="n">${s.done ? "✓" : i + 1}</b><span><strong>${esc(s.t)}</strong><small>${s.d}</small></span>${s.locked ? '<span class="muted small">Locked for now</span>' : `<button type="button" class="${i === now ? "gold" : "ghost"} small go" data-pt="${i}">${esc(s.go)}</button>`}</div>`).join("");
   $("ptSteps").querySelectorAll("[data-pt]").forEach((b) => b.addEventListener("click", () => steps[+b.dataset.pt].fn()));
   const tgt = local.get("target:" + k, ""), last = saved.progress.filter((r) => r.k === k && /^MOCK:/.test(r.t)).sort((a, b) => b.d - a.d)[0], pct = last ? Math.round((last.s / last.m) * 100) : null;
-  $("ptNote").innerHTML = `<span class="ptgap">Marks you need for ${g === "9" ? "a 9" : "an A*"}: <input type="number" min="30" max="100" id="ptTarget" value="${esc(String(tgt))}" placeholder="%"> %
+  $("ptNote").innerHTML = `<span class="ptgap">Marks you need for ${g === "9" ? "a 9" : g === "A" ? "an A" : "an A*"}: <input type="number" min="30" max="100" id="ptTarget" value="${esc(String(tgt))}" placeholder="%"> %
     ${tgt && pct != null ? `<b>${pct >= +tgt ? "Your latest mock is above it." : `Your latest mock is ${+tgt - pct} percentage points short.`}</b>` : ""}</span>
     Boundaries change every exam series, so copy the real one for your paper from the <a href="${BOUNDARY_URL()}" target="_blank" rel="noopener">board's grade boundaries</a>. Grades shown in the app are estimates, not promises.`;
   $("ptTarget").addEventListener("change", (e) => { local.set("target:" + k, e.target.value); renderPath(); });
