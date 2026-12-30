@@ -15,6 +15,7 @@ import { Downloader, CATALOG } from "./downloader.mjs";
 import * as OR from "./openrouter.mjs";
 import { createSync } from "./sync.mjs";
 import { createPush, localTime } from "./push.mjs";
+import { createStreak } from "./streak.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 5173;
@@ -153,12 +154,15 @@ function studentSummary(id) {
 }
 const dataKey = (k, p) => (p === "main" ? "" : `profiles/${String(p).replace(/[^a-z0-9_-]/gi, "")}/`) + String(k).replace(/[^a-z0-9_-]/gi, "_") + ".json";
 
+const STREAK = createStreak(store, dataKey);   // days of real work, and the rewards for them
+const hasEnd = (p) => p.role !== "admin" && !isOwnerAcct(p) && !!(p.ends || p.lenDays);   // free days only mean something for an account that ends
+const lastText = (b) => { const c = b.messages?.at(-1)?.content; return typeof c === "string" ? c : (Array.isArray(c) ? c : []).map((x) => x.text || "").join("\n"); };
 const SYNC = createSync(store, dataKey);   // chats and notes saved to the account
 const PUSH = createPush({ store, online: ONLINE,
   active: (id) => ACC.admin().some((p) => p.id === id && !p.paused && !p.ended),
   studied: (id, day, tz) => (store.get(dataKey("progress", id)) || []).slice(-200).some((r) => r.d && localTime(tz, r.d).date === day) });
 setInterval(() => PUSH.tick().catch((e) => console.error("Reminders:", e.message)), 60000).unref();
-const forget = (id) => { SYNC.wipe(id); PUSH.wipe(id); };   // when an account is deleted
+const forget = (id) => { SYNC.wipe(id); PUSH.wipe(id); STREAK.wipe(id); };   // when an account is deleted
 // What a reminder says: the student's own next steps, made without AI.
 function reminderText(id) {
   const today = new Date().toISOString().slice(0, 10), get = (k) => { const v = store.get(dataKey(k, id)); return Array.isArray(v) ? v : []; };
@@ -261,6 +265,11 @@ function params({ model, effort, system, messages, maxTokens, format }) {
 
 async function chat(req, res) {
   const b = await readBody(req);
+  if (b.work) {   // an answer marked in words: read the score from what the AI wrote
+    const write = res.write.bind(res), end = res.end.bind(res); let out = "";
+    res.write = (t, ...a) => { out += t; return write(t, ...a); };
+    res.end = (t, ...a) => { if (t) out += t; const m = res.statusCode === 200 && out.match(/Score:\W{0,4}(\d+(?:\.\d+)?)\s*\/\s*(\d+)/i); if (m) countWork(req, { ...b, work: { a: b.work.a } }, { awarded: +m[1], max: +m[2] }); return end(t, ...a); };
+  }
   if (route(b.model) === "openrouter") return orChat(req, res, b);
   if (!client) return send(res, 400, { error: "No API key yet. Open Settings to add one." });
   const model = pick(b.model, MODELS, MODELS[0]);
@@ -283,12 +292,21 @@ async function chat(req, res) {
   }
 }
 
+// Marked answers and new quizzes count towards the streak here, once the AI has really answered.
+function countWork(req, b, data) {
+  try {
+    const me = b.work && ACC.who(req); if (!me) return {};
+    if (b.work.quiz) return Array.isArray(data?.questions) && data.questions.length ? { w: STREAK.issue(me.id, data.questions.length) } : {};
+    STREAK.marked(me.id, lastText(b), data, b.work);
+  } catch (e) { console.error("  Streak:", e.message); }
+  return {};
+}
 async function json(req, res) {
   const b = await readBody(req);
   if (route(b.model) === "openrouter") {
     await needMs(b);
     const extra = libraryContext(b.library, planFiles(req, ACC.who(req), b.library?.code)).text + paperContext(b.fromFile) + papersContext(b.files, b.msOnly, b.msq);
-    try { return send(res, 200, { data: await (b.partial ? OR.getCards : OR.getJSON)(orKey(), { model: b.model, system: String(b.system || "") + extra, messages: b.messages || [], schema: b.schema, job: b.effort === "low" ? "fast" : "strong" }) }); }
+    try { const data = await (b.partial ? OR.getCards : OR.getJSON)(orKey(), { model: b.model, system: String(b.system || "") + extra, messages: b.messages || [], schema: b.schema, job: b.effort === "low" ? "fast" : "strong" }); return send(res, 200, { data, ...countWork(req, b, data) }); }
     catch (e) { return send(res, 502, { error: OR.orErrText(e) }); }
   }
   if (!client) return send(res, 400, { error: "No API key yet. Open Settings to add one." });
@@ -302,7 +320,7 @@ async function json(req, res) {
     const msg = await client.beta.messages.stream(p).finalMessage();
     if (msg.stop_reason === "refusal") return send(res, 422, { error: "Claude declined this request. Try a different topic." });
     const text = msg.content.filter((c) => c.type === "text").map((c) => c.text).join("");
-    send(res, 200, { data: JSON.parse(text) });
+    const data = JSON.parse(text); send(res, 200, { data, ...countWork(req, b, data) });
   } catch (e) { send(res, 502, { error: errText(e) }); }
 }
 
@@ -416,7 +434,7 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === "/api/users" && req.method === "GET") {
       const u = usage(), l = LIM();
       return send(res, 200, { online: ONLINE, me: me?.id || null, role, log: role === "owner" ? (store.get("auditlog.json") || []).slice(0, 50) : [], gen: { ...GEN(), used: u.gen || 0 }, def: defaultLimit(), saved: Number.isFinite(l.def), env: Number(process.env.DAILY_LIMIT) || null, invite: getInviteCode(), inviteFixed: !!process.env.INVITE_CODE,
-        users: ACC.admin().map((p) => ({ ...p, used: u.n[p.id] || 0, own: Number.isFinite(l.per?.[p.id]) ? l.per[p.id] : null, limit: limitFor(p.id), owner: isOwnerAcct(p) || (!!me && p.id === me.id && role === "owner") })) });
+        users: ACC.admin().map((p) => ({ ...p, owed: hasEnd(p) ? STREAK.owed(p.id) : [], used: u.n[p.id] || 0, own: Number.isFinite(l.per?.[p.id]) ? l.per[p.id] : null, limit: limitFor(p.id), owner: isOwnerAcct(p) || (!!me && p.id === me.id && role === "owner") })) });
     }
     // What's left of the day's AI requests, from OpenRouter itself. Only the owner gets it, not admins, and the key stays here.
     if (url.pathname === "/api/users/ai" && req.method === "GET") {
@@ -427,7 +445,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname === "/api/users/one" && req.method === "GET") {
       const id = String(url.searchParams.get("id") || ""), p = ACC.admin().find((x) => x.id === id); if (!p) return send(res, 404, { error: "No such student." });
-      return send(res, 200, { ...p, used: usage().n[id] || 0, limit: limitFor(id), own: Number.isFinite(LIM().per?.[id]) ? LIM().per[id] : null, ...studentSummary(id) });
+      return send(res, 200, { ...p, owed: hasEnd(p) ? STREAK.owed(id) : [], streak: STREAK.view(id, null, hasEnd(p)), used: usage().n[id] || 0, limit: limitFor(id), own: Number.isFinite(LIM().per?.[id]) ? LIM().per[id] : null, ...studentSummary(id) });
     }
     if (url.pathname === "/api/users/planlink" && req.method === "POST") { const b = await readBody(req), t = ACC.planToken(b.plan); return t ? send(res, 200, { token: t }) : send(res, 400, { error: "Pick at least one board and level." }); }
     if (url.pathname === "/api/users/create" && req.method === "POST") {
@@ -452,11 +470,12 @@ const server = http.createServer(async (req, res) => {
       else if (b.action === "delete") r = self ? { error: "You can't delete your own account here." } : b.confirm !== "DELETE" ? { error: 'Type DELETE to confirm.' } : ACC.removeById(id);
       else if (b.action === "password") r = ACC.reset({ id, password: b.password, temp: !self });
       else if (b.action === "extend") r = ACC.extend(id, b.days);
+      else if (b.action === "reward") { const w = hasEnd(target) && STREAK.owed(id).find((x) => x.id === b.reward); r = w ? ACC.extend(id, w.days) : { error: "That reward was already added." }; if (r.ok) { STREAK.give(id, w.id); b.days = w.days; } }
       else if (b.action === "plan") r = ACC.setPlan(id, b.plan);
       else if (b.action === "limit") { const l = LIM(); l.per = l.per || {}; const v = b.value === "" || b.value == null ? null : Math.max(0, Math.min(2000, Math.round(Number(b.value)))); if (v == null || !Number.isFinite(v)) delete l.per[id]; else l.per[id] = v; store.set("limits.json", l); r = { ok: true }; }
       else r = { error: "Unknown action." };
       if (r.ok && b.action === "delete") forget(id);
-      if (r.ok) audit(me, { role: b.role === "admin" ? "made admin" : "made student", pause: "paused", resume: "resumed", signout: "signed out everywhere", delete: "deleted the account of", password: "reset the password of", limit: `set the daily limit (${b.value === "" || b.value == null ? "default" : b.value}) for`, plan: "changed the study plan of", extend: Number(b.days) ? `added ${Math.round(Number(b.days))} days for` : "removed the end date of" }[b.action] || b.action, "@" + target.user);
+      if (r.ok) audit(me, { role: b.role === "admin" ? "made admin" : "made student", pause: "paused", resume: "resumed", signout: "signed out everywhere", delete: "deleted the account of", password: "reset the password of", limit: `set the daily limit (${b.value === "" || b.value == null ? "default" : b.value}) for`, plan: "changed the study plan of", reward: `added ${b.days} free days (streak reward) for`, extend: Number(b.days) ? `added ${Math.round(Number(b.days))} days for` : "removed the end date of" }[b.action] || b.action, "@" + target.user);
       return send(res, r.ok ? 200 : 400, r);
     }
     if (url.pathname === "/api/limits") {
@@ -535,7 +554,9 @@ const server = http.createServer(async (req, res) => {
       const b = await readBody(req), rel = String(b.rel || "");
       if (!library.files[rel] && /^Online\//.test(rel)) { try { await loadPair(library, String(b.code || ""), path.basename(rel)); } catch {} }
       if (!library.files[rel]) return send(res, 404, { error: "That paper is no longer loaded. Get new questions." });
-      return send(res, 200, await officialAnswer(library, String(b.code || ""), rel, String(b.num || "").replace(/\D/g, ""), msPart));
+      const num = String(b.num || "").replace(/\D/g, ""), ans = await officialAnswer(library, String(b.code || ""), rel, num, msPart);
+      if (/^[A-D]$/.test(String(b.pick || "")) && ans?.ms) STREAK.add(me.id, `p:${path.basename(rel)}#${num}`, 1, true);   // a multiple-choice answer, not just a look at the mark scheme
+      return send(res, 200, ans);
     }
     if (url.pathname === "/api/pp/papers" && req.method === "GET") {
       try { return send(res, 200, { papers: await paperList(library, String(url.searchParams.get("code") || ""), safePattern(url.searchParams.get("m") || ".")) }); }
@@ -628,7 +649,9 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === "/api/reminders" && req.method === "POST") { const r = PUSH.set(me.id, await readBody(req)); return send(res, r.ok ? 200 : 400, r); }
     if (url.pathname === "/api/reminders/test" && req.method === "POST") { const b = await readBody(req), r = await PUSH.test(me.id, String(b.endpoint || "")); return send(res, r.ok ? 200 : 400, r); }
     if (url.pathname === "/api/reminders/message" && req.method === "GET") return send(res, 200, { title: "Time to study", ...reminderText(me.id) });
-    if (/^\/api\/data\/sync/i.test(url.pathname)) return send(res, 404, { error: "Not found" });   // only /api/mydata, which checks sizes
+    if (url.pathname === "/api/streak" && req.method === "GET") return send(res, 200, STREAK.view(me.id, url.searchParams.get("tz"), hasEnd(me)));
+    if (url.pathname === "/api/work" && req.method === "POST") { const b = await readBody(req); return send(res, 200, { ok: STREAK.quizAnswer(me.id, b.w, b.i) }); }
+    if (/^\/api\/data\/(sync|work)/i.test(url.pathname)) return send(res, 404, { error: "Not found" });   // sync: only /api/mydata, which checks sizes; work: only the server counts it
     if (url.pathname.startsWith("/api/data/")) {
       const k = dataKey(url.pathname.slice(10), me.id); // always the signed-in student's own data
       if (req.method === "GET") return send(res, 200, store.get(k));

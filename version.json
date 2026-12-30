@@ -1,6 +1,6 @@
 {
-  "version": "3.20.1",
-  "notes": "Separate buttons for a new AI tutor chat and a new AI chat.",
+  "version": "3.21.0",
+  "notes": "A Continue button, a grade that moves as you work, and a streak with rewards.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -9,7 +9,7 @@
     },
     {
       "path": "README.txt",
-      "sha256": "9fdfcff1b7a4d3408bb1c84449435e8f20c4ad54ebb8ff3318bbc89705c25bb6"
+      "sha256": "1479a6cbe549105dbeeabe9accf8896c15baa097dad80279a0bb9451f880dbb9"
     },
     {
       "path": "accounts.mjs",
@@ -41,7 +41,11 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "9b93f5f0727e4bc4e902eb40511abefac932569b4996dd78d209ca946e7a2ca2"
+      "sha256": "1c9774fe2ef98f6bf13b1ce6a0b01de588434147c901aa01939897b1109fec7d"
+    },
+    {
+      "path": "public/bounds.js",
+      "sha256": "780d39cfa44b0165c595f8a02e2404b4be5e61d81c24f01d4204d935b6f31a72"
     },
     {
       "path": "public/icons/apple-touch-icon.png",
@@ -61,7 +65,7 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "1c9338a4b2afac3d87545c40c343821df1673a54469bb794b1af837006a3336b"
+      "sha256": "e8ce9ab518239944241f28f96606d479c178250145656e18e4bc44d94c41e689"
     },
     {
       "path": "public/manifest.webmanifest",
@@ -121,7 +125,7 @@
     },
     {
       "path": "public/sw.js",
-      "sha256": "ff806891de1b864ea2722f0f6af7f452f5d5b74c14d041a77596ad83c1328618"
+      "sha256": "c910685070d4ebdfe64fca14543a3cf1d07c93814eba2b625d9771308783b6d3"
     },
     {
       "path": "public/topics.js",
@@ -293,11 +297,15 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "2390d2c76945b40e6686b7f5d246b0eacf4041395971a2eee159a23df746164d"
+      "sha256": "512cf7f0f25742812120273f0084782b432dad82e44d3949b59393a2ce7da779"
     },
     {
       "path": "store.mjs",
       "sha256": "181d0e23f8c59e2b4bc823ce051b5a83d191dfcb7da18fad3134dff95af6885b"
+    },
+    {
+      "path": "streak.mjs",
+      "sha256": "61839eb12e645182f27f69a56904ead938fdf287d66bada9e52831dc6103e46b"
     },
     {
       "path": "sync.mjs",
