@@ -43,7 +43,7 @@ function readCatalogue(data) {
     const full = tidyName(m.name || m.id), cut = full.indexOf(": "), maker = cut > 0 ? full.slice(0, cut) : "", label = cut > 0 ? full.slice(cut + 2) : full;
     names.set(m.id, label); if (m.canonical_slug && !names.has(m.canonical_slug)) names.set(m.canonical_slug, label);
     const inp = m.architecture?.input_modalities || ["text"], outp = m.architecture?.output_modalities || ["text"];
-    if (!String(m.id).endsWith(":free") || NOT_CHAT.test(m.id) || !inp.includes("text") || outp.some((x) => x !== "text")) continue;
+    if (!String(m.id).endsWith(":free") || m.id.startsWith("~") || NOT_CHAT.test(m.id) || !inp.includes("text") || outp.some((x) => x !== "text")) continue;
     if (m.expiration_date && new Date(m.expiration_date) < new Date()) continue;
     out.push({ id: m.id, label, maker, vision: inp.includes("image"), long: (m.context_length || 0) >= 200000 });
   }
