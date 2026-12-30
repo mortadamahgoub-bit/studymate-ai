@@ -15,6 +15,7 @@ function clean(kind, x) {
   const msgs = (Array.isArray(x.msgs) ? x.msgs : []).slice(-40).map((m) => {
     const o = { role: m?.role === "user" ? "user" : "assistant", text: str(m?.text, 40000), imgs: Math.max(0, Math.min(50, Math.round(Number(m?.imgs)) || 0)) };
     if (Array.isArray(m?.src) && m.src.length) o.src = m.src.slice(0, 20).map((s) => ({ rel: str(s?.rel, 300), name: str(s?.name, 200), page: Math.round(Number(s?.page)) || 0, type: str(s?.type, 40) }));
+    if (m?.model) o.model = str(m.model, 80);
     if (Array.isArray(m?.docs) && m.docs.length) o.docs = m.docs.slice(0, 20).map((n) => str(n, 200));
     return o;
   });

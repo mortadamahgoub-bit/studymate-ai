@@ -1,6 +1,6 @@
 {
-  "version": "3.18.0",
-  "notes": "Past papers by topic now covers every open paper and shows each question as it is printed. Choosing topics in Practice finds many more questions, and more maths and Cambridge multiple-choice questions are available.",
+  "version": "3.20.0",
+  "notes": "Edexcel AS subjects get notes and limits that match their units. Question pictures and papers are readable on phones. Official answers load reliably.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -9,7 +9,7 @@
     },
     {
       "path": "README.txt",
-      "sha256": "38ad89c6724f1ec92cabbf2cd17434f06729316d9f0f228a9fd1e9d88a9a0b81"
+      "sha256": "9fdfcff1b7a4d3408bb1c84449435e8f20c4ad54ebb8ff3318bbc89705c25bb6"
     },
     {
       "path": "accounts.mjs",
@@ -21,15 +21,15 @@
     },
     {
       "path": "extras.mjs",
-      "sha256": "eb3f09bf60392be17dd6aa9351afab1ee0f4aa7e2cd0a816479d56a210d2f4e5"
+      "sha256": "7fb2700c6f84ecac141584164143bc36d93e247555c2a666fd711031f61467d1"
     },
     {
       "path": "library.mjs",
-      "sha256": "656a98483fa3effa1b1de23388cf3a83fb87dd90a3cafcc7e14a4c2897562b63"
+      "sha256": "5e5a65ba42d54ae40eab37c4e3b512226a67bd6a9f3cd433e81773ad3d2e65d5"
     },
     {
       "path": "openrouter.mjs",
-      "sha256": "48ca726cafa8a3cfb97baded13269b18e9ac0ca7de5cd3a3ef537db6e888988c"
+      "sha256": "e4def69b318585c809b1677ee70aec3f0cc85d6123032b2ffc2f0e1ebfd4e031"
     },
     {
       "path": "package.json",
@@ -37,11 +37,11 @@
     },
     {
       "path": "pastpapers.mjs",
-      "sha256": "7d5d0839a3fe6ac66c0dbef894fef2836c253d6e2a482754a75a7c16b1125b86"
+      "sha256": "b5615fb8e75e118fe747858ba435fc98c21b50ab2887cb945df80bfd7471a1dc"
     },
     {
       "path": "public/app.js",
-      "sha256": "1ce3b2d32f3b30de6b986a0b4f02cc04a7b0437b6725a85b9e7ec0389e5ec052"
+      "sha256": "070e6c38f23cb832ac7c083c4ab65ede4fa672d41864a50b96cb6010295b8e3c"
     },
     {
       "path": "public/icons/apple-touch-icon.png",
@@ -61,7 +61,7 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "88806c7f23457b6bf4167d0062576bc60a5f5bee5a8d6f8090e1488ed1111918"
+      "sha256": "235e1366b68065f7c3edbebc2247397ca6904d6d4707f838056a21f7b079c6c0"
     },
     {
       "path": "public/manifest.webmanifest",
@@ -88,6 +88,10 @@
       "sha256": "acf0a5565fa7b7eb712c73beffc275d22ebc60cdf49d50a3ea37002da2aafb08"
     },
     {
+      "path": "public/notes/ial-as.txt",
+      "sha256": "6ff1413cd422ac14fa966b314d1dc497e9ec675391b21e3cec70e64d4741f8a0"
+    },
+    {
       "path": "public/notes/igcse-biology.txt",
       "sha256": "4f20dd9bd93a208b42436f485442ae9c227e9cc7de3afec88f57d7e2822cdd09"
     },
@@ -105,11 +109,11 @@
     },
     {
       "path": "public/notes/map.txt",
-      "sha256": "1d8ee80fa70cadb7a7cb683e3ef7bb469dd971bd7341de7673cc4701d5f6e9f6"
+      "sha256": "252b7f36e2ce7e34abbcd5f8d09018ac48d5bbb83f53a2c737e6f1daede745d8"
     },
     {
       "path": "public/papers.js",
-      "sha256": "18e2d471587c79efc89ed6b397f3a4befb980cb335e681fe10c32507c3817d25"
+      "sha256": "8546371627b642bc251abb36084200011b30dc478c2ac6be8ef1011c8522e707"
     },
     {
       "path": "public/sw.js",
@@ -285,7 +289,7 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "d3b45baca3056954578ccb0b90bcac2ba28e152c395eef2692de0c641463447d"
+      "sha256": "915bc25cfbee74100d2d6a3f7090ad8c0310cff0ca6ab30b8c4dee560fa105aa"
     },
     {
       "path": "store.mjs",
@@ -293,7 +297,7 @@
     },
     {
       "path": "sync.mjs",
-      "sha256": "481f258268e8f9e119e186a0fcf853d43072a05a94094580189dd2de04eec675"
+      "sha256": "1c2f6c4b92589f4c9b2ebe97cc9bd2218ef2be48d31c4a3fcae9e37618494a39"
     },
     {
       "path": "topicindex/0417.json",
@@ -361,15 +365,15 @@
     },
     {
       "path": "topicindex/YBI11.json",
-      "sha256": "31712acc457fc89748bfc024001770b8c09d9b323e3dc66cc4e44723f4520db2"
+      "sha256": "f43af8ca61048d2dee5b21fa66f119b071772c4e55c6c1961d48dbf6d2bf32c6"
     },
     {
       "path": "topicindex/YCH11.json",
-      "sha256": "fdcd77ebaaaa1ebe81be04457922c7081310520ce4c5784553757f4cfa8be12a"
+      "sha256": "69c8178d1bc22c1c54323a4bbe9486ec2e67aa391f31c70556e60be1e7c30961"
     },
     {
       "path": "topicindex/YMA01.json",
-      "sha256": "37fcf5abcabee3d66bcc9c44a25133ee45a667d38fea45e3b7b25b5eac37e95d"
+      "sha256": "2ef07c52f5ceaef35dd0bd405bc9c39113faa5925293a0bb46aeca732eafaa3d"
     },
     {
       "path": "topicindex/YPH11.json",
