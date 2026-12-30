@@ -41,7 +41,7 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "070e6c38f23cb832ac7c083c4ab65ede4fa672d41864a50b96cb6010295b8e3c"
+      "sha256": "33ccff94335c4ba063d81ba14414086a06cbcdfb6c3da692014126dae5aa4a1a"
     },
     {
       "path": "public/icons/apple-touch-icon.png",
@@ -61,7 +61,7 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "235e1366b68065f7c3edbebc2247397ca6904d6d4707f838056a21f7b079c6c0"
+      "sha256": "980c5ba4d3ee455bf6cf7bd6770e7ff1b2469d6c70e5a43860e87b6434f3b3da"
     },
     {
       "path": "public/manifest.webmanifest",
