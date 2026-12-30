@@ -178,13 +178,18 @@ pre.out{background:var(--soft);padding:10px;border-radius:10px;white-space:pre-w
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--accent);color:var(--onaccent);padding:10px 18px;border-radius:999px;z-index:60;font-size:14px;box-shadow:0 8px 30px #0003}
 .badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .badge{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--surface);font-size:13px}
-.badge b{display:block;font-size:22px}.badge.off{opacity:.4;filter:grayscale(1)}
+.badge b{display:block;font-size:22px}.badge.off b{opacity:.45;filter:grayscale(1)}.badge.off{border-style:dashed;background:none;color:var(--mute)}
 .heat td{text-align:center;min-width:44px}.heat td:first-child{text-align:left}
 .cmp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}@media(max-width:700px){.cmp{grid-template-columns:minmax(0,1fr)}}
 .ok{color:var(--ok)}.no{color:var(--bad)}
 .sharecode{font-family:ui-monospace,Consolas,monospace;font-size:12px;min-height:80px}
 .scrim{display:none}
 .rawq{white-space:pre-wrap;font-size:15px;line-height:1.6;margin:4px 0 6px}
+.phoneonly{display:none}.tick input{flex:none}
+#zmDlg[open]{display:flex;flex-direction:column}.zmbar{display:flex;gap:8px;padding:8px 10px}.zmbar button{min-height:42px;min-width:44px}.zmbox{flex:1;overflow:auto;background:#fff;-webkit-overflow-scrolling:touch}.zmbox img{display:block;width:var(--w);max-width:none;height:auto;margin:0 auto}
+.pgs{max-height:68vh;overflow:auto;border:1px solid var(--line);border-radius:12px;margin-top:6px}.pg{aspect-ratio:1/1.414;background:#fff;border-bottom:6px solid var(--line)}.pg img{display:block;width:100%;cursor:zoom-in}.pgs>p{padding:12px}.room.noms .pgpart.rmms{display:none}
+.zoomtip{font-size:13px;color:var(--mute);margin:4px 0}img.qshot{cursor:zoom-in}#fCard img.qshot{cursor:inherit}#fCard .zoomtip{display:none}
+@media(max-width:860px){.room.side{position:static;transform:none;width:auto;box-shadow:none;z-index:auto;grid-template-columns:minmax(0,1fr)!important}.trow{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 52px}#spOut .trow,#p-plan .trow:not(:has(.bar)){grid-template-columns:minmax(0,1fr);gap:2px}.phoneonly{display:inline}.zoomtip.phoneonly{display:block}.wideonly{display:none}.pane .row>label:not(.tick){flex:1 1 100%!important;max-width:none!important}.pane .gcrow{grid-template-columns:1fr 76px 64px}.room.side{grid-template-columns:1fr}#rmLayout{display:none}}
 img.qshot{display:block;width:100%;max-width:760px;height:auto;background:#fff;border-radius:8px;margin:6px 0}
 /* ---------- sign in ---------- */
 .auth{position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;padding:24px;overflow-y:auto}
@@ -221,7 +226,7 @@ body.locked .app{display:none}
 :root{color-scheme:dark;
  --bg:light-dark(#faf7f0,#15130f);--side:light-dark(#f3eee3,#110f0c);--surface:light-dark(#fffdf8,#1b1915);--soft:light-dark(#f1ebdf,#24211b);
  --ink:light-dark(#1d1a14,#f2ede3);--mute:light-dark(#6e6757,#a39b8b);--line:light-dark(#e6ddcb,#2f2b23);--hover:light-dark(#ece4d4,#25221c);
- --accent:light-dark(#1d1a14,#f2ede3);--onaccent:light-dark(#fffdf8,#15130f);--gold:light-dark(#a8873f,#c9a55a);--gold2:light-dark(#8c6d2c,#e0c27e);--goldbg:light-dark(#f5ecd6,#2a2416);
+ --accent:light-dark(#1d1a14,#f2ede3);--onaccent:light-dark(#fffdf8,#15130f);--gold:light-dark(#876720,#c9a55a);--gold2:light-dark(#775712,#e0c27e);--goldbg:light-dark(#f5ecd6,#2a2416);
  --blue:var(--gold);--ok:light-dark(#2f8a5b,#5fbf8a);--bad:light-dark(#c7473f,#e5776f);--amber:light-dark(#d08a1c,#e0a548);--radius:16px}
 :root.light{color-scheme:light}
 body{background:var(--bg);background-image:linear-gradient(light-dark(#0000000a,#ffffff07) 1px,transparent 1px),linear-gradient(90deg,light-dark(#0000000a,#ffffff07) 1px,transparent 1px);background-size:40px 40px;background-attachment:fixed}
@@ -235,7 +240,7 @@ body{background:var(--bg);background-image:linear-gradient(light-dark(#0000000a,
 #tabs button{min-height:38px;font-size:14.5px}
 #tabs button[aria-selected=true]{background:var(--goldbg);color:var(--ink);font-weight:600}
 #tabs button[aria-selected=true] .ico{color:var(--gold)}
-button.gold,.gold:is(button){background:linear-gradient(135deg,var(--gold2),var(--gold));color:#15130f;font-weight:600}
+button.gold,.gold:is(button){background:linear-gradient(135deg,var(--gold2),var(--gold));color:light-dark(#fffdf8,#15130f);font-weight:600}
 .ico.gold{color:var(--gold)}
 .pill{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mute)}
 .pill.gold{background:var(--goldbg);color:var(--gold2);border-color:transparent}
@@ -286,10 +291,10 @@ body.online .pconly{display:none!important}
 body:not(.online) .onlyonline{display:none!important}
 .themebtn{display:flex;align-items:center;justify-content:space-between;width:100%;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:12px;min-height:38px;padding:4px 12px;font-size:13px;font-weight:500}
 .acct{border:1px solid var(--line);border-radius:14px;padding:8px 10px;background:var(--surface)}
-.avatar{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#15130f}
+.avatar{background:linear-gradient(135deg,var(--gold2),var(--gold));color:light-dark(#fffdf8,#15130f)}
 .topbar{background:color-mix(in srgb,var(--bg) 85%,transparent)}
 .box2{border-radius:22px}
-.sendbtn{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#15130f}
+.sendbtn{background:linear-gradient(135deg,var(--gold2),var(--gold));color:light-dark(#fffdf8,#15130f)}
 .msg.me{background:var(--goldbg)}
 .bar i{background:var(--gold)}
 
@@ -314,7 +319,7 @@ body:not(.online) .onlyonline{display:none!important}
 main:has(#p-progress.on),main:has(#p-home.on){max-width:1120px}
 .ladder{float:right;display:flex;gap:8px;margin-top:10px}.ladder span{display:grid;justify-items:center;font-size:11px;color:var(--mute);gap:4px}
 .ladder i{font-style:normal;width:38px;height:44px;border-radius:6px;background:#f6f0e2;color:#b2432f;display:grid;place-items:center;font-family:"Segoe Print","Bradley Hand",cursive;font-weight:700;box-shadow:0 2px 6px #0004}
-.ladder span:nth-child(2) i{height:48px}.ladder span:nth-child(3) i{height:52px}.ladder span:nth-child(4) i{height:56px}.ladder span:nth-child(5) i{height:60px}.ladder .gold i{height:64px;background:linear-gradient(135deg,var(--gold2),var(--gold));color:#15130f}
+.ladder span:nth-child(2) i{height:48px}.ladder span:nth-child(3) i{height:52px}.ladder span:nth-child(4) i{height:56px}.ladder span:nth-child(5) i{height:60px}.ladder .gold i{height:64px;background:linear-gradient(135deg,var(--gold2),var(--gold));color:light-dark(#fffdf8,#15130f)}
 @media(max-width:700px){.ladder{float:none;margin-bottom:8px}}
 .themerow{display:flex;align-items:center;justify-content:space-between;padding:2px 6px 2px 10px;font-size:13px;color:var(--mute)}
 .themerow .iconbtn{border:1px solid var(--line);border-radius:50%;color:var(--ink)}
@@ -406,7 +411,7 @@ button.danger{color:var(--bad);border-color:rgba(229,72,77,.5)}
 .privnote{font-size:12.5px;color:var(--mute);text-align:center;margin:0}
 .planpick{display:flex;flex-wrap:wrap;gap:4px 14px}.planpick .tick{font-size:13.5px}
 .nuend{display:flex;flex-direction:column;gap:6px;margin:10px 0 4px}.nuend label{display:flex;align-items:center;gap:8px;flex-direction:row;margin:0;font-size:14px}.nuend input[type=radio]{width:16px;height:16px;flex:none;margin:0}.nuend #nuDays{width:80px}.nuend #nuDate{width:170px}
-.rvk{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}.rvk>div{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface)}.rvk b{display:block;font-size:26px}.rvk small{color:var(--mute)}.rvup{color:#3fb950}.rvdown{color:var(--bad,#e5484d)}.rvbars{display:flex;align-items:flex-end;gap:6px;height:90px;margin:8px 0}.rvbars div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}.rvbars i{display:block;width:100%;background:var(--gold);border-radius:4px 4px 0 0;min-height:2px}.rvbars span{font-size:12px;color:var(--mute)}
+.rvk{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}.rvk>div{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface)}.rvk b{display:block;font-size:26px}.rvk small{color:var(--mute)}.rvup{color:light-dark(#1d7a44,#3fb970)}.rvdown{color:var(--bad,#e5484d)}.rvbars{display:flex;align-items:flex-end;gap:6px;height:90px;margin:8px 0}.rvbars div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}.rvbars i{display:block;width:100%;background:var(--gold);border-radius:4px 4px 0 0;min-height:2px}.rvbars span{font-size:12px;color:var(--mute)}
 .roomwrap.ai{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:12px;align-items:start}.roomwrap.ai .aiwalk{margin-top:12px;position:sticky;top:10px;max-height:86vh;overflow:auto}.ailog{display:flex;flex-direction:column;gap:8px;margin:8px 0}.ailog .me{align-self:flex-end;background:var(--goldbg);border-radius:12px;padding:6px 10px;max-width:85%}.ailog .bot{border-left:3px solid var(--gold);padding-left:10px}@media(max-width:1000px){.roomwrap.ai{grid-template-columns:1fr}}
 #spBox .spdays{display:flex;flex-wrap:wrap;gap:4px 10px}#spBox .spdays .tick{margin:0}
 .sptask{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}.sptask>span:nth-child(2){flex:1}.sptask .spi{width:22px;text-align:center}
@@ -628,7 +633,7 @@ dialog.full[open]{display:flex;flex-direction:column;gap:10px}
  <section class="pane" id="p-room">
   <div class="paper wide">
    <h2 class="serif">Practice room</h2>
-   <p class="lead">A question paper and its mark scheme side by side. Works best on a laptop.</p>
+   <p class="lead">A question paper with its mark scheme.<span class="phoneonly"> Tap a page to make it bigger.</span></p>
    <div class="row"><label style="flex:2">Paper<select id="rmPaper"></select></label><div class="seg" id="rmLayout"><button type="button" data-v="side" class="on">Side by side</button><button type="button" data-v="stack">Top and bottom</button></div><button type="button" class="ghost small" id="rmMs">Hide mark scheme</button><button type="button" class="small" id="rmAiBtn">AI walk-through</button></div>
    <div class="row" style="margin-top:6px"><label style="max-width:260px">Version<select id="rmVer"><option value="">All versions</option></select></label></div>
    <details class="tile" id="rmNote" style="margin-top:8px"><summary><b>What do the paper codes and versions mean?</b></summary><div id="rmNoteBox"></div></details>
@@ -824,7 +829,7 @@ dialog.full[open]{display:flex;flex-direction:column;gap:10px}
  <section class="pane" id="p-sheets">
   <div class="paper">
    <h2>Formula and definition sheets</h2>
-   <p class="lead noprint">Made from your syllabus or specification (from the Library when it has it), in the board's own wording.</p>
+   <p class="lead noprint">Made from your syllabus or specification and the terms the examiners look for.</p>
    <div class="row noprint">
     <label style="flex:1">Sheet<select id="shType"><option value="both">Formulas and key definitions</option><option value="formulas">Formulas and equations only</option><option value="defs">Key definitions only</option><option value="facts">Key facts and processes</option></select></label>
     <label style="flex:1">Topic (optional)<input id="shTopic" placeholder="Whole syllabus"></label>
@@ -1056,7 +1061,7 @@ dialog.full[open]{display:flex;flex-direction:column;gap:10px}
  <section class="pane" id="p-lib">
   <div class="paper">
    <h2>Library</h2>
-   <p class="lead">Everything in your Library folder is read by the tutor: past papers, mark schemes, examiner reports, syllabuses, books you own and your notes. Add PDFs to this folder (sub-folders are fine) and they're picked up automatically:</p>
+   <p class="lead"><span class="pconly">Everything in your Library folder is read by the tutor: past papers, mark schemes, examiner reports, syllabuses, books you own and your notes. Add PDFs to this folder (sub-folders are fine) and they're picked up automatically:</span><span class="onlyonline">The past papers, mark schemes and examiner reports the tutor can read for your units.</span></p>
    <p class="pconly"><code class="path" id="libDir">…</code></p>
    <div class="box onlyonline" id="olBox">
     <h3 style="margin-top:0">Official papers for this subject</h3>

@@ -32,7 +32,9 @@ export async function checkAllPapers() { if (running) return; running = true; tr
 export function initPaperChecks(store) { stStore = store; status = store.get("ppstatus.json") || {}; setTimeout(checkAllPapers, 30000); setInterval(checkAllPapers, 6 * 3600000).unref?.(); }
 export async function lockStats(code) { const raw = await rawList(code), c = raw.filter(checkable), q = c.filter((x) => describe(x.name).type === "Question paper");
   return { papers: q.length, lockedPapers: q.filter((x) => isLocked(x.url)).length, unchecked: c.filter((x) => !status[x.url]).length, markSchemes: c.length - q.length, lockedMs: c.filter((x) => describe(x.name).type === "Mark scheme" && isLocked(x.url)).length }; }
-async function listFor(code) { const raw = await rawList(code); checkItems(raw).catch(() => {}); return raw.filter((x) => !isLocked(x.url)); }
+async function listFor(code) { const raw = await rawList(code); checkItems(raw).catch(() => {}); return raw.filter((x) => !isLocked(x.url) && !NO_SCHEME.test(x.name)); }
+// Papers whose mark scheme on the board's site belongs to another exam series, so answers to them can't be marked.
+const NO_SCHEME = /^wma12-01-que-20190619/i;   // June 2019 P2: the file dated for it is October 2019's
 async function rawList(code) {
   const s = CATALOG.find((x) => x.code.toLowerCase() === String(code).toLowerCase());
   if (!s) throw new Error("Past papers for this subject aren't available yet.");
@@ -48,8 +50,10 @@ function msFor(name, items) {
   if (b.includes("_qp_")) return items.find((x) => x.name.toLowerCase() === b.replace("_qp_", "_ms_")) || null;
   const n = pearsonMs(name, items.map((x) => x.name)); return n ? items.find((x) => x.name === n) : null;
 }
+// One quick retry: the board's site sometimes drops a connection.
+const getFile = (url) => { const go = () => fetch(url, { headers: UA, redirect: "manual", signal: AbortSignal.timeout(60000) }); return go().catch(() => new Promise((ok) => setTimeout(ok, 800)).then(go)); };
 async function readPdf(url, max) {
-  const r = await fetch(url, { headers: UA, redirect: "manual", signal: AbortSignal.timeout(60000) });
+  const r = await getFile(url);
   if (r.status !== 200) throw new Error("not public");
   const buf = new Uint8Array(await r.arrayBuffer());
   if (buf.length > 25e6) throw new Error("too large");
@@ -99,7 +103,7 @@ const MAX_ONLINE = 60;                                   // files kept at once (
 const loaded = [];                                       // rels in the order they were added
 const jobs = new Map();                                  // code -> { loading, done, total, error }
 async function readPages(url) {
-  const r = await fetch(url, { headers: UA, redirect: "manual", signal: AbortSignal.timeout(60000) });
+  const r = await getFile(url);
   if (r.status !== 200) throw new Error("not public");
   const buf = new Uint8Array(await r.arrayBuffer());
   if (buf.length > 25e6) throw new Error("too large");
@@ -112,13 +116,13 @@ export async function listOfficial(code, library) {
     .filter((x) => /Question paper|Mark scheme|Examiner report|Specimen/.test(x.type)).sort((a, b) => b.year - a.year || a.name.localeCompare(b.name));
 }
 // Load papers into the Library: the given ones (with their mark schemes), or the newest n question papers.
-export function loadOfficial(code, library, { names, n = 6 } = {}) {
+export function loadOfficial(code, library, { names, n = 6, only = null } = {}) {
   const job = jobs.get(code);
   if (job?.loading) return job;
   const j = { loading: true, done: 0, total: 0, error: "" }; jobs.set(code, j);
   (async () => {
     try {
-      const items = await listFor(code), byName = new Map(items.map((x) => [x.name, x]));
+      const items = (await listFor(code)).filter((x) => !only || only(x.name)), byName = new Map(items.map((x) => [x.name, x]));
       let want = names?.length ? names.map((x) => byName.get(x)).filter(Boolean)
         : items.filter((x) => describe(x.name).type === "Question paper").sort((a, b) => (describe(b.name).year || 0) - (describe(a.name).year || 0)).filter((x) => msFor(x.name, items)).slice(0, n);
       const extra = []; for (const q of want) { const ms = msFor(q.name, items); if (ms && !want.includes(ms)) extra.push(ms); }
@@ -296,7 +300,7 @@ export async function buildMix(library, code, pattern, target, nPapers = 8, mcq 
 }
 // Before marking: wait for the mark schemes of these papers to finish loading.
 export async function marksReady(library, rels) {
-  await Promise.all(rels.map((r) => msPending.get(r)).filter(Boolean));
+  await Promise.all(rels.map(async (r) => { await msPending.get(r); await ensureMs(library, String(r).split("/")[1], r); }));
   return rels.map((r) => ({ rel: r, ms: path.basename(library.markSchemeFor(r) || "") }));
 }
 
@@ -310,10 +314,12 @@ function erFor(name, items) {
   for (const x of items) { const y = x.name.toLowerCase().match(/^(.*?[-_])pef[-_](\d{8})/); if (!y || y[1] !== m[1]) continue; const g = Math.abs(+y[2] - +m[2]); if (g < 10000 && g < gap) { best = x; gap = g; } }
   return best;
 }
+const fetching = new Map();   // the same file asked for twice at once is downloaded once
 async function ensure(library, code, item) {
   const rel = `Online/${code}/${item.name}`;
-  if (!library.files[rel]) { library.addVirtual(rel, await readPages(item.url), item.url); loaded.push(rel); while (loaded.length > MAX_ONLINE) library.dropVirtual(loaded.shift()); }
-  return rel;
+  if (library.files[rel]) return rel;
+  if (!fetching.has(rel)) fetching.set(rel, readPages(item.url).then((pages) => { library.addVirtual(rel, pages, item.url); loaded.push(rel); while (loaded.length > MAX_ONLINE) library.dropVirtual(loaded.shift()); }).finally(() => fetching.delete(rel)));
+  await fetching.get(rel); return rel;
 }
 export const isMcq = (q) => q.marks === 1 && (/(^|\n)\s*A\s+\S[\s\S]*\n\s*B\s+\S[\s\S]*\n\s*C\s+\S/.test(q.text) || (/_qp_/i.test(q.name || "") && !/\[\d+\]/.test(q.text))
   || (/^[wW]/.test(q.name || "") && !/……|_{6}/.test(q.text) && ["A", "B", "C", "D"].every((l) => new RegExp(`(^|\\s)${l}(\\s|$)`).test(q.text))));   // options that are graphs or pictures, with only their letters as text
@@ -378,11 +384,17 @@ function finishQs(out) {
   return out;
 }
 // The official answer for one question: mark-scheme extract, the letter for multiple choice, and examiner-report comments.
+// The mark scheme of a loaded paper, fetched (again) if it isn't there: the online app keeps only so many files, and a download can fail.
+export async function ensureMs(library, code, rel) {
+  if (!/^Online\//.test(rel) || library.markSchemeFor(rel)) return;
+  try { const ms = msFor(path.basename(rel), await listFor(code)); if (ms) await ensure(library, code, ms); } catch {}
+}
 export async function officialAnswer(library, code, rel, num, msPartFn) {
   await msPending.get(rel);
+  await ensureMs(library, code, rel);
   const msRel = library.markSchemeFor(rel); let ms = msRel ? msPartFn(msRel, num) : "";
   let letter = "";
-  if (ms) { const m = ms.match(new RegExp(`(?:^|\\n)\\s*${num}\\s*(?:\\(\\w+\\))?\\s+([A-D])\\b(?=\\s+is the correct answer|\\s+\\(?1\\)?\\b|\\s*\\n)`)) || ms.match(new RegExp(`(?:^|\\n)\\s*${num}\\b[\\s\\S]{0,80}?only correct answer is\\s*([A-D])\\b`, "i")); if (m) letter = m[1]; }
+  if (ms) { const m = ms.match(new RegExp(`(?:^|\\n)\\s*${num}\\s*(?:\\(\\w+\\))?\\s+([A-D])\\b(?=\\s+is the correct answer|\\s+\\(?1\\)?\\b|\\s*\\n)`)) || ms.match(new RegExp(`(?:^|\\n)\\s*${num}\\b[\\s\\S]{0,80}?only correct answer\\s*is\\s*([A-D])(?=l l|\\b)`, "i")); if (m) letter = m[1]; }
   let er = "";
   try {
     const items = await listFor(code), e = erFor(path.basename(rel), items);

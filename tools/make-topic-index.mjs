@@ -120,6 +120,9 @@ function classify(T, qs, maths) {
     for (const q of qs) { const [a, b] = q.top; if (!a || (!maths && a[0] < 2) || (maths && !q.rule[a[1]]) || (b && a[0] - b[0] < 1.5)) continue; for (const w of q.w) cnt[a[1]].set(w, (cnt[a[1]].get(w) || 0) + 1); }
   }
   for (const q of qs) q.t = q.top.filter(([s, i], k) => k === 0 || (maths ? q.rule[i] >= 9 && q.top[0][0] - s < 7 : q.marks > 1 && q.top[0][0] - s < 8)).slice(0, 3).map((x) => x[1]);
+  // Modelling is asked as one part of a longer mechanics question, so it is never what a question is mostly about: added as an extra topic.
+  const model = T.findIndex((t) => /^Mathematical models in mech/.test(t.n));
+  if (model >= 0) for (const q of qs) if (q.unit === T[model].u[0] && !q.t.includes(model) && /(state|explain|describe).{0,60}(how|where).{0,40}(used|modell)|(modelling|model).{0,30}assumption|limitation (of|to) the model|refine|make the model more realistic|improve(ment)?.{0,30}model|fact that .{0,60}(light|inextensible|smooth|rod|particle|uniform)|modelled as.{0,80}state/i.test(q.text.replace(/\s+/g, " "))) q.t.push(model);
 }
 async function build(key) {
   const code = key.split("-").pop(), s = CATALOG.find((x) => x.code === code), S = window.SYLLABUS[key], ps = window.PAPERS[key].filter((p) => p.m); if (!s || !S) return;

@@ -1,0 +1,816 @@
+## ib-diet | Water, carbohydrates and lipids
+# Water as a solvent
+- Water molecules are dipoles: oxygen is slightly negative and hydrogen slightly positive, so hydrogen bonds form between them.
+- Water is a good solvent for ions and polar molecules, so it transports glucose, amino acids and ions in the blood. Lipids don't dissolve.
+# Carbohydrates
+- Monosaccharides: single sugars such as glucose, fructose and galactose. They are small and soluble, and give energy quickly.
+- Disaccharides: two monosaccharides. Maltose is glucose + glucose, sucrose is glucose + fructose, lactose is glucose + galactose.
+- Condensation: joins two sugars with a glycosidic bond and releases a water molecule. Hydrolysis uses water to split the bond.
+- Starch: amylose (unbranched, 1,4 bonds, coiled) and amylopectin (branched, 1,4 and 1,6 bonds). It stores energy in plants.
+- Glycogen: like amylopectin but more branched, so it is hydrolysed faster. It stores energy in animals.
+- Storage polysaccharides are compact, and insoluble, so they don't affect osmosis.
+# Lipids
+- Triglyceride: one glycerol joined to three fatty acids by three ester bonds. Three condensation reactions release three water molecules.
+- Saturated: no C=C bonds in the fatty acid chains, which are straight and pack closely. Unsaturated: one or more C=C bonds, which make a bend in the chain.
+! Writing that starch is 'stored energy'. It is a store of glucose, which is respired to release energy.
+? For 'relate structure to function' answers, pair each feature with its reason: branched, so many ends for enzymes, so glucose is released quickly.
+
+## ib-heart | Heart, blood vessels and haemoglobin
+# Why have a circulation
+- Large or active animals have a small surface area to volume ratio, so diffusion alone is too slow. Mass transport moves substances quickly over long distances.
+# Blood vessels
+- Arteries: thick walls with elastic fibres that stretch and recoil, smooth muscle, collagen for strength and a narrow lumen. They carry blood at high pressure.
+- Capillaries: walls one endothelial cell thick, so the diffusion distance is short.
+- Veins: wide lumen, thin walls and valves that stop backflow at low pressure.
+# Cardiac cycle
+- Atrial systole: the atria contract and push blood through the atrioventricular valves into the ventricles.
+- Ventricular systole: the ventricles contract. The atrioventricular valves shut, the semilunar valves open, and blood leaves in the aorta and pulmonary artery.
+- Cardiac diastole: the heart relaxes. The semilunar valves shut and the atria fill from the vena cava and pulmonary veins.
+- The left ventricle has a thicker wall because it pumps blood round the whole body. You don't need the electrical control of the heartbeat at AS.
+# Haemoglobin
+~ {"title":"Oxygen dissociation curves","x":[0,14],"y":[0,105],"xlabel":"partial pressure of oxygen / kPa","ylabel":"% saturation","functions":[{"f":"100*x^2.7/(3.5^2.7+x^2.7)","label":"adult"},{"f":"100*x^2.7/(5^2.7+x^2.7)","label":"more CO₂ (Bohr)"},{"f":"100*x^2.7/(2.5^2.7+x^2.7)","label":"fetal"}]}
+- Each haemoglobin molecule carries up to four oxygen molecules. Binding the first changes its shape and makes the next easier, so the curve is S-shaped.
+- Bohr effect: more carbon dioxide lowers haemoglobin's affinity for oxygen, so more oxygen is released in respiring tissue. The curve moves right.
+- Fetal haemoglobin has a higher affinity than adult haemoglobin, so it takes oxygen from the mother's blood across the placenta.
+! Saying that valves are pulled open or shut. Differences in pressure move them.
+? On pressure graphs, a valve opens or shuts where two lines cross.
+
+## ib-cvd | Cardiovascular disease and risk
+# Atherosclerosis
+- Stages of plaque formation: the endothelium is damaged (for example by high blood pressure or toxins in smoke), an inflammatory response starts, white blood cells and cholesterol build up as an atheroma, and calcium salts and fibres harden it into a plaque.
+- The lumen narrows and the artery loses elasticity, which raises blood pressure and causes more damage: positive feedback.
+# Blood clotting
+- Platelets meet damaged tissue and thromboplastin is released. With calcium ions it converts prothrombin into thrombin.
+- Thrombin converts soluble fibrinogen into insoluble fibrin. A mesh of fibrin traps red blood cells and platelets: a clot.
+- A clot in a coronary artery cuts off oxygen to heart muscle (heart attack). In an artery to the brain it causes a stroke.
+# Risk factors
+- Genetics, diet, age, gender, high blood pressure, smoking and inactivity all change the risk.
+- High LDL cholesterol raises the risk because it adds to plaques. HDL carries cholesterol to the liver to be broken down.
+- Antioxidants, such as vitamin C, mop up free radicals that damage cells, including the endothelium.
+= \(\text{BMI}=\frac{\text{mass in kg}}{(\text{height in m})^2}\) | an obesity indicator; waist-to-hip ratio is waist ÷ hip
+# Treatments
+- Antihypertensives: lower blood pressure. Side effects can include dizziness and a cough.
+- Statins: block an enzyme that makes cholesterol in the liver. Side effects can include muscle pain.
+- Anticoagulants: reduce clotting. The risk is uncontrolled bleeding.
+- Platelet inhibitors: make platelets less sticky. The risk is bleeding, for example in the stomach.
+# Judging the evidence
+- Correlation: two things change together. Causation: one makes the other happen, which needs a mechanism and controlled evidence.
+- A good study has a large, representative sample, a control group and controlled variables. Then its results are more valid and reliable.
+- People overestimate risks that are unfamiliar or out of their control, and underestimate familiar ones they choose, such as smoking.
+! Saying a correlation proves the cause.
+? Clotting answers get marks for exact words: soluble fibrinogen to insoluble fibrin, by the enzyme thrombin.
+
+## ib-membranes | Membranes, transport and gas exchange
+# Membrane structure
+- Fluid mosaic model: a phospholipid bilayer with proteins scattered in it, able to move. It also has cholesterol, glycoproteins and glycolipids.
+- Phospholipid: a hydrophilic phosphate head and two hydrophobic fatty acid tails. In water the tails point inwards, so a bilayer forms.
+- The model changed as new data came in. Freeze-fracture electron microscope pictures showed proteins inside the membrane, not only in layers on the outside.
+# Movement across membranes
+- Diffusion: net movement from high to low concentration. Small or non-polar molecules pass between the phospholipids.
+- Facilitated diffusion: ions and polar molecules go through channel or carrier proteins, down the gradient, with no ATP.
+- Osmosis: net movement of free water molecules through a partially permeable membrane, down a water potential gradient.
+- Active transport: carrier proteins change shape and move substances against the gradient, using energy from ATP.
+- Endocytosis and exocytosis: vesicles take large molecules in or release them. Both need ATP.
+# Gas exchange
+= \(\text{rate of diffusion}\propto\frac{\text{surface area}\times\text{difference in concentration}}{\text{thickness of surface}}\) | Fick's law
+- Lungs: many alveoli give a large surface area, alveolar and capillary walls are each one cell thick, and blood flow and breathing keep the concentration gradient steep.
+# Core practical 3
+- Beetroot: heat or alcohol damages the membranes, so the purple pigment leaks out. A colorimeter measures how much.
+- Rinse the pieces first, cut them all the same size, and control the time and volume.
+! Saying a cell 'wall' when you mean an alveolus wall made of cells. Animal cells have no cell wall.
+? For heat and membranes say: proteins denature, phospholipids move more, gaps form, permeability increases.
+
+## ib-proteins | Proteins and enzymes
+# Proteins
+- Amino acid: an amine group, a carboxylic acid group, a hydrogen and an R group, all joined to one carbon.
+- Peptide bond: joins two amino acids in a condensation reaction that releases water.
+- Primary structure: the sequence of amino acids. It decides where bonds form, so it decides the 3D shape.
+- Secondary structure: α-helix or β-pleated sheet, held by hydrogen bonds.
+- Tertiary structure: the 3D fold held by hydrogen bonds, ionic bonds, disulfide bonds and hydrophobic interactions between R groups.
+- Haemoglobin: globular and soluble, with hydrophilic groups on the outside, and four chains, each with a haem group that carries oxygen.
+- Collagen: fibrous and insoluble, with three chains wound round each other and cross-links between molecules, so it is strong.
+# Enzymes
+- Enzymes are biological catalysts. They lower the activation energy and are not used up.
+- Specificity: the active site has a 3D shape that fits only certain substrates. In induced fit the active site changes shape slightly to fit.
+- Intracellular enzymes work inside cells. Extracellular enzymes, such as digestive enzymes, work outside them.
+# Core practical 4: initial rates
+- Change one of temperature, pH, enzyme concentration or substrate concentration, and keep the others the same.
+- Initial rate: the gradient of a tangent at time zero, before the substrate starts to run out.
+- High temperature or the wrong pH breaks bonds in the tertiary structure, so the active site changes shape: denatured.
+- More substrate raises the rate until every active site is in use. Then enzyme concentration is the limit.
+! Saying the enzyme is 'killed', or that the substrate has the active site.
+? Link the levels: a changed amino acid means different bonds, a different 3D shape and a different function.
+
+## ib-dna | DNA, replication and protein synthesis
+# Structure
+- Mononucleotide: a pentose sugar (deoxyribose or ribose), a phosphate and a base.
+- Phosphodiester bonds join mononucleotides in condensation reactions. DNA has two antiparallel strands twisted into a double helix.
+- Base pairs: adenine with thymine (2 hydrogen bonds), cytosine with guanine (3). RNA has uracil instead of thymine.
+# Replication
+- The strands separate, free nucleotides pair with the exposed bases, and DNA polymerase joins them. Each new molecule has one old strand and one new strand: semi-conservative.
+- Meselson and Stahl: bacteria were grown with heavy ¹⁵N, then moved to light ¹⁴N. After one division all the DNA had a medium density, which ruled out conservative replication. After two, half was medium and half light, which ruled out dispersive replication.
+# Protein synthesis
+- Gene: a sequence of bases on DNA that codes for a sequence of amino acids in a polypeptide.
+- Genetic code: triplet (three bases per amino acid), non-overlapping, and degenerate (most amino acids have more than one codon).
+- Transcription: in the nucleus, RNA polymerase joins RNA nucleotides that pair with the template (antisense) strand, making mRNA.
+- Translation: at a ribosome, tRNA anticodons pair with mRNA codons and bring amino acids. Peptide bonds join them, from a start codon to a stop codon.
+# Mutations
+- Substitution swaps a base, insertion adds one and deletion removes one. Insertions and deletions shift every codon after them.
+- Many mutations have no effect, because the code is degenerate or the DNA is not used. Some cause cancer or genetic disorders.
+! Mixing up codon and anticodon. Codons are on mRNA, anticodons on tRNA.
+? To get the mRNA from the template strand, pair the bases and write U opposite A.
+
+## ib-genetics | Inheritance, cystic fibrosis and screening
+# Words
+- Gene: a length of DNA that codes for a protein. Allele: a version of a gene.
+- Genotype: the alleles an organism has. Phenotype: the features you can observe.
+- Homozygote: two copies of the same allele. Heterozygote: two different alleles.
+- Dominant: shows even with one copy. Recessive: shows only with two copies. Codominance: both alleles show in the phenotype.
+# Monohybrid crosses
+- Two heterozygotes (Aa × Aa) give 1 AA : 2 Aa : 1 aa, so 3 : 1 for the phenotypes. Aa × aa gives 1 : 1.
+- Pedigree diagrams: if two unaffected parents have an affected child, the condition is recessive and both parents carry it.
+- Sex linkage: red-green colour blindness is a recessive allele on the X chromosome. Males have only one X, so one copy is enough and more males are affected.
+# Cystic fibrosis
+- A recessive mutation in the CFTR gene. The channel protein doesn't move chloride ions properly, so less water leaves the cells by osmosis and the mucus is thick and sticky.
+- Lungs: mucus traps bacteria and blocks airways, so there is less surface area for gas exchange and more infection.
+- Digestion: mucus blocks the pancreatic duct, so enzymes don't reach the small intestine and food is not fully digested or absorbed.
+- Reproduction: thick mucus in the cervix stops sperm, and men can lack the tube that carries sperm.
+# Genetic screening
+- Uses: finding carriers, testing embryos before they are implanted in IVF (PGD), and prenatal testing.
+- Amniocentesis: takes amniotic fluid with fetal cells, at about 15 to 20 weeks. Chorionic villus sampling: takes cells from the placenta, at about 10 to 14 weeks. Both carry a small risk of miscarriage.
+- Ethical issues: false results, choosing to end a pregnancy, who should know the result, cost, and different religious, moral and social views.
+! Saying the mucus is thick 'because of more mucus'. It is thick because less water moves into it.
+? In a cross, show parent genotypes, gametes, offspring genotypes, then the ratio of phenotypes.
+
+## ib-cells | Cell structure and microscopes
+# Organisation
+- Cells form tissues, tissues form organs, and organs form organ systems.
+# Eukaryotic organelles
+- Nucleus: holds the DNA. Nucleolus: makes ribosomes.
+- Rough endoplasmic reticulum: ribosomes on it make proteins, which it folds and transports.
+- Smooth endoplasmic reticulum: makes lipids and steroids.
+- Golgi apparatus: modifies proteins and packs them into vesicles.
+- Mitochondria: site of aerobic respiration, which makes ATP. Folded inner membranes are called cristae.
+- Lysosomes: vesicles of digestive enzymes. Centrioles: make the spindle in cell division.
+- Making an extracellular enzyme: ribosome on the rough ER, transport vesicle, Golgi apparatus, secretory vesicle, then exocytosis.
+# Prokaryotic cells
+- No nucleus and no membrane-bound organelles. They have circular DNA, small (70S) ribosomes and a cell wall.
+- Capsule: a slimy layer for protection. Plasmid: a small ring of extra DNA. Flagellum: for movement. Pili: for attaching to surfaces.
+# Microscopes
+= \(\text{magnification}=\frac{\text{image size}}{\text{actual size}}\) | same units; 1 mm = 1000 µm = 1 000 000 nm
+- Resolution: the smallest distance at which two points still look separate. Electron microscopes have better resolution because electrons have a shorter wavelength than light.
+- Stains make structures easier to see by giving contrast.
+- Core practical 5: calibrate the eyepiece graticule with a stage micrometer at each magnification, then measure the cells.
+! Mixing up magnification and resolution. Making a picture bigger doesn't add detail.
+? In drawings, use single clear lines, no shading, correct proportions, labels and a scale.
+
+## ib-division | Meiosis, fertilisation and mitosis
+# Genes and meiosis
+- Locus: the position of a gene on a chromosome. Linked genes are on the same chromosome, so they are often inherited together.
+- Meiosis makes four haploid gametes that are not identical.
+- Independent assortment: in metaphase I, homologous pairs line up in a random order.
+- Crossing over: in prophase I, chromatids of a homologous pair swap alleles.
+# Gametes and fertilisation in mammals
+- Sperm: an acrosome with enzymes, many mitochondria for energy, a tail for swimming and a haploid nucleus.
+- Egg cell: large with food stores, a zona pellucida around it and cortical granules.
+- Acrosome reaction: enzymes are released and digest a path through the zona pellucida.
+- Cortical reaction: cortical granules release their contents and the zona pellucida hardens, so no other sperm can get in. Then the haploid nuclei fuse.
+# Fertilisation in flowering plants
+- A pollen grain lands on the stigma and a pollen tube grows down the style, digesting tissue as it goes.
+- Two male nuclei travel down it. One fuses with the egg nucleus to make a zygote. The other fuses with two polar nuclei to make the endosperm, a food store.
+# Mitosis and the cell cycle
+- Interphase: the cell grows, makes organelles and replicates its DNA. Then come mitosis and cytokinesis.
+- Prophase: chromosomes condense, the nuclear envelope breaks down and the spindle forms.
+- Metaphase: chromosomes line up at the equator. Anaphase: centromeres split and chromatids are pulled to opposite poles. Telophase: new nuclear envelopes form.
+- Mitosis gives two genetically identical cells, for growth and asexual reproduction.
+= \(\text{mitotic index}=\frac{\text{number of cells in mitosis}}{\text{total number of cells}}\) | from a root tip squash
+- Core practical 6: use the root tip (it is dividing), warm it in acid to separate the cells, stain it, and squash it under a cover slip.
+! Saying chromosomes split in anaphase I of meiosis. Whole homologous chromosomes separate then, and chromatids separate in the second division.
+? When you're asked how meiosis gives variation, name the process and the stage, then say what it does to the alleles.
+
+## ib-stemcells | Stem cells, gene expression and phenotype
+# Stem cells
+- Totipotent: can become any cell type, including the placenta. Found in the zygote and up to the morula, a solid ball of cells.
+- Pluripotent: can become nearly any body cell, but not the placenta. Found in the inner cells of the blastocyst, a hollow ball of cells.
+- Uses: replacing damaged cells, for example in heart disease or type 1 diabetes. Issues: the use of embryos, rejection, the risk of cancer, and who regulates it.
+# Differential gene expression
+- All body cells have the same genes. A stimulus switches some on and others off, only active genes make mRNA, and the proteins made change the cell's structure and control its processes.
+- One gene, more than one protein: after transcription, introns are removed from the pre-mRNA and exons can be joined in different ways.
+# Epigenetics
+- DNA methylation: methyl groups added to DNA stop transcription, so the gene is off.
+- Histone modification: changes how tightly DNA is wound round the histones, so genes are easier or harder to reach.
+- These changes can be passed on to daughter cells when a cell divides, so a specialised cell stays specialised.
+# Phenotype
+- Phenotype comes from genotype and environment together.
+- Polygenic inheritance: many genes affect one feature, such as height, so it shows continuous variation. Multiple alleles: more than two versions of the same gene exist.
+! Saying that specialised cells have lost genes. They still have them all.
+? Use this chain: stimulus, some genes activated, mRNA made, proteins made, cell changes.
+
+## ib-plants | Plant cells, fibres and medicines
+# Plant cells
+- Cell wall: cellulose, for support. Middle lamella: calcium pectate that sticks neighbouring cells together.
+- Plasmodesmata: channels of cytoplasm between cells. Pits: thin places in the wall that let water through.
+- Chloroplast: photosynthesis. Amyloplast: stores starch. Vacuole: holds cell sap and keeps the cell turgid. Tonoplast: the membrane round the vacuole.
+# Starch and cellulose
+- Cellulose: long straight chains of β-glucose with 1,4 bonds, and every other glucose is turned over.
+- Many hydrogen bonds between chains hold them together as microfibrils. Together they are strong.
+- Microfibrils laid at different angles in a matrix, and lignin in secondary thickening, make walls strong and stiff.
+# Tissues in the stem
+- Xylem vessels: dead, hollow, lignified, with no end walls. They carry water and mineral ions, and give support.
+- Sclerenchyma fibres: dead and lignified, for support.
+- Phloem: living sieve tubes that move organic solutes such as sucrose (translocation).
+- In a stem's vascular bundle, the xylem is on the inside, the phloem outside it, and the sclerenchyma is the outer cap.
+# Mineral ions
+- Plants need water for photosynthesis, support and transport. Nitrate: for amino acids and DNA. Calcium: for the middle lamella. Magnesium: for chlorophyll.
+# Using plants
+- Plant fibres (ropes, fabric) and starch (bioplastics) are renewable and can biodegrade, unlike oil-based plastics.
+- Core practical 8: hang masses on a fibre until it breaks. Keep the length and thickness the same.
+# Bacteria and drugs
+- Bacteria need nutrients, a suitable temperature and pH, and water, and most need oxygen.
+- Core practical 9: put discs soaked in plant extract on a plate of bacteria, incubate it, and measure the clear zone. Use a disc without extract as the control.
+- Aseptic technique: flame the loop, work near a flame, open the lid only slightly, and don't incubate at 37 °C in school.
+- Withering tested foxglove (digitalis) soup by trial and error to find a safe dose.
+- Phase 1: a few healthy volunteers, for safety. Phase 2: a small group of patients, to see if it works. Phase 3: a large group of patients, against a placebo or the current treatment.
+- Double blind: neither patients nor doctors know who gets the drug, so there is less bias.
+! Saying phloem carries water up the plant. That is xylem.
+? For fibre strength say hydrogen bonds, microfibrils, lignin: one mark each is common.
+
+## ib-diversity | Biodiversity, evolution and conservation
+# Classification
+- Classification groups organisms by their similarities and differences, in phenotype and in genotype. A species can interbreed to give fertile offspring.
+- Three domains: Archaea, Bacteria and Eukarya. Molecular evidence showed that Archaea differ from Bacteria.
+- New ideas are published and checked by other scientists (peer review) before they are accepted.
+# Measuring biodiversity
+- Biodiversity: the variety of life, both the number of species and the genetic variety within them. Endemism: a species lives in only one place.
+- Species richness: the number of different species in a habitat.
+= \(\text{heterozygosity index}=\frac{\text{number of heterozygotes}}{\text{number of individuals in the population}}\) | genetic diversity within a species
+= \(D=\frac{N(N-1)}{\sum n(n-1)}\) | index of diversity: N is all organisms, n is each species; a higher D means more diverse
+# Adaptation and evolution
+- Niche: the role of an organism in its habitat, including how it uses resources. Two species with the same niche compete.
+- Adaptations: behavioural (what it does), anatomical (its structure) and physiological (how its body works).
+- Natural selection: a mutation gives variation, a selection pressure acts, those with the useful allele survive and reproduce, and the allele becomes more common.
+= \(p+q=1,\quad p^2+2pq+q^2=1\) | Hardy–Weinberg: if the allele frequencies change over time, the population is evolving
+- New species: populations are separated, different alleles build up, and in the end they can't interbreed. This is reproductive isolation.
+# Conservation
+- Zoos: captive breeding, keeping genetic diversity with stud books and exchanges, research, education and reintroduction.
+- Seed banks: seeds are dried and kept cold, and tested now and then to see if they still grow. They need little space and cost less than growing plants.
+! Starting Hardy–Weinberg with p². Recessive phenotypes give q², so start there.
+? 'Evaluate' needs both sides. For zoos: saves species and educates, but the gene pool is small and some animals can't be released.
+
+## ib-practical | Practical skills for Unit 3
+# The core practicals to know
+- 1: estimate reducing sugar with Benedict's and starch with iodine, using colour standards. 2: vitamin C. 3: membrane permeability. 4: enzyme rates.
+- 5: microscope and graticule. 6: root tip squash. 7: plant tissue sections. 8: fibre strength. 9: antimicrobial plants.
+- Core practical 2: add juice drop by drop to a fixed volume of blue DCPIP until the blue colour goes. The less juice you need, the more vitamin C it has. Compare it with a vitamin C solution of known concentration.
+# Planning
+- Independent variable: what you change. Dependent variable: what you measure. Control variables: what you keep the same, with how you do it.
+- Use at least five values, repeat each one at least three times, and calculate a mean. Say how you'd stay safe.
+- Control experiment: a set-up without the factor being tested, to show that the factor caused the change.
+# Data
+- Tables: independent variable first, units in the headings, the same number of decimal places.
+- Graphs: independent variable on the x-axis, sensible scales, units, accurate points. Bar charts are for separate categories.
+= \(\text{percentage change}=\frac{\text{final}-\text{initial}}{\text{initial}}\times 100\) | compares samples that start at different sizes
+= \(s=\sqrt{\frac{\sum(x-\bar{x})^2}{n-1}}\) | standard deviation: the spread around the mean
+- If error bars overlap, the difference between the means may be due to chance.
+# Evaluating
+- Accurate result: close to the true value. Reliable: repeats agree. Valid: only the variable you meant to test affects the result.
+- Anomaly: a result that doesn't fit the pattern. Check it, repeat it, and leave it out of the mean.
+! Writing 'keep everything the same'. Name the variable and how you control it.
+? 'Comment on the conclusion' means say what supports it, what doesn't, and what is missing, using numbers from the data.
+
+## ic-moles | Formulae, equations and moles
+# Words
+- Empirical formula: the simplest whole-number ratio of atoms. Molecular formula: the actual number of each atom in a molecule.
+- Relative atomic mass: the weighted mean mass of an atom compared with 1/12 of the mass of a ¹²C atom.
+- Molar mass: the mass of one mole, in g mol⁻¹. One mole has 6.02 × 10²³ particles.
+# Calculations
+= \(n=\frac{m}{M}\) | moles from mass
+= \(n=cV\) | V in dm³, so divide cm³ by 1000
+= \(\text{gas volume}=n\times V_m\) | 24 dm³ mol⁻¹ at room temperature and pressure
+= \(pV=nRT\) | p in Pa, V in m³, T in K, R = 8.31 J mol⁻¹ K⁻¹
+- 1 m³ = 1000 dm³ = 10⁶ cm³. K = °C + 273. To change mol dm⁻³ into g dm⁻³, multiply by the molar mass.
+= \(\text{ppm}=\frac{\text{mass of substance}}{\text{total mass}}\times 10^6\) | parts per million; for gases use volumes
+= \(\%\text{ yield}=\frac{\text{actual}}{\text{theoretical}}\times 100\) | losses, side reactions and unfinished reactions lower it
+= \(\%\text{ atom economy}=\frac{\text{molar mass of wanted product}}{\text{sum of molar masses of all products}}\times 100\) | use the numbers in the balanced equation
+# Equations
+- Ionic equations: split up dissolved ionic compounds and strong acids, then cancel ions that are the same on both sides.
+- Displacement, acid reactions and precipitation: include (s), (l), (g) and (aq), and check that the charges balance.
+# Core practical 1: molar volume of a gas
+- React a known mass, such as calcium carbonate with excess acid, collect the gas in a syringe or over water, and divide volume by moles.
+- Sources of error: gas escapes before the bung goes in, and carbon dioxide dissolves in water.
+! Using cm³ or °C in pV = nRT.
+? Titration calculations come in Unit 2, not Unit 1.
+
+## ic-atoms | Atomic structure, mass spectra and ionisation energy
+# Sub-atomic particles
+- Isotopes: atoms with the same number of protons but different numbers of neutrons.
+- Mass number − atomic number = neutrons. For ions, change only the number of electrons.
+# Mass spectra
+= \(A_r=\frac{\sum(\text{mass}\times\text{abundance})}{\sum\text{abundance}}\) | relative atomic mass
+- The peak with the highest m/z, apart from small isotope peaks, is the molecular ion and gives the relative molecular mass. A 2+ ion appears at half its mass.
+- Chlorine is ³⁵Cl : ³⁷Cl = 3 : 1, so Cl₂ gives peaks at 70, 72 and 74 in the ratio 9 : 6 : 1.
+# Electron configuration
+- Orbital: a region that holds up to two electrons with opposite spins. s orbitals are spheres and p orbitals are dumbbells.
+- s holds 2, p holds 6, d holds 10. The order of filling is 1s 2s 2p 3s 3p 4s 3d 4p.
+- Orbitals in a sub-shell fill singly first, then pair up. Chromium is 3d⁵4s¹ and copper is 3d¹⁰4s¹.
+# Ionisation energy
+- First ionisation energy: the energy needed to remove one electron from each atom in one mole of gaseous atoms.
+- It depends on nuclear charge, shielding, and the distance and sub-shell of the electron. It is always endothermic.
+- Down a group it falls: more shells and shielding outweigh the extra protons.
+- Across a period it rises: more protons with similar shielding. It dips from Group 2 to 3 (a p electron is higher in energy) and from Group 5 to 6 (paired electrons in a p orbital repel).
+- A big jump in successive ionisation energies shows a new inner shell, so it tells you the group.
+# Periodicity
+- Melting temperatures in Period 3 rise from Na to Al (stronger metallic bonds), peak at Si (giant covalent) and are low from P to Ar (weak London forces). S₈ is higher than P₄ because it has more electrons.
+! Leaving 'gaseous' out of the definition.
+? Always compare the two atoms: nuclear charge, shielding, distance, then the attraction.
+
+## ic-bonding | Bonding, structure and shapes
+# Ionic
+- Ionic bond: strong electrostatic attraction between oppositely charged ions in a giant lattice.
+- Smaller ions and higher charges make it stronger. For ions with the same electrons (N³⁻ to Al³⁺), the radius falls as the number of protons rises.
+- Evidence for ions: high melting temperatures, conducting when molten or dissolved, separate ions on electron density maps, and ions moving in electrolysis.
+- Polarisation: a small, highly charged cation distorts a large anion, giving some covalent character.
+# Covalent
+- Covalent bond: strong electrostatic attraction between two nuclei and the shared pair of electrons between them.
+- Dative covalent bond: both electrons come from the same atom, as in NH₄⁺ and Al₂Cl₆.
+- Diamond: four bonds per carbon, so very hard. Graphite: layers that slide, with delocalised electrons that conduct. Graphene: a single layer of graphite, strong and conducting.
+# Polarity
+- Electronegativity: the ability of an atom to attract the bonding electrons in a covalent bond. It increases towards fluorine.
+- A molecule with polar bonds is not polar if the dipoles cancel, as in CO₂ and CCl₄.
+# Shapes
+- Electron pairs repel to get as far apart as possible, and lone pairs repel more than bond pairs.
+- BeCl₂ and CO₂: linear, 180°. BCl₃: trigonal planar, 120°. CH₄ and NH₄⁺: tetrahedral, 109.5°.
+- NH₃: trigonal pyramidal, 107°. H₂O: V-shaped, 104.5°. C₂H₄: planar around each carbon, about 120°.
+- PCl₅ gas: trigonal bipyramidal, 120° and 90°. SF₆: octahedral, 90°.
+# Metallic
+- Metallic bond: strong electrostatic attraction between metal ions and delocalised electrons. The electrons move, so metals conduct.
+! Saying molecules' covalent bonds break when they boil.
+? Shape answers: number of bond pairs and lone pairs, they repel to minimise repulsion, then the name and angle.
+
+## ic-alkanes | Organic basics and alkanes
+# Language
+- Hazard: something that could cause harm. Risk: how likely the harm is. Lower the risk with a smaller scale, precautions such as a fume cupboard, or a safer substance.
+- Homologous series: compounds with the same functional group and general formula, each differing by CH₂.
+- Know the names up to C₁₀, and draw structural, displayed and skeletal formulae.
+- Structural isomers: the same molecular formula but different structural formulae.
+- Homolytic breaking: each atom takes one electron, making free radicals. Heterolytic breaking: one atom takes both, making ions.
+- Free radical: a species with an unpaired electron. Electrophile: a species that accepts a pair of electrons.
+# Alkanes
+- Alkanes are CₙH₂ₙ₊₂ and cycloalkanes are CₙH₂ₙ. Both are saturated hydrocarbons.
+- Crude oil: fractional distillation separates it, cracking makes smaller molecules and alkenes, and reforming makes branched and ring molecules.
+- Pollutants from fuels: carbon monoxide (toxic because it stops haemoglobin carrying oxygen), carbon particulates, unburned hydrocarbons, and oxides of nitrogen and sulfur (acidic).
+- Carbon neutral: the carbon dioxide taken in equals the carbon dioxide given out. Bioethanol is not fully neutral, because making and moving it uses fuel.
+# Free radical substitution
+- Initiation: Cl₂ → 2Cl• in UV light.
+- Propagation: Cl• + CH₄ → •CH₃ + HCl, then •CH₃ + Cl₂ → CH₃Cl + Cl•.
+- Termination: any two radicals join, such as •CH₃ + •CH₃ → C₂H₆.
+- It is of limited use for making things, because further substitution gives a mixture.
+! Forgetting the dot on radicals, or making H• in propagation.
+? The initiation step uses curly half-arrows (one electron each).
+
+## ic-alkenes | Alkenes and polymers
+# Structure
+- Alkenes are CₙH₂ₙ and unsaturated. The C=C bond is a σ bond (head-on overlap) and a π bond (sideways overlap).
+- Geometric isomers exist because the C=C can't rotate and each carbon has two different groups.
+- E–Z names: give priority to the atom with the higher atomic number on each carbon. Z has them on the same side, E on opposite sides. You need E–Z when cis–trans doesn't work, with three or four different groups.
+# Reactions
+- Hydrogen with a nickel catalyst: alkane. Halogens: dihalogenoalkane. Hydrogen halides: halogenoalkane. Steam with an acid catalyst: alcohol.
+- Acidified potassium manganate(VII): purple to colourless, giving a diol.
+- Test for C=C: bromine water goes from orange to colourless.
+# Electrophilic addition
+- Step 1: a curly arrow goes from the π bond to the δ+ atom, and another from the H–Br or Br–Br bond to the δ− Br. A carbocation forms.
+- Step 2: a curly arrow goes from the lone pair on Br⁻ to the C⁺.
+- Propene and HBr give mainly 2-bromopropane, because a secondary carbocation is more stable than a primary one. Tertiary is the most stable.
+# Polymers
+- Addition polymerisation: many alkenes join, the π bonds open and nothing else is made.
+- Repeat unit: draw the C–C with its four groups and open bonds at both ends. Put n outside the brackets for the polymer.
+- Waste: biodegradable polymers, and removing toxic gases when polymers are burned, reduce the harm.
+! Starting a curly arrow from an atom or a + charge. It starts from a bond or a lone pair.
+? Say 'the more stable carbocation', then say why: more alkyl groups.
+
+## ic-energetics | Energetics
+# Definitions
+- Enthalpy change: the heat energy change measured at constant pressure. Standard conditions are 100 kPa and usually 298 K.
+- Formation: one mole of a compound is made from its elements in their standard states.
+- Combustion: one mole of a substance burns completely in oxygen.
+- Neutralisation: one mole of water is made from an acid and an alkali.
+- Atomisation: one mole of gaseous atoms is made from an element in its standard state.
+# Experiments
+= \(q=mc\Delta T\) | m is the mass of the solution or water, c = 4.18 J g⁻¹ °C⁻¹
+= \(\Delta H=-\frac{q}{n}\) | in kJ mol⁻¹, so divide J by 1000; negative when the temperature rises
+- Plot temperature against time and extend the cooling line back to the time of mixing. This corrects for heat loss.
+- Sources of error: heat lost to the surroundings, incomplete combustion, evaporation of the fuel, and leaving out the heat taken by the container.
+# Hess's law
+- The enthalpy change doesn't depend on the route. Core practical 2 uses it for reactions you can't measure directly.
+= \(\Delta H=\sum\Delta_fH(\text{products})-\sum\Delta_fH(\text{reactants})\) | using formation data
+= \(\Delta H=\sum\Delta_cH(\text{reactants})-\sum\Delta_cH(\text{products})\) | using combustion data
+# Bond enthalpy
+= \(\Delta H=\sum(\text{bonds broken})-\sum(\text{bonds made})\) | mean bond enthalpies
+- Mean bond enthalpies are averages over many compounds and are for gases, so the answers are approximate.
+- The weakest bond usually breaks first, so bond enthalpy gives a clue about how fast a reaction is.
+! Using the mass of the solid instead of the solution in q = mcΔT.
+? Always give the sign and the units.
+
+## ic-imf | Intermolecular forces
+# The three forces
+- London forces: an instantaneous dipole induces a dipole in the next molecule. All molecules have them, and more electrons make them stronger.
+- Permanent dipole–permanent dipole forces: between polar molecules.
+- Hydrogen bonds: between a δ+ hydrogen bonded to N, O or F and a lone pair on N, O or F. The angle around the hydrogen is about 180°.
+# Boiling temperatures
+- Longer alkanes: more electrons and more contact, so stronger London forces and a higher boiling temperature.
+- Branched alkanes: less contact between molecules, so a lower boiling temperature.
+- Alcohols boil higher than alkanes with a similar number of electrons, because they have hydrogen bonds as well.
+- HF boils highest of the hydrogen halides because of hydrogen bonds. HCl to HI rises, as London forces get stronger.
+- Water's unusual properties: two hydrogen bonds per molecule on average give a high boiling temperature. Ice is less dense because hydrogen bonds hold the molecules in an open lattice.
+# Solubility
+- Ionic compounds dissolve in water when the ions are hydrated: δ− oxygen faces cations and δ+ hydrogen faces anions.
+- Short alcohols dissolve in water because they form hydrogen bonds with it.
+- Halogenoalkanes hardly dissolve in water, because they can't form hydrogen bonds with it.
+- Non-polar substances dissolve in non-polar solvents with similar forces.
+! Saying the O–H bonds break when water boils. Only the hydrogen bonds between molecules do.
+? To draw a hydrogen bond, show the dipoles, the lone pair, a dotted line and the straight angle.
+
+## ic-groups | Redox and Groups 1 and 2
+# Redox
+- Oxidation: loss of electrons, and oxidation number goes up. Reduction: gain of electrons, and it goes down.
+- Oxidising agents gain electrons. Reducing agents lose electrons.
+- Oxidation numbers: O is −2 (−1 in peroxides) and H is +1 (−1 in metal hydrides). They add up to the overall charge.
+- Disproportionation: an element in a single species is oxidised and reduced at the same time.
+- Half-equations: balance the atoms, add H₂O for O, H⁺ for H, and electrons for charge. Make the electrons equal, then add the two.
+# Trends down Groups 1 and 2
+- Ionisation energy falls because the outer electron is further away and more shielded. So reactivity rises.
+- With oxygen they make oxides, with chlorine they make chlorides, and with water they make a hydroxide and hydrogen. Magnesium reacts only very slowly with cold water.
+- Oxides and hydroxides neutralise acids to give a salt and water.
+- Group 2 hydroxides get more soluble down the group. Group 2 sulfates get less soluble.
+# Thermal stability
+- Group 2 nitrates give the oxide, brown nitrogen dioxide and oxygen. Carbonates give the oxide and carbon dioxide.
+- Group 1 nitrates give the nitrite and oxygen, except lithium, which acts like Group 2. Group 1 carbonates are stable, except lithium's.
+- Stability rises down the group: the cation gets bigger, so it polarises the anion less. A 2+ ion polarises more than a 1+ ion.
+# Flame tests
+- Lithium red, sodium yellow, potassium lilac, rubidium red, caesium blue. Calcium brick red, strontium crimson, barium pale green. Magnesium has none.
+- Heat moves electrons to higher energy levels. When they drop back, they give out light of a certain colour.
+# Ion tests
+- Carbonate and hydrogencarbonate: acid gives carbon dioxide, which turns limewater cloudy.
+- Sulfate: acidified barium chloride gives a white precipitate.
+- Ammonium: warm with sodium hydroxide. Ammonia turns damp red litmus blue and gives white smoke with HCl.
+! Saying the flame colour comes from electrons moving up. It comes from them dropping back down.
+? For thermal stability, write about the size and charge of the cation and how it polarises the anion.
+
+## ic-titration | Titrations
+# Method
+- Core practical 3 finds the concentration of hydrochloric acid. Core practical 4 makes a standard solution from a solid acid and uses it to find the concentration of sodium hydroxide.
+- Standard solution: weigh the solid, dissolve it in a beaker, put it in a volumetric flask with the rinsings, make it up to the mark, and mix it by turning it over.
+- Rinse the burette and pipette with the solution they will hold. Rinse the conical flask only with water.
+- Methyl orange: red in acid, yellow in alkali, orange at the end point. Phenolphthalein: colourless in acid, pink in alkali.
+- Concordant titres are within 0.20 cm³ of each other. Use only those for the mean.
+# Calculation
+- Moles of the known solution (n = cV), then the ratio in the equation, then the concentration of the other. Scale up if you took 25.0 cm³ from 250 cm³.
+# Uncertainty
+= \(\%\text{ uncertainty}=\frac{\text{uncertainty of the reading}\times\text{number of readings}}{\text{value}}\times 100\) | a titre has two readings of ±0.05 cm³
+- Make it smaller with a bigger titre: use a less concentrated solution in the burette.
+! Including the rough titre in the mean.
+? Write the volume to two decimal places, ending in 0 or 5.
+
+## ic-halogens | Group 7
+# Trends
+- Down the group, melting and boiling temperatures rise (more electrons, stronger London forces), electronegativity falls and reactivity falls.
+- Chlorine is a pale green gas, bromine a red-brown liquid and iodine a grey solid with purple vapour.
+- Colours in solution: in water, chlorine is pale green, bromine orange, iodine brown. In a non-polar solvent iodine is purple.
+# Redox reactions
+- Displacement: chlorine displaces bromide and iodide, and bromine displaces iodide. Example: Cl₂ + 2Br⁻ → 2Cl⁻ + Br₂.
+- With water: Cl₂ + H₂O ⇌ HCl + HClO. The HClO kills bacteria.
+- With cold, dilute alkali: Cl₂ + 2NaOH → NaCl + NaClO + H₂O. This makes bleach.
+- With hot alkali: 3Cl₂ + 6NaOH → 5NaCl + NaClO₃ + 3H₂O. All three are disproportionation.
+# Halides
+- Silver nitrate with nitric acid: chloride white, bromide cream, iodide yellow. Chloride dissolves in dilute ammonia, bromide only in concentrated ammonia, iodide in neither.
+- With concentrated sulfuric acid: chloride gives HCl fumes only. Bromide also gives brown Br₂ and SO₂. Iodide gives I₂, with SO₂, yellow S and H₂S (bad egg smell).
+- Reducing power of the halides rises down the group, because the outer electrons of a bigger ion are further from the nucleus and lost more easily.
+- Hydrogen halides are acidic in water. With ammonia gas they give white smoke of the ammonium halide.
+- Predict fluorine and astatine from the trends: fluorine is the most reactive, astatine is a dark solid and the least reactive.
+! Adding hydrochloric acid in the silver nitrate test. It adds chloride ions, so use nitric acid.
+? Give the oxidation numbers before and after to prove disproportionation.
+
+## ic-rates | Reaction rates and equilibria
+# Collision theory
+- Particles react only if they collide with at least the activation energy.
+- Higher concentration or pressure, or a larger surface area: more frequent collisions.
+- Higher temperature: a much bigger fraction of the molecules has the activation energy, and collisions are more frequent.
+~ {"title":"Maxwell–Boltzmann distribution","x":[0,10],"y":[0,0.42],"xlabel":"energy","ylabel":"number of molecules","functions":[{"f":"0.9*sqrt(x)*exp(-x/1.3)","label":"cooler"},{"f":"0.52*sqrt(x)*exp(-x/2)","label":"hotter"}]}
+= \(\text{rate}=\frac{1}{\text{time}}\) | for the time taken to reach the same point; or use the gradient of a tangent
+# Catalysts
+- A catalyst gives another route with a lower activation energy, so more collisions succeed. On the reaction profile there can be an intermediate between two smaller peaks.
+- In industry catalysts save energy and can allow a higher atom economy.
+# Equilibrium
+- Dynamic equilibrium: the forward and backward reactions have the same rate, and the concentrations stay constant.
+- Raise the temperature: it moves in the endothermic direction. Raise the pressure: it moves to the side with fewer gas molecules. Add a reactant: it moves to the products.
+- A catalyst doesn't move the position. It only gets there sooner.
+- Industry compromises: a low temperature gives a better yield in an exothermic reaction, but the rate is too slow.
+! Saying equilibrium means equal concentrations. It means constant concentrations and equal rates.
+? You don't calculate Kc or Kp until Unit 4. In Unit 2, explain the direction of the shift.
+
+## ic-haloalkanes | Halogenoalkanes
+# Reactions
+- Nucleophile: a species that donates a pair of electrons to make a bond.
+- Aqueous KOH, warm: an alcohol. OH⁻ acts as a nucleophile: substitution.
+- KOH in ethanol, heated: an alkene. OH⁻ acts as a base: elimination.
+- Ammonia in ethanol, under pressure: an amine. KCN in ethanol: a nitrile, with one more carbon in the chain.
+# Mechanism for primary halogenoalkanes
+- A curly arrow goes from the lone pair on OH⁻ to the δ+ carbon, and another from the C–X bond to X, which leaves as X⁻.
+- With ammonia: NH₃ attacks first, giving R–NH₃⁺. Then a second NH₃ takes off an H⁺.
+- The names SN1 and SN2 are tested in Unit 4, not at AS.
+# Comparing rates
+- Core practical 5: warm with silver nitrate in ethanol and water, and time how long the precipitate takes.
+- Iodoalkanes are fastest and chloroalkanes slowest, because the C–I bond has the lowest bond enthalpy. Tertiary are fastest and primary slowest.
+# Core practical 6
+- 2-methylpropan-2-ol shaken with concentrated hydrochloric acid makes 2-chloro-2-methylpropane. Separate the layers, wash with sodium hydrogencarbonate, dry with an anhydrous salt, and distil.
+! Explaining the rate by how polar the C–X bond is. The bond enthalpy decides it.
+? Water and ethanol decide the reaction: aqueous for substitution, ethanolic for elimination.
+
+## ic-alcohols | Alcohols and practical methods
+# Reactions
+- Primary, secondary and tertiary: the carbon with the –OH is joined to one, two or three other carbons.
+- PCl₅ makes a chloroalkane and steamy fumes of HCl: a test for –OH.
+- Potassium bromide with 50% concentrated sulfuric acid makes a bromoalkane. Red phosphorus with iodine makes an iodoalkane.
+- Concentrated phosphoric acid takes out water and makes an alkene: elimination.
+# Oxidation
+- Use potassium dichromate(VI) in dilute sulfuric acid. It goes from orange to green.
+- Primary: to an aldehyde if you distil it off as it forms, or to a carboxylic acid if you heat under reflux. Secondary: to a ketone. Tertiary: no reaction.
+- Aldehydes give a red precipitate with Benedict's or Fehling's solution, but ketones don't. Carboxylic acids fizz with sodium carbonate.
+- Core practical 7: oxidise propan-1-ol to propanal (distil) and propanoic acid (reflux).
+= \(\text{CH}_3\text{CH}_2\text{CH}_2\text{OH}+[\text{O}]\rightarrow\text{CH}_3\text{CH}_2\text{CHO}+\text{H}_2\text{O}\) | propan-1-ol to propanal
+# Purifying a liquid
+- Reflux: heat with a vertical condenser so vapour runs back and nothing escapes. Leave the top open.
+- Separating funnel: shake with a solvent, open the tap to release the pressure, then run off the lower layer.
+- Drying: add an anhydrous salt, such as sodium sulfate, until the liquid is clear, then filter or decant.
+- Distil and collect at the boiling temperature. A sharp boiling temperature close to the data-book value shows purity.
+! Drawing a sealed apparatus for reflux or distillation. The pressure would build up.
+? In distillation, the thermometer bulb is level with the opening to the condenser, and water goes in at the bottom.
+
+## ic-spectra | Mass spectra and infrared
+# Mass spectra of organic compounds
+- Molecular ion: the peak that gives the relative molecular mass.
+- Fragments are smaller ions made when the molecular ion breaks up. The other piece is a free radical and doesn't show.
+- Common fragments: 15 CH₃⁺, 29 C₂H₅⁺ or CHO⁺, 31 CH₂OH⁺, 43 C₃H₇⁺ or CH₃CO⁺.
+# Infrared
+- Bonds absorb infrared at certain wavenumbers. You're given a data table, so match the peaks to it.
+- O–H in alcohols: broad, about 3200 to 3750 cm⁻¹. O–H in carboxylic acids: very broad, about 2500 to 3300 cm⁻¹. C=O: strong and sharp, about 1700 cm⁻¹.
+- To check that an alcohol has been oxidised to a ketone, look for C=O appearing and O–H disappearing.
+! Leaving the + charge off a fragment.
+? Quote the peak and the bond: 'absorption at 1720 cm⁻¹ shows C=O'. NMR is in Unit 4, not at AS.
+
+## ic-practical | Practical skills for Unit 3
+# The core practicals to know
+- 1: molar volume of a gas. 2: enthalpy change with Hess's law. 3: concentration of hydrochloric acid. 4: standard solution and sodium hydroxide.
+- 5: rates of hydrolysis of halogenoalkanes. 6: chlorination of 2-methylpropan-2-ol. 7: oxidation of propan-1-ol. 8: identifying unknowns.
+# Tests
+- Oxygen relights a glowing splint. Hydrogen burns with a squeaky pop. Carbon dioxide turns limewater cloudy. Chlorine bleaches damp litmus. Ammonia turns damp red litmus blue.
+- C=C: bromine water, orange to colourless. –OH: PCl₅, steamy fumes. Aldehyde: Benedict's or Fehling's, blue to a red precipitate. Carboxylic acid: sodium carbonate, fizzes.
+- Halogenoalkane: warm with sodium hydroxide, add nitric acid, then silver nitrate. White is chloride, cream bromide, yellow iodide.
+- Flame test: clean a wire in concentrated HCl, dip it in the solid, and hold it in the hot part of the flame.
+# Measuring
+- Burette ±0.05 cm³ per reading, 25 cm³ pipette ±0.06 cm³ (use the number in the question).
+= \(\%\text{ uncertainty}=\frac{\text{total uncertainty}}{\text{value}}\times 100\) | two readings double the uncertainty
+- Heat to constant mass: heat, cool, weigh, and repeat until the mass doesn't change.
+# Improving a method
+- Heat loss: insulate, add a lid, and use the cooling curve. Gas loss: put the solid in a separate tube and mix after the bung is in.
+- Purify a solid by recrystallisation: dissolve in the least hot solvent, filter hot, cool, filter, wash with cold solvent, and dry.
+! Writing 'clear' when you mean 'colourless', or giving a colour without 'precipitate' or 'solution'.
+? Give the observation, then the inference. The marks are separate.
+
+## im-p1algebra | P1: algebra and functions
+# Indices and surds
+= \(a^m\times a^n=a^{m+n},\quad (a^m)^n=a^{mn},\quad a^{\frac{m}{n}}=\sqrt[n]{a^m},\quad a^{-n}=\frac{1}{a^n}\) | index laws
+= \(\frac{1}{a+\sqrt{b}}=\frac{a-\sqrt{b}}{a^2-b}\) | rationalise by multiplying the top and bottom by a − √b
+# Quadratics
+= \(x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}\) | not in the formula booklet
+= \(b^2-4ac\) | discriminant: above 0 two real roots, 0 equal roots, below 0 no real roots
+= \(ax^2+bx+c=a\left(x+\frac{b}{2a}\right)^2+\left(c-\frac{b^2}{4a}\right)\) | completing the square gives the turning point
+- Line meets curve: substitute one into the other. The discriminant tells you whether they cross, touch or miss.
+# Inequalities
+- Quadratic: find the roots, sketch the curve, then read off between the roots or outside them.
+- With x underneath a fraction, multiply by x² (not x), because x could be negative.
+- Regions: solid line for ≤ or ≥, dotted for < or >.
+# Graphs
+- y = k/x has two branches in opposite corners. y = k/x² has both on the same side of the x-axis. Both have the axes as asymptotes.
+- A cubic with a repeated factor (x − a)² touches the x-axis at a.
+- f(x) + a: up a. f(x + a): left a. af(x): stretch by a in the y direction. f(ax): stretch by 1/a in the x direction.
+~ {"title":"x² − x − 6 < 0 between the roots","x":[-4,5],"y":[-8,10],"functions":[{"f":"x^2-x-6","label":"y = x² − x − 6"}],"points":[{"x":-2,"y":0,"label":"−2"},{"x":3,"y":0,"label":"3"}]}
+! Moving f(x + 2) to the right. It goes left by 2.
+? A calculator is allowed in P1, but if the question says 'solutions based entirely on calculator technology are not acceptable', show every step.
+
+## im-p1lines | P1: straight lines
+# Equations
+= \(m=\frac{y_2-y_1}{x_2-x_1}\) | gradient through two points
+= \(y-y_1=m(x-x_1)\) | line through a point with gradient m
+- If the question asks for ax + by + c = 0 with integers, multiply out the fractions at the end.
+# Parallel and perpendicular
+- Parallel lines have equal gradients.
+= \(m_1m_2=-1\) | perpendicular lines
+# Useful results
+= \(d=\sqrt{(x_2-x_1)^2+(y_2-y_1)^2}\) | distance between two points
+- Midpoint: add the coordinates and halve. For where two lines meet, solve them together.
+! Reading the gradient of 3x + 4y = 18 as 3. Rearrange to y = … first: it is −3/4.
+? Draw a sketch. The area of a triangle is often easiest with one side along an axis.
+
+## im-p1trig | P1: trigonometry and radians
+# Any triangle
+= \(\frac{a}{\sin A}=\frac{b}{\sin B}=\frac{c}{\sin C}\) | sine rule
+= \(a^2=b^2+c^2-2bc\cos A\) | cosine rule
+= \(\text{area}=\frac{1}{2}ab\sin C\) | C is the angle between sides a and b
+- Ambiguous case: when the sine rule gives an angle, 180° minus it may also work. Check against the largest side or the word 'obtuse'.
+# Radians
+- π radians = 180°.
+= \(s=r\theta,\quad A=\frac{1}{2}r^2\theta\) | arc length and area of a sector, θ in radians
+- Segment = sector − triangle = ½r²(θ − sin θ).
+# Graphs
+- sin x and cos x go between −1 and 1 and repeat every 360° (2π). tan x repeats every 180° (π), with asymptotes at 90° and 270°.
+- y = sin 2x repeats every 180°. y = 3 sin x has height 3. y = sin(x + 30°) moves left by 30°.
+! Leaving the calculator in degrees for a radians question.
+? For perimeters of shapes with arcs, list each side and arc first. Don't add lines that are inside the shape.
+
+## im-p1diff | P1: differentiation
+# The rule
+= \(\frac{d}{dx}\left(ax^n\right)=anx^{n-1}\) | any rational n
+- dy/dx is the gradient of the tangent, and the rate at which y changes as x changes.
+- Second derivative: differentiate again. It is written f″(x) or d²y/dx².
+- Get powers of x first: expand brackets, split fractions into separate terms, and write √x as x to the power ½.
+# Tangents and normals
+- Put x into dy/dx to get the gradient m of the tangent. The normal's gradient is −1/m.
+- Find y from the curve, then use y − y₁ = m(x − x₁).
+! Differentiating the top and the bottom of a fraction separately. Divide it out first.
+? If you're given the gradient and need the point, set dy/dx equal to it and solve for x.
+
+## im-p1int | P1: integration
+# The rule
+= \(\int x^n\,dx=\frac{x^{n+1}}{n+1}+c\) | n ≠ −1
+- Integration is the reverse of differentiation. Always write + c.
+- Get powers of x first: expand, divide each term, and write roots as fractional powers.
+# Finding f(x) from f′(x)
+- Given f′(x) and a point on the curve: integrate, put in the point to find c, then write out f(x).
+! Dividing by the old power. Add 1 first, then divide by the new power.
+? Check your answer by differentiating it. Areas under curves come in P2.
+
+## im-p2proof | P2: proof
+# Types
+- Deduction: start from what is given and reach the result by logical steps.
+- Exhaustion: check every possible case. Counter-example: one case that fails is enough to disprove a statement.
+- Even numbers are 2n, odd numbers are 2n + 1. Every integer is 3n, 3n + 1 or 3n + 2.
+- To show something is always positive, complete the square: a square is never negative.
+! Testing a few values and calling it a proof.
+? Finish with a sentence that says what you have proved.
+
+## im-p2algebra | P2: factor and remainder theorems
+# Theorems
+- Factor theorem: if f(b/a) = 0, then (ax − b) is a factor of f(x).
+- Remainder theorem: the remainder when f(x) is divided by (ax − b) is f(b/a).
+# Factorising a cubic
+- Use the factor you're given or have found, divide to get a quadratic, then factorise that.
+- To show there is only one real root, show that the quadratic's discriminant is negative.
+! Using the wrong sign. For (x + 2), put in x = −2.
+? 'Hence solve' with sin θ or 2ˣ in place of x: use your factors and don't start again.
+
+## im-p2circles | P2: circles
+# Equation
+= \((x-a)^2+(y-b)^2=r^2\) | centre (a, b), radius r
+- If it is multiplied out, complete the square in x and in y to find the centre and radius.
+# Circle facts
+- The angle in a semicircle is 90°. If angle APB is 90°, then AB is a diameter.
+- The perpendicular from the centre to a chord cuts the chord in half.
+- A tangent is perpendicular to the radius at the point where they meet.
+# Common tasks
+- Tangent at P: find the gradient of the radius to P, use −1/m, then the equation of a line.
+- Shortest distance from a point outside to the circle: distance to the centre − r.
+! Taking the radius as r² from the equation.
+? Sketch the circle and mark the centre, radius and right angles before you start.
+
+## im-p2series | P2: sequences and series
+# Sequences
+- Recurrence relation: each term comes from the one before, as in uₙ₊₁ = f(uₙ).
+- Increasing sequence: every term is bigger than the last. Decreasing: every term is smaller. Periodic: the terms repeat in a cycle, and the order is the length of the cycle.
+# Arithmetic
+= \(u_n=a+(n-1)d,\quad S_n=\frac{n}{2}\left(2a+(n-1)d\right)\) | first term a, common difference d
+= \(1+2+\dots+n=\frac{1}{2}n(n+1)\) | sum of the first n natural numbers
+- Proof of the sum: write the series forwards and backwards, add the two, and halve.
+# Geometric
+= \(u_n=ar^{n-1},\quad S_n=\frac{a(1-r^n)}{1-r}\) | common ratio r
+= \(S_\infty=\frac{a}{1-r}\) | only when |r| < 1
+- Proof of the sum: write S, write rS, subtract, and factorise.
+# Binomial expansion
+= \((a+b)^n=a^n+\binom{n}{1}a^{n-1}b+\binom{n}{2}a^{n-2}b^2+\dots+b^n\) | n a positive whole number
+! Forgetting to raise the coefficient to the power: (3x)² is 9x².
+? To find n in a geometric series, use logs. The inequality sign turns round when you divide by log r with r < 1, because log r is negative.
+
+## im-p2logs | P2: exponentials and logarithms
+# What a logarithm means
+- y = aˣ goes through (0, 1), stays above the x-axis and has it as an asymptote.
+- logₐ x = y means the same as aʸ = x. logₐ a = 1 and logₐ 1 = 0.
+# Laws
+= \(\log_a x+\log_a y=\log_a(xy),\quad\log_a x-\log_a y=\log_a\left(\frac{x}{y}\right),\quad\log_a(x^k)=k\log_a x\) | same base
+= \(\log_a x=\frac{\log_b x}{\log_b a}\) | change of base
+# Solving
+- aˣ = b: take logs of both sides, so x = log b ÷ log a.
+- Hidden quadratic: in 3²ˣ − 5(3ˣ) + 6 = 0, let y = 3ˣ.
+- With logs: collect them into one log, then undo it to get rid of the log.
+! Writing log(x + y) as log x + log y.
+? Reject any answer that gives the log of zero or a negative number, and say why. ln and eˣ come in P3.
+
+## im-p2trig | P2: trigonometric equations
+# Identities
+= \(\tan\theta=\frac{\sin\theta}{\cos\theta},\quad\sin^2\theta+\cos^2\theta=1\) | learn both
+# Solving
+- Use the identities to get one ratio, then factorise or use the quadratic formula.
+- Other solutions: for sin, 180° − θ. For cos, 360° − θ. For tan, add 180°. Then add or subtract full turns to stay in the range.
+- For sin(2x + 30°), change the range first, find every value of 2x + 30°, then solve for x.
+- sin x and cos x can't be above 1 or below −1, so reject those answers.
+! Dividing by cos x and losing solutions. Factorise instead.
+? Check if the range is in degrees or radians, and give the answers to the accuracy asked for.
+
+## im-p2diff | P2: stationary points
+# Finding them
+- Stationary point: dy/dx = 0. Solve for x, then put it back into the curve to find y.
+- d²y/dx² above 0: minimum. Below 0: maximum. If it is 0, check the gradient on each side.
+- Increasing function: dy/dx > 0. Decreasing function: dy/dx < 0.
+~ {"title":"Stationary points of y = x³ − 3x","x":[-2.5,2.5],"y":[-5,5],"functions":[{"f":"x^3-3*x","label":"y = x³ − 3x"}],"points":[{"x":-1,"y":2,"label":"max (−1, 2)"},{"x":1,"y":-2,"label":"min (1, −2)"}]}
+# Practical problems
+- Write a second equation from the fixed amount (such as volume = 500), use it to remove one letter, differentiate, set equal to 0 and solve.
+- Then use the second derivative to show that it is a maximum or a minimum.
+! Giving only x when the question asks for the coordinates or the maximum value.
+? 'Justify' means work out the second derivative at that x and say whether it is positive or negative.
+
+## im-p2int | P2: definite integrals and area
+# Area
+= \(\int_a^b f(x)\,dx=\left[F(x)\right]_a^b=F(b)-F(a)\) | no + c is needed
+- Area below the x-axis comes out negative. If the curve crosses the axis, split it at the root and add the sizes.
+- Between a curve and a line, or two curves: find where they meet, then integrate top − bottom.
+# Trapezium rule
+= \(\int_a^b y\,dx\approx\frac{1}{2}h\left(y_0+y_n+2(y_1+\dots+y_{n-1})\right)\) | h is the width of each strip
+- Too big when the curve bends upwards, too small when it bends downwards. More strips make it more accurate.
+! Mixing up strips and ordinates. Four strips need five y values.
+? Show the integrated expression and the limits put in. An answer straight from the calculator can lose the marks.
+
+## im-m1vectors | M1: vectors
+# i and j
+= \(|a\mathbf{i}+b\mathbf{j}|=\sqrt{a^2+b^2}\) | magnitude: speed from a velocity, size of a force
+- Direction of a vector: use tan with the components, and draw a sketch. Bearings are measured clockwise from north (j).
+- Resultant: add the i parts and add the j parts.
+- Parallel vectors are multiples of each other. If a force is parallel to i + 2j, its j part is twice its i part.
+# Moving with constant velocity
+= \(\mathbf{r}=\mathbf{r}_0+t\mathbf{v}\) | position at time t
+= \(\mathbf{v}=\mathbf{u}+\mathbf{a}t\) | constant acceleration; F = ma works in vectors too
+- One ship due north of another: the i parts are equal. Due east: the j parts are equal. They meet if both are equal at the same time.
+! Giving a velocity when the question asks for a speed. Speed is the magnitude.
+? Collect the i terms and j terms before you compare them.
+
+## im-m1kinematics | M1: motion in a straight line
+# Constant acceleration
+= \(v=u+at,\quad s=ut+\frac{1}{2}at^2,\quad s=vt-\frac{1}{2}at^2\) | learn all five
+= \(v^2=u^2+2as,\quad s=\frac{1}{2}(u+v)t\) | each one leaves out one letter
+- List s, u, v, a and t, write what you know, and pick the one without the letter you don't need.
+# Vertical motion
+- Use g = 9.8 m s⁻². Choose a positive direction and keep it. If up is positive, a = −9.8.
+- At the greatest height v = 0. Back at the start s = 0.
+# Graphs
+- Velocity–time: the gradient is acceleration and the area is displacement. Speed–time: the area is distance.
+- Displacement–time: the gradient is velocity. Acceleration–time: the area is the change in velocity.
+! Using these formulas across a change in acceleration. Start again for each stage.
+? With g = 9.8, give answers to 2 or 3 significant figures.
+
+## im-m1dynamics | M1: Newton's laws, momentum and impulse
+# Using F = ma
+= \(F=ma\) | F is the resultant force in the direction of the acceleration
+- Slope at angle α: the weight is mg sin α down the slope and mg cos α into the slope.
+= \(F=\mu R\) | friction when the particle is moving; it acts against the motion
+# Connected particles
+- Write F = ma for each particle, in its own direction of motion, and solve them together.
+- Light string: the tension is the same all along it. Inextensible: both have the same acceleration. Smooth pulley: the same tension on both sides.
+- When one particle hits the ground, the string goes slack. The other then moves with a new acceleration, so start a new stage.
+- Lift going up with acceleration a: R − mg = ma. Force on the pulley: add the two tensions as vectors.
+# Momentum and impulse
+= \(I=mv-mu\) | impulse is the change in momentum, in N s
+= \(m_1u_1+m_2u_2=m_1v_1+m_2v_2\) | momentum is conserved in a direct collision
+- The two particles get impulses of equal size in opposite directions.
+! Losing the minus sign when a particle changes direction.
+? Draw one diagram for the forces and one for before and after, with arrows showing the positive direction.
+
+## im-m1statics | M1: a particle in equilibrium
+# Balancing forces
+- In equilibrium the resultant is zero. Resolve in two perpendicular directions and set each total to zero.
+- On a slope, resolve along the slope and at right angles to it.
+- With i and j: the i parts add up to zero, and so do the j parts.
+# Friction
+= \(F\leq\mu R\) | equal only when it is about to slip (limiting equilibrium)
+- Friction acts against the way it would slip. A particle about to slide down has friction up the slope.
+- Find R by resolving. It is not mg if there is a slope, or a force at an angle.
+! Using F = μR when the particle is not about to move.
+? To check whether it stays still: find the friction needed, then compare it with μR.
+
+## im-m1moments | M1: moments
+# The idea
+= \(\text{moment}=\text{force}\times\text{perpendicular distance}\) | in N m, clockwise or anticlockwise
+- In equilibrium, the upward forces equal the downward forces, and clockwise moments equal anticlockwise moments about any point.
+- Uniform rod: the weight acts at the middle. Non-uniform rod: it acts at an unknown distance, so call it x.
+# Tilting
+- About to tilt about one support: the reaction at the other support is zero.
+- Two ropes or supports: take moments about one to find the force in the other.
+! Measuring distances from the end of the rod when you took moments about another point.
+? Take moments about a point with an unknown force on it. That force then drops out.

@@ -120,11 +120,14 @@ const isCode = () => /computer|ict|information tech/i.test(ctx().subject);
 function saveSel() { local.set("sel", { board: $("board").value, level: $("level").value, subject: +$("subject").value, topic: $("topic").value }); }
 const settings = Object.assign({ model: "", custom: "", style: "clear and concise, with worked examples" }, local.get("settings", {}));
 
+// A plan with only the AS units (or AS papers): AS grades stop at A, and later units are left out.
+const A2_UNIT = /^(W(PH|CH|BI)1[456]|WMA1[34]|Paper [45])$/;
+const asOnly = () => { const c = ctx(), u = ((window.MYPLAN || {}).units || {})[c.code]; return !!u?.length && /^International A Level|^A Level|AS & A/.test(c.level) && !u.some((x) => c.code === "9709" ? /^Paper [36]$/.test(x) : A2_UNIT.test(x)); };
 function system(extra = "") {
   const c = ctx(), ps = papers();
   return `You are Study mate, a patient, encouraging expert tutor for ${c.board} ${c.level} ${c.subject}${c.code ? ` (syllabus ${c.code})` : ""}.
 Teach to this exact, current specification: use its terminology, its command words (state, describe, explain, calculate, evaluate, etc.) and the style of its mark schemes. If something is outside this syllabus, say so briefly and still help.
-${ps.length ? `The exam papers are: ${ps.map((p) => `${p.p} (${fmtMin(p.min)}, ${p.marks} marks)`).join("; ")}.\n` : ""}${topicsPrompt()}${c.topic ? `The student is currently studying: ${c.topic}.\n` : ""}Explain things in a way that is ${settings.style}.
+${ps.length ? `The exam papers are: ${ps.map((p) => `${p.p} (${fmtMin(p.min)}, ${p.marks} marks)`).join("; ")}.\n` : ""}${topicsPrompt()}${asOnly() ? "This student is taking the AS only: keep to the content of the papers listed above, don't bring in later A Level units unless they ask, and use AS grades, A to E (there is no A* at AS).\n" : ""}${c.topic ? `The student is currently studying: ${c.topic}.\n` : ""}Explain things in a way that is ${settings.style}.
 Format: short paragraphs, numbered steps for working, bold for key terms. Use Markdown tables only when comparing things. When useful, end with one line starting "Exam tip:".
 Write all maths, chemical equations and units in LaTeX between \\( and \\) inline, or \\[ and \\] for display. Never use $ signs for maths (they mean money).
 If you are not sure about a syllabus detail, such as whether a topic is on the current specification, say so instead of guessing.
@@ -141,7 +144,7 @@ function studentMemory() {
     const mock = (saved.progress || []).filter((r) => r.k === k && /^MOCK:/.test(r.t)).sort((a, b) => b.d - a.d)[0];
     if (!weak.length && !mis.length && !mock && !strong.length) return "";
     return `\n\nWhat you know about this student (from their own marked work in this app; use it quietly to tailor help, link explanations to their weak spots and warn about mistakes they have made before; don't list it back unless asked):
-${weak.length ? `- Weakest topics: ${weak.map(([t, p, n]) => `${t} (${p}% from ${n} answers)`).join("; ")}\n` : ""}${strong.length ? `- Strong topics: ${strong.map(([t, p]) => `${t} (${p}%)`).join("; ")}\n` : ""}${mis.length ? `- Recent mistakes not yet fixed: ${mis.map((m) => `${m.topic}: ${String(m.explanation || m.question).replace(/\s+/g, " ").slice(0, 120)}`).join(" | ")}\n` : ""}${mock ? `- Latest mock: ${mock.s}/${mock.m} (${Math.round((mock.s / mock.m) * 100)}%)${mock.g ? `, estimated grade ${mock.g}` : ""}.\n` : ""}- Their goal is the top grade (${/International GCSE/.test(ctx().level) ? "9" : "A*"}).`;
+${weak.length ? `- Weakest topics: ${weak.map(([t, p, n]) => `${t} (${p}% from ${n} answers)`).join("; ")}\n` : ""}${strong.length ? `- Strong topics: ${strong.map(([t, p]) => `${t} (${p}%)`).join("; ")}\n` : ""}${mis.length ? `- Recent mistakes not yet fixed: ${mis.map((m) => `${m.topic}: ${String(m.explanation || m.question).replace(/\s+/g, " ").slice(0, 120)}`).join(" | ")}\n` : ""}${mock ? `- Latest mock: ${mock.s}/${mock.m} (${Math.round((mock.s / mock.m) * 100)}%)${mock.g ? `, estimated grade ${mock.g}` : ""}.\n` : ""}- Their goal is the top grade (${goalGrade()}).`;
   } catch { return ""; }
 }
 const EXAMINER = `You are now a strict senior examiner for this board. Mark exactly as the board's mark schemes do, with no benefit of the doubt:
@@ -278,7 +281,7 @@ function closeSide() { $("side").classList.remove("open"); $("scrim").classList.
 $("menuBtn").addEventListener("click", () => { $("side").classList.add("open"); $("scrim").classList.add("show"); });
 $("scrim").addEventListener("click", closeSide); $("sideClose").addEventListener("click", closeSide);
 // Subject picker (top left)
-function subjLabelUpdate() { const c = ctx(); $("subjLabel").textContent = `${c.label}${c.code ? " (" + c.code + ")" : ""}`; }
+function subjLabelUpdate() { const c = ctx(); const n = c.code ? ` (${c.code})` : ""; $("subjLabel").innerHTML = `<span class="wideonly">${esc(c.label + n)}</span><span class="phoneonly">${esc(c.subject + n)}</span>`; }
 $("subjBtn").addEventListener("click", (e) => { e.stopPropagation(); const p = $("subjPop"); p.hidden = !p.hidden; $("subjBtn").setAttribute("aria-expanded", !p.hidden); });
 $("subjDone").addEventListener("click", () => { $("subjPop").hidden = true; $("subjBtn").setAttribute("aria-expanded", "false"); });
 document.addEventListener("click", (e) => { if (!$("subjPop").hidden && !e.target.closest(".subjwrap")) $("subjDone").click(); });
@@ -385,7 +388,9 @@ $("log").addEventListener("click", async (e) => {
 
 // ---- Upload files (PDF or text) into the chat ----
 let pdfjs = null;
-const loadPdfjs = async () => (pdfjs ||= await import("/vendor/pdfjs.mjs"));
+// Some papers hold scanned pictures in formats that need an extra decoder, loaded only when one turns up; without it they're left out of the page.
+globalThis[Symbol.for("unpdf.loadImageDecoder")] ||= async (name) => (await import("/vendor/pdfjs-decoders.mjs")).loadDecoder(name);
+const loadPdfjs = async () => { if (!pdfjs) { await import("/older.js"); pdfjs = await import("/vendor/pdfjs.mjs"); } return pdfjs; };
 // Past-paper questions are shown as pictures cut from the original paper, so powers, fractions, roots, symbols,
 // diagrams and tables look exactly as printed. The text copy is only a fallback.
 const ppDocs = new Map(), shotCache = new Map();
@@ -441,14 +446,38 @@ async function questionShots(q, keepSpace = false) {
         if (last) h = Math.min(h, Math.max(40, last + 24)); } catch {}
       const c2 = document.createElement("canvas"); c2.width = cw; c2.height = h;
       c2.getContext("2d").drawImage(cv, x0, Math.round(top), cw, h, 0, 0, cw, h);
-      out.push({ src: c2.toDataURL("image/png"), w: cw, h });
+      if (!keepSpace) try { dropAnswerLines(c2); } catch {}
+      out.push({ src: c2.toDataURL("image/png"), w: cw, h: c2.height });
     }
     return out;
   })();
   shotCache.set(key, job); job.catch(() => shotCache.delete(key));
   return job;
 }
-const shotsHTML = (shots, alt) => shots.map((s) => `<img class="qshot" src="${s.src}" alt="${esc(alt)}" style="aspect-ratio:${s.w}/${s.h}">`).join("");
+// Answers are typed on the screen, so long stretches of empty answer lines are closed up. Only rows that are blank or one
+// straight line right across are removed: graph paper, tables and diagrams always have something else in them.
+function dropAnswerLines(c) {
+  const W = c.width, H = c.height, g = c.getContext("2d", { willReadFrequently: true }), px = g.getImageData(0, 0, W, H).data, a = Math.round(W * 0.04), b = Math.round(W * 0.96), B = 26, keep = [];
+  const empty = (y) => { const on = new Set(); for (let x = a; x < b; x++) { const i = (y * W + x) * 4; if (px[i] < 215 || px[i + 1] < 215 || px[i + 2] < 215) on.add(Math.floor((x - a) / (b - a) * B)); } return !on.size || on.size >= B * 0.8; };
+  let y = 0; while (y < H) { const s = y, e = empty(y); while (y < H && empty(y) === e) y++; if (e && y - s > 120) keep.push([s, s + 24], [y - 24, y]); else keep.push([s, y]); }
+  const h = keep.reduce((n, [p, q]) => n + q - p, 0); if (h === H) return;
+  const o = document.createElement("canvas"); o.width = W; o.height = h; const ox = o.getContext("2d"); let at = 0;
+  for (const [p, q] of keep) { ox.drawImage(c, 0, p, W, q - p, 0, at, W, q - p); at += q - p; }
+  c.height = h; g.drawImage(o, 0, 0);
+}
+// Tap a question (or a page) to see it bigger: on a phone the print of an A4 page is too small to read.
+function openZoom(imgs) {
+  let d = $("zmDlg"); if (!d) { d = document.createElement("dialog"); d.id = "zmDlg"; d.className = "full"; d.setAttribute("aria-label", "Bigger picture"); document.body.append(d);
+    d.innerHTML = '<div class="zmbar"><button type="button" class="ghost small" id="zmX">✕ Close</button><span class="grow"></span><button type="button" class="ghost small" id="zmOut" aria-label="Smaller">−</button><button type="button" class="ghost small" id="zmIn" aria-label="Bigger">+</button></div><div class="zmbox" id="zmBox" tabindex="0"></div>';
+    const size = (f) => { const x = $("zmBox"), mid = (x.scrollLeft + x.clientWidth / 2) / x.scrollWidth; d.dataset.w = Math.max(320, Math.min(2200, +d.dataset.w * f)); x.style.setProperty("--w", d.dataset.w + "px"); x.scrollLeft = mid * x.scrollWidth - x.clientWidth / 2; };
+    $("zmX").addEventListener("click", () => d.close()); $("zmIn").addEventListener("click", () => size(1.25)); $("zmOut").addEventListener("click", () => size(0.8)); }
+  d.dataset.w = Math.max(760, Math.min(1100, innerWidth - 40)); $("zmBox").style.setProperty("--w", d.dataset.w + "px"); $("zmBox").innerHTML = imgs.map((i) => `<img src="${i.src}" alt="${esc(i.alt)}">`).join(""); d.showModal(); $("zmBox").scrollTo(0, 0);
+}
+document.addEventListener("click", (e) => {
+  const bt = e.target.closest?.("[data-zoom]"), im = e.target.closest?.("img.qshot,img.pgimg"); if (!bt && (!im || im.closest("#fCard"))) return;
+  openZoom(im ? (im.matches(".pgimg") ? [im] : [...im.parentElement.querySelectorAll("img.qshot")]) : [...$("fCard").querySelectorAll("img.qshot")]);
+});
+const shotsHTML = (shots, alt) => '<p class="zoomtip phoneonly">Tap the picture to make it bigger.</p>' + shots.map((s) => `<img class="qshot" src="${s.src}" alt="${esc(alt)}" style="aspect-ratio:${s.w}/${s.h}">`).join("");
 const MAX_DOC_CHARS = 150000, MAX_SCAN_PAGES = 15;
 // Read a PDF or text file so the AI can use it: its text, or pictures of its pages if it's a scan.
 async function fileForAI(file, onNote = () => {}) {
@@ -871,6 +900,9 @@ summary: 2-3 sentences on strengths and what to fix. tips: up to 4 examiner tips
     const r = await getJSON({ ...args, schema: MOCK_RESULT });
     // MCQ with a known answer is marked by the app, not the AI.
     if (mock.qs) for (const q of r.questions) { const src = mock.qs.find((x, i) => String(x.number || i + 1) === String(q.number)); if (src?.kind === "mcq" && src.pick != null && src.correct != null && !mock.paper) q.awarded = src.pick === src.correct ? src.marks : 0; }
+    // The app adds up the marks itself, and nothing can score more than it is worth.
+    for (const q of r.questions) { const src = mock.qs?.find((x, i) => String(x.number || i + 1) === String(q.number)); if (src) q.max = src.marks; q.awarded = clampMark(q.awarded, q.max); }
+    r.max = Math.max(mock.qs ? mock.qs.reduce((a, q) => a + q.marks, 0) : p.marks, r.questions.reduce((a, q) => a + q.awarded, 0));
     r.total = r.questions.reduce((a, q) => a + q.awarded, 0);
     const view = (dc) => { const pct = r.max ? Math.round((r.total / r.max) * 100) : 0; box.innerHTML = mockLabel() + `<div class="box"><div class="score">${r.total} / ${r.max}</div><p><b>${pct}%</b> · estimated grade <b>${esc(r.grade)}</b> · time used ${used} of ${p.min} min</p>
       ${dcPaperHTML(dc)}<p class="muted">${esc(r.gradeNote)}</p><div class="md">${md(r.summary)}</div>
@@ -1095,7 +1127,7 @@ function renderCard() {
   } else if (c.shot && !flip) {
     const at = ri, here = () => ri === at && !flip && review[ri]?.id === c.id;
     $("fNote").textContent = "Loading the question as printed…";
-    withPaper(c.shot, () => questionShots(c.shot)).then((s) => { if (!here()) return; if (s.length) $("fCard").innerHTML = `<div>${shotsHTML(s, "Question from " + (c.source || "a past paper"))}</div>`; $("fNote").textContent = c.source || ""; })
+    withPaper(c.shot, () => questionShots(c.shot)).then((s) => { if (!here()) return; if (s.length) $("fCard").innerHTML = `<div>${shotsHTML(s, "Question from " + (c.source || "a past paper"))}</div>`; $("fNote").innerHTML = `<span style="flex:1">${esc(c.source || "")}</span>${s.length ? '<button type="button" class="ghost small" data-zoom>Make it bigger</button>' : ""}`; })
       .catch(() => { if (here()) $("fNote").textContent = `Couldn't load the picture of this question, so this is its text only.${c.source ? " It's from " + c.source + "." : ""}`; });
   } else if (!flip && lacksFigure(c)) $("fNote").innerHTML = `<span style="flex:1">This question mentions a table or picture that wasn't saved with it. If you can't answer it without that, remove the card.</span><button type="button" class="ghost small" id="fDrop">Remove card</button>`;
   $("fPos").textContent = `Card ${ri + 1} of ${review.length}` + (flip ? "" : " · tap the card (or press space) to see the answer");
@@ -1114,9 +1146,11 @@ $("fCard").addEventListener("click", () => { if (ri < review.length) { flip = !f
 $("fAgain").addEventListener("click", () => grade("again")); $("fHard").addEventListener("click", () => grade("hard")); $("fGot").addEventListener("click", () => grade("got"));
 document.addEventListener("keydown", (e) => { if (!$("p-cards").classList.contains("on") || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || $("fBox").style.display === "none" || document.activeElement.id === "fDrop") return;
   if (e.key === " ") { e.preventDefault(); $("fCard").click(); } if (flip && e.key === "1") grade("again"); if (flip && e.key === "2") grade("hard"); if (flip && e.key === "3") grade("got"); });
+// Shortens text without cutting a formula in half.
+const clip = (t, n) => { if (t.length <= n) return t; let s = t.slice(0, n); for (const [o, c] of [["\\(", "\\)"], ["\\[", "\\]"]]) if (s.lastIndexOf(o) > s.lastIndexOf(c)) s = s.slice(0, s.lastIndexOf(o)); return s.replace(/\n\s*\|[\s\S]*$/, "").trimEnd() + "…"; };
 $("fManage").addEventListener("click", () => {
   const cards = myCards().sort((a, b) => a.due - b.due);
-  $("fList").innerHTML = cards.length ? cards.map((c) => `<div class="file"><div class="md" style="flex:1">${md(c.front.slice(0, 220))}<span class="muted">Next: ${c.due <= Date.now() ? "now" : new Date(c.due).toLocaleDateString()} · level ${c.box}</span></div><button class="ghost small" type="button" data-del="${c.id}">Delete</button></div>`).join("") : '<p class="muted">No cards yet for this subject.</p>';
+  $("fList").innerHTML = cards.length ? cards.map((c) => `<div class="file"><div class="md" style="flex:1">${md(clip(c.front, 220))}<span class="muted">Next: ${c.due <= Date.now() ? "now" : new Date(c.due).toLocaleDateString()} · level ${c.box}</span></div><button class="ghost small" type="button" data-del="${c.id}">Delete</button></div>`).join("") : '<p class="muted">No cards yet for this subject.</p>';
 });
 $("fList").addEventListener("click", (e) => { const b = e.target.closest("[data-del]"); if (!b) return; saved.deck = saved.deck.filter((c) => c.id !== b.dataset.del); persist("deck"); b.closest(".file").remove(); renderDeck(); });
 // Adds what the AI wrote. If it wrote too few, or didn't answer, the app's own revision notes fill the gap (no AI request).
@@ -1152,7 +1186,7 @@ $("shGo").addEventListener("click", async () => {
   if (!libFiles.length) await loadLibFiles();
   const spec = specFile(), what = { both: "all formulas and equations (with units and what each symbol means) and all key definitions", formulas: "all formulas and equations, with units and what each symbol means", defs: "all key definitions, worded exactly as the mark schemes want", facts: "the key facts, processes and diagrams-in-words students must learn" }[$("shType").value];
   const topic = $("shTopic").value.trim();
-  $("shErr").textContent = spec ? `Using ${spec.name}` : "No syllabus for this subject in your Library yet, so this comes from the tutor's own knowledge of the syllabus.";
+  $("shErr").textContent = spec ? `Using ${spec.name}` : officialTopics() ? "Made by the AI from the official topic list for your units. Check exact wording against your textbook." : "Made by the AI from its own knowledge of the syllabus. Check exact wording against your textbook."; $("shErr").className = "muted";
   const out = $("shOut"); out.innerHTML = '<span class="spin"></span>Writing your sheet…'; busy($("shGo"), true, "Writing…");
   try {
     const t = await streamChat({ system: system(), fromFile: spec?.rel, effort: "medium", messages: [{ role: "user", content:
@@ -1602,7 +1636,9 @@ function fillModels() {
   $("sModel").value = svc.models.some((m) => m.id === settings.model) ? settings.model : svc.default;
   $("sHave").textContent = [svc.openrouter && "OpenRouter key saved.", svc.anthropic && "Anthropic key saved."].filter(Boolean).join(" ") || "No key saved yet.";
 }
-$("setBtn").addEventListener("click", async () => { await checkStatus(); fillModels(); $("sDouble").checked = !!settings.doubleCheck; $("sSpeak").checked = !!settings.autoSpeak; renderLanUpd(); renderReset(); renderInvite(); renderLimits(); $("accForm").innerHTML = ""; $("sCustom").value = settings.custom || ""; $("sStyle").value = settings.style; $("sKey").value = ""; $("sErr").textContent = ""; dlg.showModal(); });
+// Keys and models are the owner's business: a student's Settings leaves them out.
+function studentSettings() { const own = document.body.classList.contains("owner"); for (const el of [$("dlg").querySelector("p"), $("sKey").closest("label"), $("sHave"), $("sModel").closest("label"), $("sCustom").closest("label"), $("sCustom").closest("label").nextElementSibling]) el.hidden = !own; }
+$("setBtn").addEventListener("click", async () => { await checkStatus(); studentSettings(); fillModels(); $("sDouble").checked = !!settings.doubleCheck; $("sSpeak").checked = !!settings.autoSpeak; renderLanUpd(); renderReset(); renderInvite(); renderLimits(); $("accForm").innerHTML = ""; $("sCustom").value = settings.custom || ""; $("sStyle").value = settings.style; $("sKey").value = ""; $("sErr").textContent = ""; dlg.showModal(); });
 $("sClose").addEventListener("click", () => dlg.close());
 $("sSave").addEventListener("click", async () => {
   settings.model = $("sModel").value; settings.custom = $("sCustom").value.trim(); settings.style = $("sStyle").value; settings.doubleCheck = $("sDouble").checked; settings.autoSpeak = $("sSpeak").checked; local.set("settings", settings);
@@ -2533,6 +2569,10 @@ addEventListener("beforeunload", (e) => { if (mock && !mock.marking) { e.prevent
 // ================= Practice: set up a session, then real past-paper questions one at a time =================
 const ppState = { kind: "mcq", qs: [] };
 const allPattern = () => papers().filter((p) => p.m).map((p) => `(?:${p.m})`).join("|") || "^$";
+// Only papers with a multiple-choice section have separate multiple-choice questions. In the others (all maths, Pearson biology)
+// that choice would find nothing, so it's hidden and Mixed is used instead.
+const ppHasMcq = () => { const v = $("ppPaper").value, ps = papers(); return (v === "all" || v === "" ? ps : [ps[+v]]).some((p) => p?.m && fmtOf(p).mcq > 0); };
+const ppFormat = () => ses.format === "mcq" && !ppHasMcq() ? "any" : ses.format;
 const ppPattern = () => { const v = $("ppPaper").value; return v === "all" || v === "" ? allPattern() : papers()[+v]?.m || "^$"; };
 // Past-paper questions a student has been given, saved to their account so they don't come back on any device.
 const seenList = () => { const p = ctx().key + "|"; return saved.seen.filter((x) => x.startsWith(p)).map((x) => x.slice(p.length)); };
@@ -2547,7 +2587,7 @@ const ses = Object.assign({ format: "mcq", topicMode: "mix", topics: [], n: 20, 
 const segOn = (box, v) => document.querySelector(box).querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === String(v)));
 function saveSes() { local.set("ppSet", ses); drawSum(); }
 function drawSum() {
-  const fm = { mcq: "Multiple choice", written: "Structured (written)", any: "Mixed" }[ses.format];
+  const fm = { mcq: "Multiple choice", written: "Structured (written)", any: ppHasMcq() ? "Mixed" : "Past-paper questions" }[ppFormat()];
   const tp = ses.src === "weak" ? "My weak topics" : ses.src === "mistakes" ? "My mistakes" : ses.topicMode === "mix" ? "Mix of all topics" : ses.topics.length ? `${ses.topics.length} topic${ses.topics.length > 1 ? "s" : ""}` : "Pick a topic";
   const rows = [["Format", fm], ["Topics", tp], ["Difficulty", adaptOn() ? "Adapts to you" : "Any order"], ["Papers", $("ppPaper").selectedOptions[0]?.textContent || "All papers"], ["Questions", ses.n], ["Time limit", ses.exam ? "1 minute per mark" : ses.time ? ses.time + " min" : "None"], ["Explanations", ses.exam || ses.exp === "end" ? "At the end" : "Straight away"], ["Source", { unseen: "Unseen first", unseenonly: "Unseen only", weak: "Weak topics", mistakes: "My mistakes" }[ses.src]]];
   $("ppSum").innerHTML = rows.map(([a, b]) => `<div class="sumrow"><span>${a}</span><b>${esc(String(b))}</b></div>`).join("");
@@ -2558,9 +2598,15 @@ function fillPP() {
   const ps = papers().filter((p) => p.m), keep = $("ppPaper").value;
   $("ppPaper").innerHTML = (ps.length > 1 ? '<option value="all">All papers</option>' : "") + papers().map((p, i) => p.m ? `<option value="${i}">${esc(p.p)}</option>` : "").join("");
   if ([...$("ppPaper").options].some((o) => o.value === keep)) $("ppPaper").value = keep;
-  $("ppTitle").textContent = ctx().label; segOn("#ppFormat", ses.format); segOn("#ppTopicMode", ses.topicMode); segOn("#ppN", ses.n); segOn("#ppTime", ses.time); segOn("#ppSrc", ses.src); segOn("#ppExp", ses.exp); segOn("#ppDiff", ses.diff); $("ppExam").checked = ses.exam;
+  $("ppTitle").textContent = ctx().label; drawFormat(); segOn("#ppTopicMode", ses.topicMode); segOn("#ppN", ses.n); segOn("#ppTime", ses.time); segOn("#ppSrc", ses.src); segOn("#ppExp", ses.exp); segOn("#ppDiff", ses.diff); $("ppExam").checked = ses.exam;
   $("ppInfo").textContent = ps.length ? `Today: ${local.get(dayKey(), 0)} of ${DAILY_GOAL}. You've seen ${seenList().length} past-paper questions in this subject.` : "Past-paper practice isn't available for this subject yet.";
   drawTopics(); drawSum();
+}
+function drawFormat() {
+  const has = ppHasMcq(), any = document.querySelector('#ppFormat [data-v="any"] small');
+  document.querySelector('#ppFormat [data-v="mcq"]').hidden = !has;
+  any.textContent = has ? "Multiple choice and written, like the real paper" : "Whole questions of every kind, like the real paper";
+  segOn("#ppFormat", ppFormat());
 }
 function drawTopics() {
   const box = $("ppTopics"); box.hidden = ses.topicMode !== "choose"; if (box.hidden) return;
@@ -2576,7 +2622,7 @@ $("ppTopics").addEventListener("change", (e) => { const t = e.target.dataset.t; 
 for (const [id, key, num] of [["ppFormat", "format"], ["ppTopicMode", "topicMode"], ["ppN", "n", 1], ["ppTime", "time", 1], ["ppSrc", "src"], ["ppExp", "exp"], ["ppDiff", "diff"]])
   $(id).addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; ses[key] = num ? +b.dataset.v : b.dataset.v; ses.minMarks = 0; segOn("#" + id, b.dataset.v); if (key === "topicMode") drawTopics(); saveSes(); });
 $("ppExam").addEventListener("change", () => { ses.exam = $("ppExam").checked; saveSes(); });
-$("ppPaper").addEventListener("change", drawSum);
+$("ppPaper").addEventListener("change", () => { drawFormat(); drawSum(); });
 $("ppChange").addEventListener("click", () => show("subjects"));
 
 // A running session
@@ -2605,7 +2651,7 @@ async function wordsFromNotes() {
 async function fetchMore() {
   const R = run, want = run.n - run.qs.length; if (want <= 0) return 0;
   if (R.adapt) { if (R.fetching) return R.fetching; R.fetching = fetchPool(R).finally(() => (R.fetching = null)); return R.fetching; }
-  const filt = topicFilter() || (ses.minMarks ? () => true : null), body = { code: ctx().code, m: ppPattern(), kind: ses.format, n: Math.min(20, filt ? 20 : want), seen: [...seenList(), ...run.qs.map((q) => q.id)], prefer: prefVersion(), topics: sesTopics() };
+  const filt = topicFilter() || (ses.minMarks ? () => true : null), body = { code: ctx().code, m: ppPattern(), kind: ppFormat(), n: Math.min(20, filt ? 20 : want), seen: [...seenList(), ...run.qs.map((q) => q.id)], prefer: prefVersion(), topics: sesTopics() };
   if (ses.src === "mistakes") { const ids = local.get(missKey(), []).filter((id) => !run.qs.some((q) => q.id === id)).slice(-want); if (!ids.length) return 0; body.ids = ids; body.seen = []; }
   let got = 0;
   for (let t = 0; t < (filt ? 4 : 2) && run.qs.length < run.n; t++) {
@@ -2622,7 +2668,7 @@ async function fetchMore() {
 // When the practice adapts, more questions than needed are collected first, so there's always one near the student's level.
 async function fetchPool(R) {
   const filt = topicFilter() || (ses.minMarks ? () => true : null), aim = Math.min(12, R.n - R.qs.length + 5); let got = 0;
-  const body = { code: ctx().code, m: ppPattern(), kind: ses.format, n: 20, seen: [...seenList(), ...R.qs.map((q) => q.id), ...R.pool.map((q) => q.id), ...R.passed], prefer: prefVersion(), topics: sesTopics() };
+  const body = { code: ctx().code, m: ppPattern(), kind: ppFormat(), n: 20, seen: [...seenList(), ...R.qs.map((q) => q.id), ...R.pool.map((q) => q.id), ...R.passed], prefer: prefVersion(), topics: sesTopics() };
   for (let t = 0; t < (filt ? 5 : 2) && R.pool.length < aim; t++) {
     const r = await fetch("/api/pp/practice", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }), j = await r.json(); if (!r.ok) throw new Error(j.error);
     let qs = j.questions.filter((q) => ![...R.qs, ...R.pool].some((x) => x.id === q.id)), all = qs; if (filt && !j.byTopic) qs = qs.filter(filt); if (ses.minMarks) qs = qs.filter((q) => q.marks >= ses.minMarks);
@@ -2960,6 +3006,10 @@ $("scGo").addEventListener("click", async () => {
     const sArgs = { system: system(EXAMINER), effort: "high", images: sc.imgs.slice(0, 20), files: [pair.qp],
       prompt: `Mark this student's whole script for the past paper ${name}. The paper and its official mark scheme are provided. Their answers are in the attached photos${sc.texts.length ? " and in this text:\n" + sc.texts.join("\n\n").slice(0, 40000) : ""}.\nMark every question in the paper (a question left blank scores 0). One entry in "questions" per numbered question or part, using the paper's numbering, with "lost" saying exactly which marking points were missed and why (empty if full marks). "max" is the paper's total. "topics" adds up marks per syllabus topic. "fixes" are the 3 changes that would gain the most marks, each quoting the student's own words. If grade boundaries are not known, leave "grade" empty.` };
     const d = await getJSON({ ...sArgs, schema: SCRIPT_SCHEMA });
+    // The app adds up the marks itself: the AI's own total can be wrong.
+    for (const q of d.questions) q.awarded = clampMark(q.awarded, q.max);
+    for (const t of d.topics) t.awarded = clampMark(t.awarded, t.max);
+    if (d.questions.length) { d.total = d.questions.reduce((n, q) => n + q.awarded, 0); d.max = Math.max(d.max, d.questions.reduce((n, q) => n + q.max, 0)); }
     const label = sc.papers.find((p) => p.name === name)?.label || name;
     const view = (dc) => { $("scOut").innerHTML = `<div class="tile"><div class="cardhead"><h3 class="serif" style="margin:0">${esc(label)}</h3><span class="score serif">${d.total}/${d.max}</span></div><p class="muted">${Math.round((d.total / Math.max(1, d.max)) * 100)}%${d.grade ? " · about grade " + esc(d.grade) : ""} · marked against ${esc(pair.ms.split("/").pop())}</p>${dcPaperHTML(dc)}
       <div class="md">${md(d.summary)}</div>
@@ -2977,9 +3027,30 @@ onShow.script = () => { fillScript(); scDraw(); };
 
 // ================= Practice room: paper and mark scheme side by side =================
 const viewURL = (name) => `/api/pp/view?code=${encodeURIComponent(ctx().code || "")}&name=${encodeURIComponent(name)}`;
+// Phones and tablets can't show a PDF inside a page (Android shows nothing, iPhones only page 1), so the pages are drawn as pictures.
+function drawPages(p) {
+  const part = (t, c, name) => `<div class="pgpart ${c}"><b>${t}</b><div class="pgs" data-name="${esc(name)}"><p class="muted"><span class="spin"></span>Loading…</p></div></div>`;
+  $("rmBox").innerHTML = part("Question paper", "", p.name) + (p.ms ? part("Mark scheme", "rmms", p.ms) : '<div class="tile empty rmms"><p class="muted">This paper has no public mark scheme.</p></div>');
+  $("rmBox").classList.toggle("noms", $("rmMs").dataset.off === "1");
+  for (const el of $("rmBox").querySelectorAll(".pgs")) (async () => {
+    try {
+      const lib = await loadPdfjs(), r = await fetch(viewURL(el.dataset.name)); if (!r.ok) throw new Error("paper " + r.status);
+      const doc = await lib.getDocument({ data: new Uint8Array(await r.arrayBuffer()), isEvalSupported: false, useSystemFonts: false, standardFontDataUrl: "/vendor/standard_fonts/" }).promise;
+      el.innerHTML = Array.from({ length: doc.numPages }, (_, i) => `<div class="pg" data-n="${i + 1}"></div>`).join("");
+      const io = new IntersectionObserver((es) => es.forEach(async (x) => {
+        if (!x.isIntersecting) return; io.unobserve(x.target); const n = +x.target.dataset.n;
+        try { const page = await doc.getPage(n), vp = page.getViewport({ scale: 2 }), cv = document.createElement("canvas"); cv.width = vp.width; cv.height = vp.height;
+          await page.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise; x.target.innerHTML = `<img class="pgimg" src="${cv.toDataURL("image/jpeg", 0.85)}" alt="Page ${n}">`; x.target.style.aspectRatio = "auto"; cv.width = 0; }
+        catch { x.target.innerHTML = '<p class="muted">This page couldn\'t be drawn.</p>'; }
+      }), { root: el, rootMargin: "600px" });
+      el.querySelectorAll(".pg").forEach((g) => io.observe(g));
+    } catch { el.innerHTML = `<p class="muted">Couldn't load it here. <a href="${viewURL(el.dataset.name)}" target="_blank" rel="noopener">Open it in a new tab</a></p>`; }
+  })();
+}
 function drawRoom() {
   const p = sc.papers.find((x) => x.name === $("rmPaper").value);
   if (!p) { $("rmBox").innerHTML = ""; return; }
+  if (matchMedia("(max-width:860px),(pointer:coarse)").matches) { drawPages(p); return; }
   $("rmBox").innerHTML = `<iframe class="pdf" src="${viewURL(p.name)}" title="Question paper"></iframe>${p.ms ? `<iframe class="pdf rmms" src="${viewURL(p.ms)}" title="Mark scheme"></iframe>` : '<div class="tile empty rmms"><p class="muted">This paper has no public mark scheme.</p></div>'}`;
   $("rmBox").classList.toggle("noms", $("rmMs").dataset.off === "1");
 }
@@ -3115,7 +3186,7 @@ $("pgTabs").addEventListener("click", (e) => { const b = e.target.closest("butto
 $("suggestBtn").addEventListener("click", () => { closeSide(); const pane = document.querySelector(".pane.on .paper") || document.querySelector(".pane.on"); if (pane) { reportBox(pane, { where: "Suggestion", source: tabName(local.get("tab", "home")), question: "" }); pane.querySelector(".report b").textContent = "What would make Study mate AI better?"; pane.querySelector(".report textarea").placeholder = "An idea, a bug, or something that's missing"; window.scrollTo(0, 0); document.querySelector(".maincol").scrollTo(0, 0); } });
 
 // ================= Path to an A* (or a 9): one next step at a time, built from the student's own results =================
-const goalGrade = () => /International GCSE/.test(ctx().level) ? "9" : "A*";
+const goalGrade = () => /International GCSE/.test(ctx().level) ? "9" : asOnly() ? "A" : "A*";
 const BOUNDARY_URL = () => /Pearson/.test(ctx().board) ? "https://qualifications.pearson.com/en/support/support-topics/results-certification/grade-boundaries.html"
   : /IGCSE/.test(ctx().level) ? "https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-upper-secondary/cambridge-igcse/grade-threshold-tables/"
   : "https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-advanced/cambridge-international-as-and-a-levels/grade-threshold-tables/";
@@ -3137,12 +3208,12 @@ function pathSteps() {
 }
 function renderPath() {
   const k = ctx().key, steps = pathSteps(), now = steps.findIndex((s) => !s.done && !s.locked), g = goalGrade();
-  $("ptGoal").textContent = g === "9" ? "a 9" : "an A*"; $("ptWhere").textContent = `${steps.filter((s) => s.done).length} of ${steps.length} done`;
+  $("ptGoal").textContent = g === "9" ? "a 9" : g === "A" ? "an A" : "an A*"; $("ptWhere").textContent = `${steps.filter((s) => s.done).length} of ${steps.length} done`;
   $("ptHead").textContent = now < 0 ? "You're on track. Keep the streak going." : "Here's what to do next.";
   $("ptSteps").innerHTML = steps.map((s, i) => `<div class="ptstep ${s.done ? "done" : ""} ${i === now ? "now" : ""}"><b class="n">${s.done ? "✓" : i + 1}</b><span><strong>${esc(s.t)}</strong><small>${s.d}</small></span>${s.locked ? '<span class="muted small">Locked for now</span>' : `<button type="button" class="${i === now ? "gold" : "ghost"} small go" data-pt="${i}">${esc(s.go)}</button>`}</div>`).join("");
   $("ptSteps").querySelectorAll("[data-pt]").forEach((b) => b.addEventListener("click", () => steps[+b.dataset.pt].fn()));
   const tgt = local.get("target:" + k, ""), last = saved.progress.filter((r) => r.k === k && /^MOCK:/.test(r.t)).sort((a, b) => b.d - a.d)[0], pct = last ? Math.round((last.s / last.m) * 100) : null;
-  $("ptNote").innerHTML = `<span class="ptgap">Marks you need for ${g === "9" ? "a 9" : "an A*"}: <input type="number" min="30" max="100" id="ptTarget" value="${esc(String(tgt))}" placeholder="%"> %
+  $("ptNote").innerHTML = `<span class="ptgap">Marks you need for ${g === "9" ? "a 9" : g === "A" ? "an A" : "an A*"}: <input type="number" min="30" max="100" id="ptTarget" value="${esc(String(tgt))}" placeholder="%"> %
     ${tgt && pct != null ? `<b>${pct >= +tgt ? "Your latest mock is above it." : `Your latest mock is ${+tgt - pct} percentage points short.`}</b>` : ""}</span>
     Boundaries change every exam series, so copy the real one for your paper from the <a href="${BOUNDARY_URL()}" target="_blank" rel="noopener">board's grade boundaries</a>. Grades shown in the app are estimates, not promises.`;
   $("ptTarget").addEventListener("change", (e) => { local.set("target:" + k, e.target.value); renderPath(); });
@@ -3259,7 +3330,7 @@ $("ttIcs").addEventListener("click", () => {
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "my-exams.ics"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   toast("Calendar file downloaded. Open it to add your exams, with a reminder the day before. Morning and afternoon times are approximate.");
 });
-const gradeScale = () => /International GCSE/.test(ctx().level) ? ["9", "8", "7", "6", "5", "4"] : /IGCSE/.test(ctx().level) ? ["A*", "A", "B", "C", "D", "E"] : ["A*", "A", "B", "C", "D", "E"];
+const gradeScale = () => /International GCSE/.test(ctx().level) ? ["9", "8", "7", "6", "5", "4"] : asOnly() ? ["A", "B", "C", "D", "E"] : ["A*", "A", "B", "C", "D", "E"];
 function renderGradeCalc() {
   const k = ctx().key, ps = papers().length ? papers() : [{ p: "Whole exam", marks: 100 }], st = local.get("gc:" + k, { marks: {}, max: {}, bounds: {} });
   $("gcLink").href = BOUNDARY_URL();
@@ -3528,7 +3599,7 @@ addEventListener("online", () => syncSoon(500));
 // ================= Ready-made revision notes =================
 // Written once and shipped with the app (public/notes), so opening them uses no AI. map.txt says which pages belong to each
 // official topic. In a notes file: "## id | title", "# heading", "- point", "= formula | meaning", "~ graph", "! common mistake", "? exam tip".
-const NOTE_FILES = { gp: "igcse-physics", gc: "igcse-chemistry", gb: "igcse-biology", gm: "igcse-maths", cs: "computing", it: "computing", ap: "alevel-physics", ac: "alevel-chemistry", ab: "alevel-biology", am: "alevel-maths", mm: "alevel-maths", ms: "alevel-maths", md: "alevel-maths" };
+const NOTE_FILES = { gp: "igcse-physics", gc: "igcse-chemistry", gb: "igcse-biology", gm: "igcse-maths", cs: "computing", it: "computing", ap: "alevel-physics", ac: "alevel-chemistry", ab: "alevel-biology", am: "alevel-maths", mm: "alevel-maths", ms: "alevel-maths", md: "alevel-maths", ib: "ial-as", ic: "ial-as", im: "ial-as" };
 const noteFiles = {}; let noteMap = null;
 const getText = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error("Couldn't load the notes. Check your internet and try again."); return r.text(); };
 function parseNotes(src) {
@@ -3583,13 +3654,13 @@ async function openRev(name) {
   try {
     const bl = await topicNotes(name), cards = noteCards(bl); if (rvTopic !== name) return;
     $("rvOne").innerHTML = `<div class="row noprint"><button type="button" class="linkbtn" data-rvback>← All topics</button></div>
-      <div class="row noprint rvacts"><button type="button" class="small gold" data-les="watch" data-t="${esc(name)}">▶ Watch</button><button type="button" class="ghost small" data-les="listen" data-t="${esc(name)}">🎧 Listen</button><button type="button" class="ghost small" data-rvprac>Practise this topic</button>${cards.length ? `<button type="button" class="ghost small" data-rvcards>Add ${cards.length} flashcards</button>` : ""}<button type="button" class="ghost small" data-rvprint>Print</button></div>
+      <div class="row noprint rvacts"><button type="button" class="small gold" data-les="watch" data-t="${esc(name)}">▶ Watch</button><button type="button" class="ghost small" data-les="listen" data-t="${esc(name)}">🎧 Listen</button><button type="button" class="ghost small" data-rvprac>Practise this topic</button>${cards.length ? `<button type="button" class="ghost small" data-rvcards>Add ${cards.length} flashcard${cards.length === 1 ? "" : "s"}</button>` : ""}<button type="button" class="ghost small" data-rvprint>Print</button></div>
       <div class="tile md rvnotes">${bl.length ? bl.map((b) => blockHTML(b, bl.length > 1)).join("") : '<p class="muted">These notes are missing. Please report it.</p>'}</div>
       <p class="muted small">Written with AI for this app, following the syllabus topic list. Not published or checked by the exam board. <button type="button" class="linkbtn noprint" data-rvreport>Found a mistake? Report it</button></p><div id="rvRep"></div>`;
     $("rvOne").querySelector("[data-rvprac]").addEventListener("click", () => startSession({ topicMode: "choose", topics: [name], n: 10 }));
     $("rvOne").querySelector("[data-rvprint]").addEventListener("click", () => window.print());
     $("rvOne").querySelector("[data-rvreport]").addEventListener("click", () => reportBox($("rvRep"), { where: "Revision notes", source: name, question: bl.map((b) => b.title).join(", ") }));
-    $("rvOne").querySelector("[data-rvcards]")?.addEventListener("click", (e) => { const n = saved.deck.length; cards.forEach(([f, b]) => addCard(f, b)); const added = saved.deck.length - n; toast(added ? `Added ${added} flashcards. Review them in Flashcards.` : "You already have these flashcards."); e.target.disabled = true; });
+    $("rvOne").querySelector("[data-rvcards]")?.addEventListener("click", (e) => { const n = saved.deck.length; cards.forEach(([f, b]) => addCard(f, b)); const added = saved.deck.length - n; toast(added ? `Added ${added} flashcard${added === 1 ? "" : "s"}. Review them in Flashcards.` : "You already have these flashcards."); e.target.disabled = true; });
   } catch (e) { $("rvOne").innerHTML = `<div class="row"><button type="button" class="linkbtn" data-rvback>← All topics</button></div><p class="err">${esc(e.message)}</p>`; }
 }
 function renderLessons() {

@@ -1,6 +1,6 @@
 {
-  "version": "3.19.8",
-  "notes": "The Users page shows the owner how many AI requests are left today.",
+  "version": "3.20.0",
+  "notes": "Edexcel AS subjects get notes and limits that match their units. Question pictures and papers are readable on phones, including older ones. Official answers load reliably.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -21,11 +21,11 @@
     },
     {
       "path": "extras.mjs",
-      "sha256": "eb3f09bf60392be17dd6aa9351afab1ee0f4aa7e2cd0a816479d56a210d2f4e5"
+      "sha256": "7fb2700c6f84ecac141584164143bc36d93e247555c2a666fd711031f61467d1"
     },
     {
       "path": "library.mjs",
-      "sha256": "656a98483fa3effa1b1de23388cf3a83fb87dd90a3cafcc7e14a4c2897562b63"
+      "sha256": "5e5a65ba42d54ae40eab37c4e3b512226a67bd6a9f3cd433e81773ad3d2e65d5"
     },
     {
       "path": "openrouter.mjs",
@@ -37,11 +37,11 @@
     },
     {
       "path": "pastpapers.mjs",
-      "sha256": "7d5d0839a3fe6ac66c0dbef894fef2836c253d6e2a482754a75a7c16b1125b86"
+      "sha256": "b5615fb8e75e118fe747858ba435fc98c21b50ab2887cb945df80bfd7471a1dc"
     },
     {
       "path": "public/app.js",
-      "sha256": "d56e6195b7d38d28f88f323034ad8e23cbb9fbff037723b584fec2c386a45cbf"
+      "sha256": "14b85e9e26fba2abbf160674a3c4138807e79ecb8635f7a46bf00479dde0a729"
     },
     {
       "path": "public/icons/apple-touch-icon.png",
@@ -61,7 +61,7 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "7bd6a8a00abeac5671be9e8de8b4fff36457f110577866d81dca88bdca20bb55"
+      "sha256": "e1f42dacdd116143086669e048e0f14183d32db4ea868043a0b62380b9bfaa5f"
     },
     {
       "path": "public/manifest.webmanifest",
@@ -88,6 +88,10 @@
       "sha256": "acf0a5565fa7b7eb712c73beffc275d22ebc60cdf49d50a3ea37002da2aafb08"
     },
     {
+      "path": "public/notes/ial-as.txt",
+      "sha256": "6ff1413cd422ac14fa966b314d1dc497e9ec675391b21e3cec70e64d4741f8a0"
+    },
+    {
       "path": "public/notes/igcse-biology.txt",
       "sha256": "4f20dd9bd93a208b42436f485442ae9c227e9cc7de3afec88f57d7e2822cdd09"
     },
@@ -105,11 +109,15 @@
     },
     {
       "path": "public/notes/map.txt",
-      "sha256": "1d8ee80fa70cadb7a7cb683e3ef7bb469dd971bd7341de7673cc4701d5f6e9f6"
+      "sha256": "252b7f36e2ce7e34abbcd5f8d09018ac48d5bbb83f53a2c737e6f1daede745d8"
+    },
+    {
+      "path": "public/older.js",
+      "sha256": "2a36251f97681e86f7a0dc920f65483a77ec8c1834340ae8ef3d68ac5542cc84"
     },
     {
       "path": "public/papers.js",
-      "sha256": "18e2d471587c79efc89ed6b397f3a4befb980cb335e681fe10c32507c3817d25"
+      "sha256": "8546371627b642bc251abb36084200011b30dc478c2ac6be8ef1011c8522e707"
     },
     {
       "path": "public/sw.js",
@@ -285,7 +293,7 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "cefb118dcfeaea259d18a6f4e1653b5a723e7b69610bae22e31e38c72669c8df"
+      "sha256": "2390d2c76945b40e6686b7f5d246b0eacf4041395971a2eee159a23df746164d"
     },
     {
       "path": "store.mjs",
@@ -361,15 +369,15 @@
     },
     {
       "path": "topicindex/YBI11.json",
-      "sha256": "31712acc457fc89748bfc024001770b8c09d9b323e3dc66cc4e44723f4520db2"
+      "sha256": "f43af8ca61048d2dee5b21fa66f119b071772c4e55c6c1961d48dbf6d2bf32c6"
     },
     {
       "path": "topicindex/YCH11.json",
-      "sha256": "fdcd77ebaaaa1ebe81be04457922c7081310520ce4c5784553757f4cfa8be12a"
+      "sha256": "69c8178d1bc22c1c54323a4bbe9486ec2e67aa391f31c70556e60be1e7c30961"
     },
     {
       "path": "topicindex/YMA01.json",
-      "sha256": "37fcf5abcabee3d66bcc9c44a25133ee45a667d38fea45e3b7b25b5eac37e95d"
+      "sha256": "2ef07c52f5ceaef35dd0bd405bc9c39113faa5925293a0bb46aeca732eafaa3d"
     },
     {
       "path": "topicindex/YPH11.json",

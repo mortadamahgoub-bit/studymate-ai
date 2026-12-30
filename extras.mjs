@@ -92,10 +92,10 @@ export async function applyUpdate(here) {
 }
 
 // ---------- Topic patterns: how often each syllabus topic shows up in past question papers, by year ----------
-export function topicCounts(library, matches, { code, subject, topics }) {
+export function topicCounts(library, matches, { code, subject, topics }, only = null) {
   const list = (topics || []).slice(0, 40).map((t) => ({ name: String(t.name).slice(0, 80),
     res: (t.keywords || []).slice(0, 12).map((k) => String(k).trim().toLowerCase()).filter((k) => k.length > 2).map((k) => new RegExp("\\b" + k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+"), "i")) }));
-  const papers = Object.entries(library.files).filter(([rel, f]) => /Question paper|Specimen paper/.test(f.meta.type || "") && matches(f.meta, rel, { code, subject }));
+  const papers = Object.entries(library.files).filter(([rel, f]) => /Question paper|Specimen paper/.test(f.meta.type || "") && matches(f.meta, rel, { code, subject }) && (!only || only(rel)));
   const years = new Set(), rows = list.map((t) => ({ name: t.name, counts: {}, total: 0 }));
   for (const [, f] of papers) {
     const y = f.meta.year || "Specimen"; years.add(y);
