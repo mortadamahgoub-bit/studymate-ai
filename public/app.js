@@ -409,7 +409,10 @@ async function questionShots(q, keepSpace = false) {
       // Leave out the page's printed header and footer (barcodes, page numbers, "turn over").
       let top = vp.height * (pg === q.page ? 0.045 : 0.055), bot = vp.height * 0.94;
       if (pg === q.page) {
-        const n = items.filter((t) => (t.s === String(q.num) || t.s === q.num + "." || t.s.startsWith(q.num + " ") || t.s.startsWith(q.num + ". ")) && t.x < vp.width * 0.2).sort((a, b) => a.y - b.y)[0];
+        // The question number sits in the margin, below the end of the question before; a 4 inside a fraction doesn't count.
+        const before = items.filter((t) => new RegExp("Total for Question\\s*" + (+q.num - 1) + "\\b", "i").test(t.s))[0]?.y ?? 0;
+        const nums = items.filter((t) => (t.s === String(q.num) || t.s === q.num + "." || t.s.startsWith(q.num + " ") || t.s.startsWith(q.num + ". ")) && t.x < vp.width * 0.2 && t.y > before).sort((a, b) => a.y - b.y);
+        const n = nums.find((t) => t.x < vp.width * 0.13) || nums[0];
         const prev = items.filter((t) => prevRe.test(t.s) && (!n || t.y < n.y)).sort((a, b) => b.y - a.y)[0];
         if (n) top = Math.max(top, n.y - n.h - 14); else if (prev) top = prev.y + 10;
       }
@@ -417,13 +420,16 @@ async function questionShots(q, keepSpace = false) {
         const end = items.filter((t) => totalRe.test(t.s) && t.y > top + 20).sort((a, b) => a.y - b.y)[0];
         if (end) bot = Math.min(vp.height, end.y + 14);
         else {   // no printed total (e.g. Cambridge maths): stop where the next question starts
-          const nx = String(+q.num + 1), nxt = items.filter((t) => (t.s === nx || t.s.startsWith(nx + " ")) && t.x < vp.width * 0.2 && t.y > top + 30).sort((a, b) => a.y - b.y)[0];
+          const nx = String(+q.num + 1), nxt = items.filter((t) => (t.s === nx || t.s.startsWith(nx + " ")) && t.x < vp.width * 0.13 && t.y > top + 30).sort((a, b) => a.y - b.y)[0];
           if (nxt) bot = Math.min(bot, nxt.y - nxt.h - 6);
         }
       }
       // Trim blank space at the bottom, but keep the printed answer lines.
       const inside = items.filter((t) => t.y > top + 4 && t.y < bot - 4 && t.x > vp.width * 0.08 && t.x < vp.width * 0.88 && !/^(DO NOT WRITE|Turn over|\*?P\d{4,}|\d+)$/i.test(t.s));
       if (!inside.length) continue;
+      // Leave out pages with nothing to read on them: "BLANK PAGE", and pages of answer lines when they aren't needed.
+      if (items.some((t) => /^BLANK PAGE$/i.test(t.s))) continue;
+      if (!keepSpace && pg > q.page && !items.some((t) => t.y > top + 4 && t.y < bot - 4 && t.x > vp.width * 0.06 && t.x < vp.width * 0.88 && !/^([\s._…]+|Question \d+ continued|Leave|blank|DO NOT WRITE.*|\*?P\d{4,}.*|\(?Total .*)$/i.test(t.s))) continue;
       // Cut the wide page margins too, so the print is as large as possible.
       const x0 = Math.round(cv.width * 0.045), cw = cv.width - 2 * x0;
       // Cut off empty answer space at the bottom (keep a little margin).
@@ -888,24 +894,85 @@ summary: 2-3 sentences on strengths and what to fix. tips: up to 4 examiner tips
 onShow.mock = () => { if (!mock) renderMockSetup(); };
 
 // ================= By topic =================
-const tpQuiz = makeQuiz($("tpQuiz"));
-let tpHits = [];
-$("tpGo").addEventListener("click", async () => {
-  const q = $("tpQ").value.trim(); if (!q) return; const c = ctx(); $("tpErr").textContent = "";
-  const d = await (await fetch(`/api/library/search?q=${encodeURIComponent(q)}&code=${encodeURIComponent(c.code)}&subject=${encodeURIComponent(c.subject)}&types=${encodeURIComponent("Question paper,Specimen paper")}&k=20`)).json();
-  tpHits = d.hits || [];
-  $("tpHits").innerHTML = tpHits.length ? `<p class="muted">${tpHits.length} matching places in your past papers:</p>` + tpHits.map((h) => `<div class="hit"><a href="${fileURL(h.rel, h.page)}" target="_blank" rel="noopener"><b>${esc(h.name)} · p.${h.page}</b></a>${h.year ? ` <span class="tag">${esc(h.session || "")} ${h.year}</span>` : ""}\n${esc(h.text.slice(0, 400))}…</div>`).join("")
-    : '<p class="muted">No past-paper questions found for that in your Library. Get papers in the Library tab, or try another word.</p>';
-  $("tpPractise").disabled = !tpHits.length;
-});
-$("tpQ").addEventListener("keydown", (e) => { if (e.key === "Enter") $("tpGo").click(); });
-$("tpPractise").addEventListener("click", async () => {
-  const q = $("tpQ").value.trim(); busy($("tpPractise"), true, "Pulling out the questions…"); $("tpErr").textContent = "";
+// Every open past-paper question on a topic, from the ready-made question index. Each one is shown as a picture of the
+// printed question, cut out of the board's own PDF as it scrolls into view.
+const TP_STEP = 5;
+let tp = null;   // { q, all, list, shown }
+const tpEye = new IntersectionObserver((es) => es.forEach((e) => { if (!e.isIntersecting) return; tpEye.unobserve(e.target); tpShot(e.target); }), { rootMargin: "500px" });
+function tpShot(el) {
+  const q = tp?.list[+el.dataset.i]; if (!q) return;
+  questionShots(q).then((s) => { if (!s.length) throw new Error("empty"); el.innerHTML = shotsHTML(s, q.label); })
+    .catch(() => { el.innerHTML = `<p class="muted">Couldn't load the picture. <a href="${fileURL(q.rel, q.page)}" target="_blank" rel="noopener">Open the original paper (page ${q.page})</a></p>`; });
+}
+// Before a search: the syllabus's own topics as buttons.
+function tpTopics() {
+  if (tp) return; const l = getTopics() || [];
+  $("tpHits").innerHTML = l.length ? `<div class="tpchips">${l.map((t) => `<button type="button" class="ghost small" data-tt="${esc(t.name)}">${esc(t.name)}</button>`).join("")}</div>` : "";
+}
+onShow.topic = tpTopics;
+function tpReset() { tpEye.disconnect(); tp = null; tpTopics(); $("tpErr").textContent = ""; $("tpBar").hidden = true; }
+async function tpFind() {
+  const q = $("tpQ").value.trim(); if (!q) { $("tpErr").textContent = "Pick a topic or type one first."; return; }
+  tpReset(); busy($("tpGo"), true, "Finding questions…"); const key = ctx().key;
   try {
-    const d = await getQuestions({ system: system(), schema: QUIZ_SCHEMA, library: libReq(q, ["Question paper", "Mark scheme", "Specimen paper", "Specimen mark scheme"], { k: 16 }), prompt:
-      `From the real past-paper excerpts provided, pull out up to 10 real questions on "${q}". Keep the original wording, marks and data, and use the matching mark scheme excerpts for markScheme (if a mark scheme isn't in the excerpts, write one in the board's style). Give each one's source paper and question number.
-${QUIZ_RULES}` });
-    tpQuiz.set(d.questions);
+    const r = await fetch("/api/pp/topic", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: ctx().code, m: allPattern(), q, prefer: prefVersion() }) }), j = await r.json(); if (!r.ok) throw new Error(j.error);
+    if (key !== ctx().key) return;
+    if (!j.indexed) throw new Error("There's no list of past-paper questions for this subject yet. Use Practice instead.");
+    if (!j.items.length) { $("tpHits").innerHTML = `<p class="muted">No open past-paper question matches "${esc(q)}". Pick a topic from the list, or try one key word.</p>`; return; }
+    tp = { q, all: j.items, list: [], shown: 0 };
+    $("tpYear").innerHTML = '<option value="">All years</option>' + [...new Set(j.items.map((x) => x.year))].sort((a, b) => b - a).map((y) => `<option value="${y}">${y}</option>`).join("");
+    $("tpKind").value = ""; $("tpKind").parentElement.hidden = new Set(j.items.map((x) => x.mcq)).size < 2; $("tpBar").hidden = false; tpDraw();
+  } catch (e) { $("tpErr").textContent = e.message; }
+  finally { busy($("tpGo"), false); }
+}
+function tpDraw() {
+  tpEye.disconnect(); const y = $("tpYear").value, k = $("tpKind").value;
+  tp.list = tp.all.filter((q) => (!y || q.year === +y) && (!k || q.mcq === (k === "m"))); tp.shown = 0;
+  const ys = tp.list.map((q) => q.year), lo = Math.min(...ys), hi = Math.max(...ys);
+  $("tpHits").innerHTML = tp.list.length ? `<p class="muted">${tp.list.length} question${tp.list.length > 1 ? "s" : ""} on ${esc(tp.q)}, ${lo === hi ? "from " + lo : `from ${lo} to ${hi}`}. The ones mostly about this topic come first.</p><div id="tpList"></div><div class="row"><button type="button" class="ghost" id="tpMore">Show more</button></div>` : '<p class="muted">None for these choices. Try another year or type.</p>';
+  $("tpPractise").disabled = $("tpPdf").disabled = !tp.list.length; if (tp.list.length) tpMore();
+}
+function tpMore() {
+  const from = tp.shown, next = tp.list.slice(from, from + TP_STEP); tp.shown += next.length;
+  $("tpList").insertAdjacentHTML("beforeend", next.map((q, i) => `<div class="tile q tpq"><div class="cardhead"><span><b>${esc(q.label)}</b> <span class="muted">${q.marks} mark${q.marks > 1 ? "s" : ""}</span></span><a class="small" href="${fileURL(q.rel, q.page)}" target="_blank" rel="noopener">Open the paper</a></div>
+    <div class="shot" data-i="${from + i}"><p class="muted"><span class="spin"></span>Loading the question as printed…</p></div>
+    <div class="row"><button type="button" class="ghost small" data-ms="${from + i}">Show the mark scheme</button></div><div class="msout"></div></div>`).join(""));
+  $("tpList").querySelectorAll(".shot:not([data-on])").forEach((el) => { el.dataset.on = 1; tpEye.observe(el); });
+  $("tpMore").hidden = tp.shown >= tp.list.length;
+}
+$("tpGo").addEventListener("click", tpFind);
+$("tpQ").addEventListener("keydown", (e) => { if (e.key === "Enter") tpFind(); });
+$("tpQ").addEventListener("change", () => { if ((getTopics() || []).some((t) => t.name === $("tpQ").value.trim())) tpFind(); });   // picked from the list
+$("tpYear").addEventListener("change", () => tp && tpDraw()); $("tpKind").addEventListener("change", () => tp && tpDraw());
+$("tpHits").addEventListener("click", async (e) => {
+  if (e.target.id === "tpMore") return tpMore();
+  const tt = e.target.closest("[data-tt]"); if (tt) { $("tpQ").value = tt.dataset.tt; return tpFind(); }
+  const b = e.target.closest("[data-ms]"); if (!b || !tp) return; const q = tp.list[+b.dataset.ms], out = b.closest(".tpq").querySelector(".msout");
+  if (out.innerHTML) { out.innerHTML = ""; b.textContent = "Show the mark scheme"; return; }
+  busy(b, true, "Getting the mark scheme…"); try { out.innerHTML = msBlock(await ppOfficial(q)); busy(b, false); b.textContent = "Hide the mark scheme"; out.querySelector("details").open = true; } catch (err) { busy(b, false); out.innerHTML = `<p class="err">${esc(err.message)}</p>`; }
+});
+// The questions on screen, as a printable paper (the browser's "Save as PDF").
+$("tpPdf").addEventListener("click", async () => {
+  const w = window.open("", "_blank"); if (!w) { toast("Allow pop-ups for this page to save the PDF."); return; }
+  w.document.write('<p style="font:16px sans-serif;padding:24px">Preparing your questions… this can take a few seconds.</p>');
+  const list = tp.list.slice(0, Math.max(tp.shown, 10)), shots = []; busy($("tpPdf"), true, "Preparing…");
+  for (const q of list) shots.push(await questionShots(q, true).catch(() => null));
+  busy($("tpPdf"), false); if (w.closed) return;
+  const body = list.map((q, i) => `<section><div class="qh"><b>${i + 1}</b><span>${esc(q.label)}</span><span class="mk">[${q.marks} mark${q.marks > 1 ? "s" : ""}]</span></div>${shots[i]?.length ? shotsHTML(shots[i], q.label) : `<p>See the original paper, page ${q.page}: ${esc(location.origin + fileURL(q.rel, q.page))}</p>`}</section>`).join("");
+  w.document.open(); w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(tp?.q || "Topic")} questions, ${esc(ctx().label)}</title><style>@page{size:A4;margin:10mm 9mm}body{font:12pt/1.5 "Segoe UI",Arial,sans-serif;color:#111;max-width:800px;margin:auto;padding:16px}@media print{body{max-width:none;padding:0}.noprint{display:none}}h1{font-size:18pt;margin:0}section{margin:0 0 20px}.qh{display:flex;gap:10px;border-bottom:1px solid #999;margin:0 0 8px;break-after:avoid}.mk{margin-left:auto;font-weight:600}img{display:block;width:100%;height:auto;break-inside:avoid}section:first-of-type .qh+img{width:auto;max-width:100%;max-height:232mm}</style></head><body>
+<h1>${esc(tp?.q || "")}</h1><p>${esc(ctx().label)} · ${list.length} past-paper questions. © the exam board; for private practice only. <button class="noprint" onclick="print()">Print or save as PDF</button></p>${body}</body></html>`); w.document.close();
+  Promise.all([...w.document.images].map((i) => i.complete || new Promise((r) => (i.onload = i.onerror = r)))).then(() => setTimeout(() => w.print(), 300));
+});
+// Answer these questions one at a time in Practice, marked with the official mark scheme.
+$("tpPractise").addEventListener("click", async () => {
+  if (!tp) return; const seen = new Set(seenList()), pick = [...tp.list.filter((q) => !seen.has(q.id)), ...tp.list.filter((q) => seen.has(q.id))].slice(0, 10);
+  busy($("tpPractise"), true, "Getting questions…"); $("tpErr").textContent = "";
+  try {
+    const r = await fetch("/api/pp/practice", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: ctx().code, m: allPattern(), ids: pick.map((q) => q.id) }) }), j = await r.json(); if (!r.ok) throw new Error(j.error);
+    const qs = pick.map((p) => j.questions.find((q) => q.id === p.id)).filter(Boolean); if (!qs.length) throw new Error("Couldn't load these questions. Try again in a minute.");
+    if (run) ppReset(); show("pp");
+    run = { n: qs.length, qs: qs.map((q) => ({ ...q, raw: true })), i: 0, res: [], deferred: false, examMode: false, end: 0, timed: false, t: null, repeat: false, adapt: false, pool: [], passed: [] };
+    $("ppSetup").hidden = true; $("ppLead").textContent = "Practice session: " + tp.q; renderPP();
   } catch (e) { $("tpErr").textContent = e.message; }
   busy($("tpPractise"), false);
 });
@@ -1914,7 +1981,7 @@ async function ensureKeywords(key = ctx().key) {
 function refreshTopicList() {
   let dl = $("topicDL"); if (!dl) { dl = document.createElement("datalist"); dl.id = "topicDL"; document.body.append(dl); }
   const o = getTopics() || []; dl.innerHTML = o.map((t) => `<option value="${esc(t.name)}">`).join("");
-  for (const id of ["topic", "qTopic", "fTopic", "shTopic", "nTopic"]) $(id)?.setAttribute("list", "topicDL");
+  for (const id of ["topic", "tpQ", "qTopic", "fTopic", "shTopic", "nTopic"]) $(id)?.setAttribute("list", "topicDL");
 }
 async function topicList(force) {
   if ((window.SYLLABUS || {})[ctx().key]) { if (force) { local.set("topickwTry:" + ctx().key, 0); local.set("topickw:" + ctx().key, {}); } await ensureKeywords(); return officialTopics(); }
@@ -2376,7 +2443,7 @@ $("updBtn").addEventListener("click", async () => {
 });
 // ================= Boot =================
 function subjectChanged() {
-  saveSel(); refreshTopicList(); subjLabelUpdate(); loadChat(); syncSoon(100); if (run) ppReset(); $("ppBox").innerHTML = ""; $("rmBox").innerHTML = ""; preloadOnline(); quiz.set([]); tpQuiz.set([]); quizFile = null; $("qFrom").textContent = ""; cdTask = null; $("cdTask").innerHTML = "";
+  saveSel(); refreshTopicList(); subjLabelUpdate(); loadChat(); syncSoon(100); if (run) ppReset(); $("ppBox").innerHTML = ""; $("rmBox").innerHTML = ""; preloadOnline(); quiz.set([]); tpReset(); $("tpQ").value = ""; quizFile = null; $("qFrom").textContent = ""; cdTask = null; $("cdTask").innerHTML = "";
   if (!mock) { $("mockRun").innerHTML = ""; }
   const on = local.get("tab", "ask"); onShow[on]?.();
   if (on === "lib") { renderLib(); renderOnlineLib(); }
@@ -2439,11 +2506,15 @@ $("ppChange").addEventListener("click", () => show("subjects"));
 
 // A running session
 let run = null;
+function sesTopics() {
+  if (ses.src === "mistakes") return [];
+  if (ses.src === "weak") return (topicStats() || []).filter((t) => t.pct != null).sort((a, b) => a.pct - b.pct).slice(0, 3).map((t) => t.name);
+  return ses.topicMode === "choose" ? ses.topics : [];
+}
+// Subjects with a question index get their topic questions straight from the server; this key-word check is for the others.
 function topicFilter() {
   const topics = getTopics(); if (!topics) return null;
-  let names = ses.topicMode === "choose" ? ses.topics : null;
-  if (ses.src === "weak") names = (topicStats() || []).filter((t) => t.pct != null).sort((a, b) => a.pct - b.pct).slice(0, 3).map((t) => t.name);
-  if (!names?.length) return null;
+  const names = sesTopics(); if (!names.length) return null;
   const words = topics.filter((t) => names.includes(t.name)).flatMap((t) => [t.name, ...(t.keywords?.length ? t.keywords : noteWords[ctx().key + "|" + t.name] || [])]).map((w) => w.toLowerCase()).filter((w) => w.length > 3);
   return (q) => { const x = q.text.toLowerCase(); return words.some((w) => x.includes(w)); };
 }
@@ -2459,14 +2530,14 @@ async function wordsFromNotes() {
 async function fetchMore() {
   const R = run, want = run.n - run.qs.length; if (want <= 0) return 0;
   if (R.adapt) { if (R.fetching) return R.fetching; R.fetching = fetchPool(R).finally(() => (R.fetching = null)); return R.fetching; }
-  const filt = topicFilter() || (ses.minMarks ? () => true : null), body = { code: ctx().code, m: ppPattern(), kind: ses.format, n: Math.min(20, filt ? 20 : want), seen: [...seenList(), ...run.qs.map((q) => q.id)], prefer: prefVersion() };
+  const filt = topicFilter() || (ses.minMarks ? () => true : null), body = { code: ctx().code, m: ppPattern(), kind: ses.format, n: Math.min(20, filt ? 20 : want), seen: [...seenList(), ...run.qs.map((q) => q.id)], prefer: prefVersion(), topics: sesTopics() };
   if (ses.src === "mistakes") { const ids = local.get(missKey(), []).filter((id) => !run.qs.some((q) => q.id === id)).slice(-want); if (!ids.length) return 0; body.ids = ids; body.seen = []; }
   let got = 0;
   for (let t = 0; t < (filt ? 4 : 2) && run.qs.length < run.n; t++) {
     const r = await fetch("/api/pp/practice", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); const j = await r.json(); if (!r.ok) throw new Error(j.error);
-    let qs = j.questions.filter((q) => !run.qs.some((x) => x.id === q.id)); if (filt) qs = qs.filter(filt); if (ses.minMarks) qs = qs.filter((q) => q.marks >= ses.minMarks);
+    let qs = j.questions.filter((q) => !run.qs.some((x) => x.id === q.id)); if (filt && !j.byTopic) qs = qs.filter(filt); if (ses.minMarks) qs = qs.filter((q) => q.marks >= ses.minMarks);
     for (const q of qs.slice(0, run.n - run.qs.length)) { run.qs.push({ ...q, raw: true }); got++; if (run.examMode) run.end += q.marks * 60000; }
-    body.seen.push(...j.questions.map((q) => q.id));
+    body.seen.push(...j.questions.map((q) => q.id)); if (j.byTopic && got) break;   // the rest come while the student works
     if (!j.questions.length && j.exhausted && ses.src === "unseen" && run.repeat) body.seen = run.qs.map((q) => q.id);   // the student chose to repeat
     else if (!j.questions.length && j.exhausted) { run.ranOut = true; break; }
     else if (!j.questions.length || ses.src === "mistakes") break;
@@ -2476,13 +2547,13 @@ async function fetchMore() {
 // When the practice adapts, more questions than needed are collected first, so there's always one near the student's level.
 async function fetchPool(R) {
   const filt = topicFilter() || (ses.minMarks ? () => true : null), aim = Math.min(12, R.n - R.qs.length + 5); let got = 0;
-  const body = { code: ctx().code, m: ppPattern(), kind: ses.format, n: 20, seen: [...seenList(), ...R.qs.map((q) => q.id), ...R.pool.map((q) => q.id), ...R.passed], prefer: prefVersion() };
+  const body = { code: ctx().code, m: ppPattern(), kind: ses.format, n: 20, seen: [...seenList(), ...R.qs.map((q) => q.id), ...R.pool.map((q) => q.id), ...R.passed], prefer: prefVersion(), topics: sesTopics() };
   for (let t = 0; t < (filt ? 5 : 2) && R.pool.length < aim; t++) {
     const r = await fetch("/api/pp/practice", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }), j = await r.json(); if (!r.ok) throw new Error(j.error);
-    let qs = j.questions.filter((q) => ![...R.qs, ...R.pool].some((x) => x.id === q.id)), all = qs; if (filt) qs = qs.filter(filt); if (ses.minMarks) qs = qs.filter((q) => q.marks >= ses.minMarks);
+    let qs = j.questions.filter((q) => ![...R.qs, ...R.pool].some((x) => x.id === q.id)), all = qs; if (filt && !j.byTopic) qs = qs.filter(filt); if (ses.minMarks) qs = qs.filter((q) => q.marks >= ses.minMarks);
     R.passed.push(...all.filter((q) => !qs.includes(q)).map((q) => q.id));
     for (const q of qs) { R.pool.push({ ...q, raw: true, lv: questionLevel(q) }); got++; }
-    body.seen.push(...j.questions.map((q) => q.id));
+    body.seen.push(...j.questions.map((q) => q.id)); if (j.byTopic && R.pool.length >= 4) break;   // enough to start; the rest come while the student works
     if (!j.questions.length && j.exhausted && ses.src === "unseen" && R.repeat && !R.looped) { R.looped = true; R.passed = []; body.seen = [...R.qs, ...R.pool].map((q) => q.id); }   // the student chose to repeat
     else if (!j.questions.length) { if (j.exhausted && !R.pool.length) R.ranOut = true; break; }
   }
