@@ -132,7 +132,7 @@ export class Library {
     return Object.entries(this.files).map(([rel, f]) => ({ rel, name: path.basename(rel), online: !!f.url, pages: f.pages.length, chars: f.pages.reduce((a, p) => a + p.length, 0), error: f.error, ...f.meta }));
   }
   // BM25 search. Files for the chosen subject are preferred; other files only fill in when there's nothing better.
-  search(query, { code, subject, types, k = 8 } = {}) {
+  search(query, { code, subject, types, k = 8, only = null } = {}) {
     const q = [...new Set(tokens(query))]; if (!q.length || !this.chunks.length) return [];
     const N = this.chunks.length, score = new Map();
     for (const w of q) {
@@ -147,6 +147,7 @@ export class Library {
     for (const [id, s0] of score) {
       const c = this.chunks[id], f = this.files[c.rel]; if (!f) continue;
       if (types && types.length && !types.includes(f.meta.type)) continue;
+      if (only && !only(c.rel)) continue;   // units outside the student's plan
       let s = s0;
       if (code || subject) { if (!fit.has(c.rel)) fit.set(c.rel, matches(f.meta, c.rel, { code, subject })); if (fit.get(c.rel)) s *= 2.5; }
       out.push({ s, c });

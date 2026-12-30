@@ -69,6 +69,18 @@ function unitPattern(code, units) {
   const list = Object.entries(PAPERS).filter(([k]) => k.endsWith("-" + code)).flatMap(([, l]) => l).filter((p) => p.m && units.includes(unitId(p)));
   return list.length ? "(?:" + list.map((p) => `(?:${p.m})`).join("|") + ")" : "";
 }
+// The same limit for any file of a subject by its name: question papers, mark schemes and examiner reports of units outside
+// the plan are left out. Files that belong to no single unit (grade boundaries, a student's own notes) are kept.
+function unitFile(code, units) {
+  const allow = unitPattern(code, units); if (!allow) return null;
+  const re = new RegExp(allow, "i"), known = new RegExp(unitPattern(code, Object.entries(PAPERS).filter(([k]) => k.endsWith("-" + code)).flatMap(([, l]) => l).map(unitId)), "i");
+  return (file) => {
+    const n = path.basename(String(file)).toLowerCase();
+    const q = n.replace(/^(\d{4}_[msw]\d\d)_(?:ms|in|ci|sf|ir)_/, "$1_qp_").replace(/^([a-z0-9]+[-_][a-z0-9]+[-_])(?:msc|rms|ms|pef|er)(?=[-_])/, "$1que");
+    return re.test(q) || !(known.test(q) || /^w[a-z]{2}\d\d[-_]/.test(q));
+  };
+}
+const planFiles = (req, me, code) => (me?.plan?.units && !isAdmin(req, me) ? unitFile(String(code || ""), me.plan.units[code]) : null);
 initPaperChecks(store);   // hide papers the boards keep locked
 // The owner: whoever sits at the PC, or online the account named in ADMIN_USER. They can reset passwords and set the invite code.
 const isAdmin = (req, me) => X.isLocal(req) || (!!process.env.ADMIN_USER && me?.user === process.env.ADMIN_USER.trim().toLowerCase());   // the owner
@@ -142,11 +154,11 @@ function reminderText(id) {
 }
 
 // Turn Library search results into a block the tutor reads before answering.
-function libraryContext(lib) {
+function libraryContext(lib, only = null) {
   if (!lib || !lib.query) return { text: "", sources: [] };
-  let hits = library.search(lib.query, { code: lib.code, subject: lib.subject, types: lib.types, k: lib.k || 8 });
+  let hits = library.search(lib.query, { code: lib.code, subject: lib.subject, types: lib.types, k: lib.k || 8, only });
   if (lib.tips) {
-    const tips = library.search(lib.query, { code: lib.code, subject: lib.subject, types: ["Examiner report"], k: 3 });
+    const tips = library.search(lib.query, { code: lib.code, subject: lib.subject, types: ["Examiner report"], k: 3, only });
     hits = hits.concat(tips.filter((t) => !hits.some((h) => h.rel === t.rel && h.page === t.page)));
   }
   if (!hits.length) return { text: "", sources: [] };
@@ -231,7 +243,7 @@ async function chat(req, res) {
   if (!client) return send(res, 400, { error: "No API key yet. Open Settings to add one." });
   const model = pick(b.model, MODELS, MODELS[0]);
   const effort = pick(b.effort, EFFORTS, "medium");
-  const lc = libraryContext(b.library);
+  const lc = libraryContext(b.library, planFiles(req, ACC.who(req), b.library?.code));
   const p = params({ model, effort, system: String(b.system || "") + lc.text + paperContext(b.fromFile), messages: b.messages, maxTokens: 32000 });
   const stream = client.beta.messages.stream(p);
   let started = false;
@@ -252,14 +264,14 @@ async function chat(req, res) {
 async function json(req, res) {
   const b = await readBody(req);
   if (route(b.model) === "openrouter") {
-    const extra = libraryContext(b.library).text + paperContext(b.fromFile) + papersContext(b.files, b.msOnly, b.msq);
+    const extra = libraryContext(b.library, planFiles(req, ACC.who(req), b.library?.code)).text + paperContext(b.fromFile) + papersContext(b.files, b.msOnly, b.msq);
     try { return send(res, 200, { data: await OR.getJSON(orKey(), { model: b.model, system: String(b.system || "") + extra, messages: b.messages || [], schema: b.schema, job: b.effort === "low" ? "fast" : "strong" }) }); }
     catch (e) { return send(res, 502, { error: OR.orErrText(e) }); }
   }
   if (!client) return send(res, 400, { error: "No API key yet. Open Settings to add one." });
   const model = pick(b.model, MODELS, MODELS[0]);
   const effort = pick(b.effort, EFFORTS, "medium");
-  const extra = libraryContext(b.library).text + paperContext(b.fromFile) + papersContext(b.files, b.msOnly, b.msq);
+  const extra = libraryContext(b.library, planFiles(req, ACC.who(req), b.library?.code)).text + paperContext(b.fromFile) + papersContext(b.files, b.msOnly, b.msq);
   const p = params({ model, effort, system: String(b.system || "") + extra, messages: b.messages, maxTokens: 32000,
     format: { type: "json_schema", schema: b.schema } });
   try {
@@ -271,7 +283,7 @@ async function json(req, res) {
 }
 
 async function orChat(req, res, b) {
-  const lc = libraryContext(b.library);
+  const lc = libraryContext(b.library, planFiles(req, ACC.who(req), b.library?.code));
   const ac = new AbortController();
   res.on("close", () => { if (!res.writableEnded) ac.abort(); });
   let started = false;
@@ -406,12 +418,13 @@ const server = http.createServer(async (req, res) => {
       for (const c of [code, relCode]) if (c && !me.plan.codes.includes(String(c))) return send(res, 403, { error: "That subject isn't in your study plan. Ask the owner of the app if you need it." });
     }
     if (url.pathname === "/api/pp/list" && req.method === "GET") {
-      try { return send(res, 200, { papers: await listOfficial(String(url.searchParams.get("code") || ""), library), status: loadStatus(String(url.searchParams.get("code") || "")) }); }
+      const only = planFiles(req, me, url.searchParams.get("code"));
+      try { return send(res, 200, { papers: (await listOfficial(String(url.searchParams.get("code") || ""), library)).filter((x) => !only || only(x.name)), status: loadStatus(String(url.searchParams.get("code") || "")) }); }
       catch (e) { return send(res, 502, { error: "Couldn't reach the board's website: " + e.message }); }
     }
     if (url.pathname === "/api/pp/load" && req.method === "POST") {
       const b = await readBody(req); const code = String(b.code || "");
-      return send(res, 200, loadOfficial(code, library, { names: Array.isArray(b.names) ? b.names.slice(0, 12).map(String) : null, n: 6 }));
+      return send(res, 200, loadOfficial(code, library, { names: Array.isArray(b.names) ? b.names.slice(0, 12).map(String) : null, n: 6, only: planFiles(req, me, code) }));
     }
     if (url.pathname === "/api/pp/status" && req.method === "GET") return send(res, 200, loadStatus(String(url.searchParams.get("code") || "")));
     if (url.pathname === "/api/mix" && req.method === "POST") {
@@ -505,7 +518,7 @@ const server = http.createServer(async (req, res) => {
       try { const r = await X.applyUpdate(here); send(res, 200, { ...r, restarting: true }); return restartSoon(); }
       catch (e) { return send(res, 502, { error: e.message }); }
     }
-    if (url.pathname === "/api/library/topics" && req.method === "POST") { const b = await readBody(req); return send(res, 200, X.topicCounts(library, matches, b)); }
+    if (url.pathname === "/api/library/topics" && req.method === "POST") { const b = await readBody(req); return send(res, 200, X.topicCounts(library, matches, b, planFiles(req, me, b.code))); }
     if (req.method === "GET" && url.pathname === "/api/status") return send(res, 200, statusInfo());
     if (req.method === "POST" && url.pathname === "/api/key") {
       const { key } = await readBody(req);
@@ -558,7 +571,7 @@ const server = http.createServer(async (req, res) => {
       return fs.createReadStream(path.join(here, "node_modules", "unpdf", "dist", "pdfjs.mjs")).pipe(res);
     }
     if (req.method === "POST" && url.pathname === "/api/library/rescan") { library.scan(); return send(res, 200, { ok: true }); }
-    if (req.method === "GET" && url.pathname === "/api/library/search") return send(res, 200, { hits: library.search(url.searchParams.get("q") || "", { code: url.searchParams.get("code"), subject: url.searchParams.get("subject"), types: (url.searchParams.get("types") || "").split(",").map(t => t.trim()).filter(Boolean), k: Math.min(50, Number(url.searchParams.get("k")) || 12) }) });
+    if (req.method === "GET" && url.pathname === "/api/library/search") return send(res, 200, { hits: library.search(url.searchParams.get("q") || "", { code: url.searchParams.get("code"), subject: url.searchParams.get("subject"), types: (url.searchParams.get("types") || "").split(",").map(t => t.trim()).filter(Boolean), k: Math.min(50, Number(url.searchParams.get("k")) || 12), only: planFiles(req, me, url.searchParams.get("code")) }) });
     if (req.method === "GET" && url.pathname.startsWith("/file/")) {
       const v = library.files[decodeURIComponent(url.pathname.slice(6))];
       if (v?.url) { res.writeHead(302, { Location: v.url }); return res.end(); }   // online papers open on the board's own website

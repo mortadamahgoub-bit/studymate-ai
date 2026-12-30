@@ -111,13 +111,13 @@ export async function listOfficial(code, library) {
     .filter((x) => /Question paper|Mark scheme|Examiner report|Specimen/.test(x.type)).sort((a, b) => b.year - a.year || a.name.localeCompare(b.name));
 }
 // Load papers into the Library: the given ones (with their mark schemes), or the newest n question papers.
-export function loadOfficial(code, library, { names, n = 6 } = {}) {
+export function loadOfficial(code, library, { names, n = 6, only = null } = {}) {
   const job = jobs.get(code);
   if (job?.loading) return job;
   const j = { loading: true, done: 0, total: 0, error: "" }; jobs.set(code, j);
   (async () => {
     try {
-      const items = await listFor(code), byName = new Map(items.map((x) => [x.name, x]));
+      const items = (await listFor(code)).filter((x) => !only || only(x.name)), byName = new Map(items.map((x) => [x.name, x]));
       let want = names?.length ? names.map((x) => byName.get(x)).filter(Boolean)
         : items.filter((x) => describe(x.name).type === "Question paper").sort((a, b) => (describe(b.name).year || 0) - (describe(a.name).year || 0)).filter((x) => msFor(x.name, items)).slice(0, n);
       const extra = []; for (const q of want) { const ms = msFor(q.name, items); if (ms && !want.includes(ms)) extra.push(ms); }

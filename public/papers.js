@@ -191,7 +191,7 @@ window.paperFormat = function (key, p) {
     return f;
   }
   if (code === "YBI11") { f.structure = /Practical/.test(n) ? "Written questions on the core practicals: methods, data, statistics and evaluation, 50 marks." : `Multiple-choice, short-open, open-response, calculation and extended-writing questions, ${p.marks} marks.${/Unit 5/.test(n) ? " Some questions are on a pre-released scientific article." : ""}`; return f; }
-  if (code === "YMA01") { f.calc = !/WMA11/.test(n); f.aids = "The Mathematical Formulae and Statistical Tables booklet."; f.structure = `About 8 to 11 structured questions, ${p.marks} marks, all compulsory. ${f.calc ? "Calculator allowed." : "No calculator allowed."}`; return f; }
+  if (code === "YMA01") { f.aids = "The Mathematical Formulae and Statistical Tables booklet."; f.structure = `About 8 to 11 structured questions, ${p.marks} marks, all compulsory. Calculator allowed.`; return f; }
   f.structure = `${p.marks} marks of questions in the style of the real paper.`;
   return f;
 };

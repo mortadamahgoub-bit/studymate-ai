@@ -119,11 +119,14 @@ const isCode = () => /computer|ict|information tech/i.test(ctx().subject);
 function saveSel() { local.set("sel", { board: $("board").value, level: $("level").value, subject: +$("subject").value, topic: $("topic").value }); }
 const settings = Object.assign({ model: "", custom: "", style: "clear and concise, with worked examples" }, local.get("settings", {}));
 
+// A plan with only the AS units (or AS papers): AS grades stop at A, and later units are left out.
+const A2_UNIT = /^(W(PH|CH|BI)1[456]|WMA1[34]|Paper [45])$/;
+const asOnly = () => { const c = ctx(), u = ((window.MYPLAN || {}).units || {})[c.code]; return !!u?.length && /^International A Level|^A Level|AS & A/.test(c.level) && !u.some((x) => c.code === "9709" ? /^Paper [36]$/.test(x) : A2_UNIT.test(x)); };
 function system(extra = "") {
   const c = ctx(), ps = papers();
   return `You are Study mate, a patient, encouraging expert tutor for ${c.board} ${c.level} ${c.subject}${c.code ? ` (syllabus ${c.code})` : ""}.
 Teach to this exact, current specification: use its terminology, its command words (state, describe, explain, calculate, evaluate, etc.) and the style of its mark schemes. If something is outside this syllabus, say so briefly and still help.
-${ps.length ? `The exam papers are: ${ps.map((p) => `${p.p} (${fmtMin(p.min)}, ${p.marks} marks)`).join("; ")}.\n` : ""}${topicsPrompt()}${c.topic ? `The student is currently studying: ${c.topic}.\n` : ""}Explain things in a way that is ${settings.style}.
+${ps.length ? `The exam papers are: ${ps.map((p) => `${p.p} (${fmtMin(p.min)}, ${p.marks} marks)`).join("; ")}.\n` : ""}${topicsPrompt()}${asOnly() ? "This student is taking the AS only: keep to the content of the papers listed above, don't bring in later A Level units unless they ask, and use AS grades, A to E (there is no A* at AS).\n" : ""}${c.topic ? `The student is currently studying: ${c.topic}.\n` : ""}Explain things in a way that is ${settings.style}.
 Format: short paragraphs, numbered steps for working, bold for key terms. Use Markdown tables only when comparing things. When useful, end with one line starting "Exam tip:".
 Write all maths, chemical equations and units in LaTeX between \\( and \\) inline, or \\[ and \\] for display. Never use $ signs for maths (they mean money).
 If you are not sure about a syllabus detail, such as whether a topic is on the current specification, say so instead of guessing.
@@ -140,7 +143,7 @@ function studentMemory() {
     const mock = (saved.progress || []).filter((r) => r.k === k && /^MOCK:/.test(r.t)).sort((a, b) => b.d - a.d)[0];
     if (!weak.length && !mis.length && !mock && !strong.length) return "";
     return `\n\nWhat you know about this student (from their own marked work in this app; use it quietly to tailor help, link explanations to their weak spots and warn about mistakes they have made before; don't list it back unless asked):
-${weak.length ? `- Weakest topics: ${weak.map(([t, p, n]) => `${t} (${p}% from ${n} answers)`).join("; ")}\n` : ""}${strong.length ? `- Strong topics: ${strong.map(([t, p]) => `${t} (${p}%)`).join("; ")}\n` : ""}${mis.length ? `- Recent mistakes not yet fixed: ${mis.map((m) => `${m.topic}: ${String(m.explanation || m.question).replace(/\s+/g, " ").slice(0, 120)}`).join(" | ")}\n` : ""}${mock ? `- Latest mock: ${mock.s}/${mock.m} (${Math.round((mock.s / mock.m) * 100)}%)${mock.g ? `, estimated grade ${mock.g}` : ""}.\n` : ""}- Their goal is the top grade (${/International GCSE/.test(ctx().level) ? "9" : "A*"}).`;
+${weak.length ? `- Weakest topics: ${weak.map(([t, p, n]) => `${t} (${p}% from ${n} answers)`).join("; ")}\n` : ""}${strong.length ? `- Strong topics: ${strong.map(([t, p]) => `${t} (${p}%)`).join("; ")}\n` : ""}${mis.length ? `- Recent mistakes not yet fixed: ${mis.map((m) => `${m.topic}: ${String(m.explanation || m.question).replace(/\s+/g, " ").slice(0, 120)}`).join(" | ")}\n` : ""}${mock ? `- Latest mock: ${mock.s}/${mock.m} (${Math.round((mock.s / mock.m) * 100)}%)${mock.g ? `, estimated grade ${mock.g}` : ""}.\n` : ""}- Their goal is the top grade (${goalGrade()}).`;
   } catch { return ""; }
 }
 const EXAMINER = `You are now a strict senior examiner for this board. Mark exactly as the board's mark schemes do, with no benefit of the doubt:
@@ -2391,6 +2394,10 @@ addEventListener("beforeunload", (e) => { if (mock && !mock.marking) { e.prevent
 // ================= Practice: set up a session, then real past-paper questions one at a time =================
 const ppState = { kind: "mcq", qs: [] };
 const allPattern = () => papers().filter((p) => p.m).map((p) => `(?:${p.m})`).join("|") || "^$";
+// Only papers with a multiple-choice section have separate multiple-choice questions. In the others (all maths, Pearson biology)
+// that choice would find nothing, so it's hidden and Mixed is used instead.
+const ppHasMcq = () => { const v = $("ppPaper").value, ps = papers(); return (v === "all" || v === "" ? ps : [ps[+v]]).some((p) => p?.m && fmtOf(p).mcq > 0); };
+const ppFormat = () => ses.format === "mcq" && !ppHasMcq() ? "any" : ses.format;
 const ppPattern = () => { const v = $("ppPaper").value; return v === "all" || v === "" ? allPattern() : papers()[+v]?.m || "^$"; };
 // Past-paper questions a student has been given, saved to their account so they don't come back on any device.
 const seenList = () => { const p = ctx().key + "|"; return saved.seen.filter((x) => x.startsWith(p)).map((x) => x.slice(p.length)); };
@@ -2405,7 +2412,7 @@ const ses = Object.assign({ format: "mcq", topicMode: "mix", topics: [], n: 20, 
 const segOn = (box, v) => document.querySelector(box).querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === String(v)));
 function saveSes() { local.set("ppSet", ses); drawSum(); }
 function drawSum() {
-  const fm = { mcq: "Multiple choice", written: "Structured (written)", any: "Mixed" }[ses.format];
+  const fm = { mcq: "Multiple choice", written: "Structured (written)", any: ppHasMcq() ? "Mixed" : "Past-paper questions" }[ppFormat()];
   const tp = ses.src === "weak" ? "My weak topics" : ses.src === "mistakes" ? "My mistakes" : ses.topicMode === "mix" ? "Mix of all topics" : ses.topics.length ? `${ses.topics.length} topic${ses.topics.length > 1 ? "s" : ""}` : "Pick a topic";
   const rows = [["Format", fm], ["Topics", tp], ["Difficulty", adaptOn() ? "Adapts to you" : "Any order"], ["Papers", $("ppPaper").selectedOptions[0]?.textContent || "All papers"], ["Questions", ses.n], ["Time limit", ses.exam ? "1 minute per mark" : ses.time ? ses.time + " min" : "None"], ["Explanations", ses.exam || ses.exp === "end" ? "At the end" : "Straight away"], ["Source", { unseen: "Unseen first", unseenonly: "Unseen only", weak: "Weak topics", mistakes: "My mistakes" }[ses.src]]];
   $("ppSum").innerHTML = rows.map(([a, b]) => `<div class="sumrow"><span>${a}</span><b>${esc(String(b))}</b></div>`).join("");
@@ -2416,9 +2423,15 @@ function fillPP() {
   const ps = papers().filter((p) => p.m), keep = $("ppPaper").value;
   $("ppPaper").innerHTML = (ps.length > 1 ? '<option value="all">All papers</option>' : "") + papers().map((p, i) => p.m ? `<option value="${i}">${esc(p.p)}</option>` : "").join("");
   if ([...$("ppPaper").options].some((o) => o.value === keep)) $("ppPaper").value = keep;
-  $("ppTitle").textContent = ctx().label; segOn("#ppFormat", ses.format); segOn("#ppTopicMode", ses.topicMode); segOn("#ppN", ses.n); segOn("#ppTime", ses.time); segOn("#ppSrc", ses.src); segOn("#ppExp", ses.exp); segOn("#ppDiff", ses.diff); $("ppExam").checked = ses.exam;
+  $("ppTitle").textContent = ctx().label; drawFormat(); segOn("#ppTopicMode", ses.topicMode); segOn("#ppN", ses.n); segOn("#ppTime", ses.time); segOn("#ppSrc", ses.src); segOn("#ppExp", ses.exp); segOn("#ppDiff", ses.diff); $("ppExam").checked = ses.exam;
   $("ppInfo").textContent = ps.length ? `Today: ${local.get(dayKey(), 0)} of ${DAILY_GOAL}. You've seen ${seenList().length} past-paper questions in this subject.` : "Past-paper practice isn't available for this subject yet.";
   drawTopics(); drawSum();
+}
+function drawFormat() {
+  const has = ppHasMcq(), any = document.querySelector('#ppFormat [data-v="any"] small');
+  document.querySelector('#ppFormat [data-v="mcq"]').hidden = !has;
+  any.textContent = has ? "Multiple choice and written, like the real paper" : "Whole questions of every kind, like the real paper";
+  segOn("#ppFormat", ppFormat());
 }
 function drawTopics() {
   const box = $("ppTopics"); box.hidden = ses.topicMode !== "choose"; if (box.hidden) return;
@@ -2434,7 +2447,7 @@ $("ppTopics").addEventListener("change", (e) => { const t = e.target.dataset.t; 
 for (const [id, key, num] of [["ppFormat", "format"], ["ppTopicMode", "topicMode"], ["ppN", "n", 1], ["ppTime", "time", 1], ["ppSrc", "src"], ["ppExp", "exp"], ["ppDiff", "diff"]])
   $(id).addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; ses[key] = num ? +b.dataset.v : b.dataset.v; ses.minMarks = 0; segOn("#" + id, b.dataset.v); if (key === "topicMode") drawTopics(); saveSes(); });
 $("ppExam").addEventListener("change", () => { ses.exam = $("ppExam").checked; saveSes(); });
-$("ppPaper").addEventListener("change", drawSum);
+$("ppPaper").addEventListener("change", () => { drawFormat(); drawSum(); });
 $("ppChange").addEventListener("click", () => show("subjects"));
 
 // A running session
@@ -2459,7 +2472,7 @@ async function wordsFromNotes() {
 async function fetchMore() {
   const R = run, want = run.n - run.qs.length; if (want <= 0) return 0;
   if (R.adapt) { if (R.fetching) return R.fetching; R.fetching = fetchPool(R).finally(() => (R.fetching = null)); return R.fetching; }
-  const filt = topicFilter() || (ses.minMarks ? () => true : null), body = { code: ctx().code, m: ppPattern(), kind: ses.format, n: Math.min(20, filt ? 20 : want), seen: [...seenList(), ...run.qs.map((q) => q.id)], prefer: prefVersion() };
+  const filt = topicFilter() || (ses.minMarks ? () => true : null), body = { code: ctx().code, m: ppPattern(), kind: ppFormat(), n: Math.min(20, filt ? 20 : want), seen: [...seenList(), ...run.qs.map((q) => q.id)], prefer: prefVersion() };
   if (ses.src === "mistakes") { const ids = local.get(missKey(), []).filter((id) => !run.qs.some((q) => q.id === id)).slice(-want); if (!ids.length) return 0; body.ids = ids; body.seen = []; }
   let got = 0;
   for (let t = 0; t < (filt ? 4 : 2) && run.qs.length < run.n; t++) {
@@ -2476,7 +2489,7 @@ async function fetchMore() {
 // When the practice adapts, more questions than needed are collected first, so there's always one near the student's level.
 async function fetchPool(R) {
   const filt = topicFilter() || (ses.minMarks ? () => true : null), aim = Math.min(12, R.n - R.qs.length + 5); let got = 0;
-  const body = { code: ctx().code, m: ppPattern(), kind: ses.format, n: 20, seen: [...seenList(), ...R.qs.map((q) => q.id), ...R.pool.map((q) => q.id), ...R.passed], prefer: prefVersion() };
+  const body = { code: ctx().code, m: ppPattern(), kind: ppFormat(), n: 20, seen: [...seenList(), ...R.qs.map((q) => q.id), ...R.pool.map((q) => q.id), ...R.passed], prefer: prefVersion() };
   for (let t = 0; t < (filt ? 5 : 2) && R.pool.length < aim; t++) {
     const r = await fetch("/api/pp/practice", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }), j = await r.json(); if (!r.ok) throw new Error(j.error);
     let qs = j.questions.filter((q) => ![...R.qs, ...R.pool].some((x) => x.id === q.id)), all = qs; if (filt) qs = qs.filter(filt); if (ses.minMarks) qs = qs.filter((q) => q.marks >= ses.minMarks);
@@ -2969,7 +2982,7 @@ $("pgTabs").addEventListener("click", (e) => { const b = e.target.closest("butto
 $("suggestBtn").addEventListener("click", () => { closeSide(); const pane = document.querySelector(".pane.on .paper") || document.querySelector(".pane.on"); if (pane) { reportBox(pane, { where: "Suggestion", source: tabName(local.get("tab", "home")), question: "" }); pane.querySelector(".report b").textContent = "What would make Study mate AI better?"; pane.querySelector(".report textarea").placeholder = "An idea, a bug, or something that's missing"; window.scrollTo(0, 0); document.querySelector(".maincol").scrollTo(0, 0); } });
 
 // ================= Path to an A* (or a 9): one next step at a time, built from the student's own results =================
-const goalGrade = () => /International GCSE/.test(ctx().level) ? "9" : "A*";
+const goalGrade = () => /International GCSE/.test(ctx().level) ? "9" : asOnly() ? "A" : "A*";
 const BOUNDARY_URL = () => /Pearson/.test(ctx().board) ? "https://qualifications.pearson.com/en/support/support-topics/results-certification/grade-boundaries.html"
   : /IGCSE/.test(ctx().level) ? "https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-upper-secondary/cambridge-igcse/grade-threshold-tables/"
   : "https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-advanced/cambridge-international-as-and-a-levels/grade-threshold-tables/";
@@ -3113,7 +3126,7 @@ $("ttIcs").addEventListener("click", () => {
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "my-exams.ics"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   toast("Calendar file downloaded. Open it to add your exams, with a reminder the day before. Morning and afternoon times are approximate.");
 });
-const gradeScale = () => /International GCSE/.test(ctx().level) ? ["9", "8", "7", "6", "5", "4"] : /IGCSE/.test(ctx().level) ? ["A*", "A", "B", "C", "D", "E"] : ["A*", "A", "B", "C", "D", "E"];
+const gradeScale = () => /International GCSE/.test(ctx().level) ? ["9", "8", "7", "6", "5", "4"] : asOnly() ? ["A", "B", "C", "D", "E"] : ["A*", "A", "B", "C", "D", "E"];
 function renderGradeCalc() {
   const k = ctx().key, ps = papers().length ? papers() : [{ p: "Whole exam", marks: 100 }], st = local.get("gc:" + k, { marks: {}, max: {}, bounds: {} });
   $("gcLink").href = BOUNDARY_URL();
