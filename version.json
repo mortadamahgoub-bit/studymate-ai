@@ -1,6 +1,6 @@
 {
-  "version": "3.21.0",
-  "notes": "A Continue button, a grade that moves as you work, and a streak with rewards.",
+  "version": "3.21.1",
+  "notes": "Settings on the website now says your API key is saved in Render.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -41,7 +41,7 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "1c9774fe2ef98f6bf13b1ce6a0b01de588434147c901aa01939897b1109fec7d"
+      "sha256": "00613f9cebbcbbe578057f00a117fc0c992c748d5ebb721768dda3dba2282693"
     },
     {
       "path": "public/bounds.js",
@@ -65,7 +65,7 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "e8ce9ab518239944241f28f96606d479c178250145656e18e4bc44d94c41e689"
+      "sha256": "b36d7d030ba6beb7d5ccc2516201abcd3ed363bac1827460d6f0cef863b589da"
     },
     {
       "path": "public/manifest.webmanifest",

@@ -1636,6 +1636,13 @@ function useModel() { return settings.custom?.trim() || (svc.models.some((m) => 
 function fillModels() {
   $("sModel").innerHTML = svc.models.length ? svc.models.map((m) => `<option value="${esc(m.id)}">${esc(m.label)}</option>`).join("") : '<option value="">Add a key first</option>';
   $("sModel").value = svc.models.some((m) => m.id === settings.model) ? settings.model : svc.default;
+  // Online, the key lives in Render's Environment page and can't be changed from here, so the box is hidden (.pconly).
+  if (svc.online) {
+    const a = !svc.openrouter && svc.anthropic;
+    $("sHave").innerHTML = (svc.ready ? `<b>API key:</b> your ${a ? "Anthropic" : "OpenRouter"} key is saved in Render. There's nothing to paste here.` : "<b>API key:</b> no key is saved in Render yet, so the AI can't answer.")
+      + ` To ${svc.ready ? "change" : "add"} it, open this app in <a href="https://dashboard.render.com" target="_blank" rel="noopener">Render</a>, choose Environment and ${svc.ready ? "edit" : "add"} <b>${a ? "ANTHROPIC_API_KEY" : "OPENROUTER_API_KEY"}</b>.`;
+    return;
+  }
   $("sHave").textContent = [svc.openrouter && "OpenRouter key saved.", svc.anthropic && "Anthropic key saved."].filter(Boolean).join(" ") || "No key saved yet.";
 }
 // Keys and models are the owner's business: a student's Settings leaves them out.
@@ -1645,7 +1652,7 @@ $("sClose").addEventListener("click", () => dlg.close());
 $("sSave").addEventListener("click", async () => {
   settings.model = $("sModel").value; settings.custom = $("sCustom").value.trim(); settings.style = $("sStyle").value; settings.doubleCheck = $("sDouble").checked; settings.autoSpeak = $("sSpeak").checked; local.set("settings", settings);
   const key = $("sKey").value.trim();
-  if (key) { const r = await fetch("/api/key", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key }) });
+  if (key && !svc.online) { const r = await fetch("/api/key", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key }) });
     const j = await r.json().catch(() => ({})); if (!r.ok) { $("sErr").textContent = j.error || "Couldn't save the key."; return; }
     // A new kind of key: switch to that service's best model.
     if (!j.models?.some((m) => m.id === settings.model)) { settings.model = j.default; local.set("settings", settings); }
@@ -1653,7 +1660,7 @@ $("sSave").addEventListener("click", async () => {
   dlg.close(); checkStatus();
 });
 async function checkStatus() {
-  try { const s = await (await fetch("/api/status")).json(); if (s.needLogin) return location.reload(); svc = s; document.body.classList.toggle("general", !!s.general); applyOnline(); $("keyBanner").style.display = s.ready ? "none" : "block"; }
+  try { const s = await (await fetch("/api/status")).json(); if (s.needLogin) return location.reload(); svc = s; document.body.classList.toggle("general", !!s.general); applyOnline(); if (s.online && !s.ready) $("keyBanner").textContent = "The AI isn't set up yet. The owner needs to add the API key in Render."; $("keyBanner").style.display = s.ready ? "none" : "block"; }
   catch { $("keyBanner").style.display = "block"; $("keyBanner").textContent = "The app server isn't running. Double-click START.bat in the StudyMate AI folder."; }
 }
 
