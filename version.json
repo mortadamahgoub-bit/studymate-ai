@@ -1,6 +1,6 @@
 {
-  "version": "3.21.1",
-  "notes": "Settings on the website now says your API key is saved in Render.",
+  "version": "3.22.0",
+  "notes": "A fast backup AI steps in when the usual one is slow or busy, with a daily spending limit the owner sets on the Users page.",
   "updateUrl": "https://raw.githubusercontent.com/mortadamahgoub-bit/studymate-ai/main/",
   "files": [
     {
@@ -9,7 +9,7 @@
     },
     {
       "path": "README.txt",
-      "sha256": "1479a6cbe549105dbeeabe9accf8896c15baa097dad80279a0bb9451f880dbb9"
+      "sha256": "03cf9d76e3a55d6ce9a995c25535ae016fd263be37ca2fdde65fbf3d55e31763"
     },
     {
       "path": "accounts.mjs",
@@ -29,11 +29,15 @@
     },
     {
       "path": "openrouter.mjs",
-      "sha256": "a5f79afa6ac03bc3f1b776e0a912ca1f2d6856cba813ad9f7ce856ce3d0e68f3"
+      "sha256": "1357d21578e6a1ec5458bed9fd72cbe57a5761cc6c245b7276e930e7e4a3af1b"
     },
     {
       "path": "package.json",
       "sha256": "a2555b126964005bdd151cd80e3fa3774a7162e80fdb7ca64ed8a3864ef4dd62"
+    },
+    {
+      "path": "paid.mjs",
+      "sha256": "10700de4a162611d0e58d8d3e3153bc16863cb42442f5067910e69a7801a43f9"
     },
     {
       "path": "pastpapers.mjs",
@@ -41,7 +45,7 @@
     },
     {
       "path": "public/app.js",
-      "sha256": "00613f9cebbcbbe578057f00a117fc0c992c748d5ebb721768dda3dba2282693"
+      "sha256": "6768ceaa158e9f53c3aaa52a030657db570f50df66e22161d24a596bb42931e9"
     },
     {
       "path": "public/bounds.js",
@@ -65,7 +69,7 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "b36d7d030ba6beb7d5ccc2516201abcd3ed363bac1827460d6f0cef863b589da"
+      "sha256": "37de70e4f600fb334843177308d0779637d91ef87176c23ee980f151b9863495"
     },
     {
       "path": "public/manifest.webmanifest",
@@ -297,7 +301,7 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "512cf7f0f25742812120273f0084782b432dad82e44d3949b59393a2ce7da779"
+      "sha256": "453e84d96fcb9c8d1be87c879ae21d9c2599e0cd3520dcbc004b5b68380c033f"
     },
     {
       "path": "store.mjs",
