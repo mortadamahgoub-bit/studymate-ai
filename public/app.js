@@ -3502,8 +3502,21 @@ async function renderUsers() {
   else $("usDefNote").textContent = !usersData.online ? "Limits apply on the website. The app on this computer has no limit." : usersData.env && !usersData.saved ? `Using ${usersData.env} from DAILY_LIMIT in Render until you save a number here. After that, this number is used.` : "Counts reset at midnight UTC.";
   const today = usersData.users.reduce((a, u) => a + u.used, 0);
   $("usStats").innerHTML = `<div><b>${usersData.users.length}</b>students</div><div><b>${usersData.users.filter((u) => u.seen && Date.now() - u.seen < 7 * DAY).length}</b>active this week</div><div><b>${today}</b>AI requests today</div><div><b>${usersData.users.filter((u) => u.paused).length}</b>paused</div>`;
-  drawUsers(); $("usAiNote").hidden = true; if (own) aiLeft();
+  drawUsers(); $("usAiNote").hidden = true; $("usPaidBox").hidden = !own; if (own) { aiLeft(); paidBox(); }
 }
+// The paid backup AI: today's spending, its daily limit and its switch.
+const usd = (v) => "$" + v.toFixed(2);
+function drawPaid(j) {
+  if (!Number.isFinite(j.spent)) { $("usPaidNow").textContent = j.error || "Couldn't load this just now."; $("usPaidNote").textContent = ""; return; }
+  $("usPaidOn").checked = j.on; $("usPaidCap").value = j.cap.toFixed(2);
+  const at = new Date(); at.setUTCHours(24, 0, 0, 0); const hm = at.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  $("usPaidNow").innerHTML = `<b>${j.spent > 0 && j.spent < 0.01 ? "Less than $0.01" : usd(j.spent)}</b> of ${usd(j.cap)} spent today${j.credit != null ? `<br><b>${j.credit < 0 ? "-" + usd(-j.credit) : usd(j.credit)}</b> OpenRouter credit left` : ""}`;
+  $("usPaidNote").textContent = { ready: `Ready. At the limit, the app goes back to the usual AI until ${hm} your time.`, off: "Off. Only the usual AI is used.", nokey: "There's no OpenRouter key yet, so it can't be used.",
+    limit: `Today's limit is reached. The app uses the usual AI until ${hm} your time.`, unknown: "Couldn't check your credit with OpenRouter, so the paid backup isn't used until that works.",
+    nocredit: "Not enough OpenRouter credit, so only the usual AI is used." }[j.state] + (j.state === "off" || j.state === "nokey" ? "" : ` It always leaves ${usd(j.keep)} of credit, because the usual AI stops too if the credit goes below $0.`);
+}
+async function paidBox() { $("usPaidNow").textContent = "Checking…"; drawPaid(await fetch("/api/users/paid").then((r) => r.json()).catch(() => ({}))); }
+$("usPaidSave").addEventListener("click", async () => { const r = await post("/api/users/paid", { on: $("usPaidOn").checked, cap: $("usPaidCap").value }); if (Number.isFinite(r.spent)) { drawPaid(r); toast(r.on ? `Saved. The paid backup can spend up to ${usd(r.cap)} a day.` : "Saved. The paid backup is off."); } else toast(r.error || "Couldn't save."); });
 // The exact number left today, from OpenRouter. It's asked for separately so a slow answer doesn't hold up the page.
 async function aiLeft() {
   $("usAiLeft")?.remove();

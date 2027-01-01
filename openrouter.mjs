@@ -1,6 +1,8 @@
 // OpenRouter support: lets Study mate AI run on an OpenRouter key (sk-or-...), including the free models.
 // OpenRouter speaks the OpenAI chat-completions format, so this converts the app's messages to that format.
 
+import { PAID_MODEL, MAX_OUT, tokensIn, priceOf } from "./paid.mjs";
+
 export const OR_URL = process.env.OPENROUTER_URL || "https://openrouter.ai/api/v1";
 
 // Free models (checked December 2026). vision = can read photos.
@@ -125,11 +127,64 @@ export async function dailyLeft(key) {
   return { left: Math.max(0, Math.min(d.limit, d.remaining)), limit: d.limit };
 }
 
-// Streams the answer; onText gets each piece. Returns { finish }.
-export async function streamChat(key, { model, system, messages, signal, onText, onModel, job = "chat" }) {
-  return readStream(await post(key, { models: modelList(model, messages, job), messages: toOpenAI(system, messages), stream: true }, signal), onText, onModel);
+// ---------- The paid backup ----------
+// The usual models get a head start. If they fail, or haven't answered when it's over, the paid model is asked as well, and whichever
+// is ready first is used while the other is stopped. If the paid model may not be used (see paid.mjs) or fails, nothing changes.
+let paid = null;
+export const usePaid = (p) => { paid = p; };
+const ms = (name, d) => Number(process.env[name]) || d;
+const WAIT = { chat: ms("PAID_WAIT_CHAT", 10000), fast: ms("PAID_WAIT_FAST", 15000), strong: ms("PAID_WAIT_STRONG", 30000) };
+
+// Each side gets a signal that stops it, and claim(): true if it's the one being used (the first to ask is).
+function withBackup(usual, backup, wait, signal) {
+  if (!paid?.settings().on) return usual(signal, () => true);
+  paid.warm();
+  const stop = [new AbortController(), new AbortController()], sig = (i) => (signal ? AbortSignal.any([signal, stop[i].signal]) : stop[i].signal);
+  let used = null, asked = false, paidOver = false, usualErr = null;
+  const claim = (i) => () => { if (used === null) { used = i; stop[1 - i].abort(); } return used === i; };
+  return new Promise((ok, bad) => {
+    const ask = () => {
+      if (asked || used !== null || signal?.aborted) return; asked = true;
+      backup(sig(1), claim(1)).then((v) => { if (claim(1)()) ok(v); }, (e) => {
+        if (used === 0) return;
+        if (e !== NOT_NOW) console.error("  Paid AI:", e.message);
+        paidOver = true; if (used === 1) bad(e); else if (usualErr) bad(usualErr);
+      });
+    };
+    const t = setTimeout(ask, wait);
+    usual(sig(0), claim(0)).then((v) => { clearTimeout(t); if (claim(0)()) ok(v); }, (e) => {
+      clearTimeout(t); if (used === 1) return;
+      usualErr = e; if (used === 0 || paidOver || signal?.aborted) return bad(e);
+      ask();
+    });
+  });
 }
-async function readStream(r, onText, onModel, onThink) {
+const NOT_NOW = new Error("The paid AI can't be used now.");
+
+// One answer from the paid model, with its cost counted. An answer that was stopped halfway is counted by its length, on the high side.
+async function askPaid(key, { messages, effort, format, signal, onText, onModel }) {
+  const tin = tokensIn(messages), done = await paid.take(priceOf(tin, MAX_OUT)); if (!done) throw NOT_NOW;
+  let cost = null, out = 0, sent = false;
+  const body = { model: PAID_MODEL, messages, stream: true, max_tokens: MAX_OUT, reasoning: { effort } };
+  try {
+    signal?.throwIfAborted();
+    let r; sent = true;
+    try { r = await post(key, format ? { ...body, ...format } : body, signal); }
+    catch (e) { if (e.status) sent = false; if (!format || ![400, 422].includes(e.status)) throw e; sent = true; r = await post(key, body, signal).catch((x) => { if (x.status) sent = false; throw x; }); }
+    return await readStream(r, (t) => { out += t.length; onText(t); }, onModel, (n) => { out += n; }, (c) => { cost = c; });
+  } finally { done(cost ?? (sent ? priceOf(tin, out / 2) : 0)); }
+}
+
+// Streams the answer; onText gets each piece. Returns { finish }.
+export async function streamChat(key, { model, system, messages, signal, onText, onModel, job = "chat", effort = "low" }) {
+  const msgs = toOpenAI(system, messages);
+  // Only the side whose first words arrive first is shown, so the two never mix.
+  const shown = (claim) => { let name = ""; return { onModel: (m) => { name = m; }, onText: (t) => { if (!claim()) return; if (name) { onModel?.(name); name = ""; } onText(t); } }; };
+  return withBackup(
+    async (sig, claim) => { const s = shown(claim); return readStream(await post(key, { models: modelList(model, messages, job), messages: msgs, stream: true }, sig), s.onText, s.onModel); },
+    (sig, claim) => askPaid(key, { messages: msgs, effort, signal: sig, ...shown(claim) }), WAIT[job] || WAIT.chat, signal);
+}
+async function readStream(r, onText, onModel, onThink, onCost) {
   const dec = new TextDecoder(); let buf = "", finish = null, any = false;
   for await (const chunk of r.body) {
     buf += dec.decode(chunk, { stream: true });
@@ -140,8 +195,9 @@ async function readStream(r, onText, onModel, onThink) {
       const data = line.slice(5).trim(); if (data === "[DONE]") continue;
       let j; try { j = JSON.parse(data); } catch { continue; }
       if (j.error) throw new ORError(j.error.code || 502, `OpenRouter error: ${j.error.message || "the model stopped"}`);
+      if (Number.isFinite(j.usage?.cost)) onCost?.(j.usage.cost);
       const ch = j.choices?.[0];
-      if (ch?.delta?.reasoning || ch?.delta?.reasoning_details?.length) onThink?.();
+      if (ch?.delta?.reasoning || ch?.delta?.reasoning_details?.length) onThink?.((ch.delta.reasoning || "").length);
       if (ch?.delta?.content) { if (!any && j.model) onModel?.(j.model); any = true; onText(ch.delta.content); }
       if (ch?.finish_reason) finish = ch.finish_reason;
     }
@@ -207,12 +263,17 @@ export async function getJSON(key, { model, system, messages, schema, signal, jo
   const format = { response_format: { type: "json_schema", json_schema: { name: "answer", strict: true, schema } } };
   // Left alone, GLM 5.3 thinks as hard as it can ("max"), which can take minutes. High is plenty for marking, low for quick jobs.
   let think = { reasoning: { effort: job === "fast" ? "low" : "high" } };
+  const ask = (turn) => async (sig) => {
+    const j = await (await post(key, turn ? { ...base, ...think, models: turnOf(base.models) } : { ...base, ...think, ...format }, sig)).json();
+    if (j.error) throw new ORError(j.error.code || 502, `OpenRouter error: ${j.error.message}`);
+    return coerce(parseJSON(j.choices?.[0]?.message?.content || ""), schema);
+  };
+  const backup = async (sig) => {
+    let text = ""; await askPaid(key, { messages: base.messages, effort: job === "fast" ? "low" : "medium", format, signal: sig, onText: (t) => { text += t; } });
+    return coerce(parseJSON(text), schema);
+  };
   for (let turn = 0; ; turn++) {
-    try {
-      const j = await (await post(key, turn ? { ...base, ...think, models: turnOf(base.models) } : { ...base, ...think, ...format }, signal)).json();
-      if (j.error) throw new ORError(j.error.code || 502, `OpenRouter error: ${j.error.message}`);
-      return coerce(parseJSON(j.choices?.[0]?.message?.content || ""), schema);
-    } catch (e) { if (turn || ![400, 404, 408, 422, 502, 503].includes(e.status)) throw e; if ([400, 422].includes(e.status)) think = {}; console.error("  AI:", e.message, "- trying another model"); }
+    try { return await (turn ? ask(1)(signal) : withBackup(ask(0), backup, WAIT[job] || WAIT.strong, signal)); } catch (e) { if (turn || ![400, 404, 408, 422, 502, 503].includes(e.status)) throw e; if ([400, 422].includes(e.status)) think = {}; console.error("  AI:", e.message, "- trying another model"); }
   }
 }
 const turnOf = (l) => (l.length > 1 ? [...l.slice(1), l[0]] : l);
@@ -236,25 +297,31 @@ export function readCards(text, cut = false) {
 const QUICK = ["nvidia/nemotron-3.5-lightning:free", "nvidia/nemotron-3.5-super-vl:free", "openrouter/free"];
 export async function getCards(key, { model, system, messages, start = 75000, total = 150000 }) {
   const sys = (system || "") + "\n\nWrite ONLY the flashcards, as plain text, with no introduction, numbering or JSON. Start straight away. Use exactly this form for each card, with an empty line between cards:\nFRONT: the prompt or question\nBACK: the answer";
-  let last;
-  for (let turn = 0; turn < 2; turn++) {
+  const msgs = toOpenAI(sys, messages);
+  const ask = (turn) => async (outer) => {
     const ac = new AbortController(), t0 = Date.now(), late = () => ac.abort(new ORError(408, "too slow"));
     let text = "", thinking = false, err = null, t1 = setTimeout(late, start); const t2 = setTimeout(late, total);
     const models = turn ? [...new Set([...QUICK.filter(offered), "openrouter/free"])].slice(0, 3) : modelList(model, messages, "fast");
-    const body = { models, messages: toOpenAI(sys, messages), stream: true };
+    const body = { models, messages: msgs, stream: true };
+    const quit = () => ac.abort(outer.reason); outer?.addEventListener("abort", quit); if (outer?.aborted) quit();
     try {
       let r;
       try { r = await post(key, turn ? body : { ...body, reasoning: { effort: "low" } }, ac.signal); }   // the second try is exactly like a chat message
       catch (e) { if (![400, 422].includes(e.status)) throw e; r = await post(key, body, ac.signal); }
       await readStream(r, (t) => { clearTimeout(t1); text += t; }, null, () => { thinking = true; });
     } catch (e) { err = ac.signal.aborted ? ac.signal.reason : e; }
-    finally { clearTimeout(t1); clearTimeout(t2); }
+    finally { clearTimeout(t1); clearTimeout(t2); outer?.removeEventListener("abort", quit); }
+    if (outer?.aborted) throw outer.reason;
     const cards = readCards(text, !!err); if (cards.length) return { cards };
     const secs = Math.round((Date.now() - t0) / 1000);
-    last = !err ? new ORError(502, "The AI answered, but not in the form of cards. Try again.", true)
+    const last = !err ? new ORError(502, "The AI answered, but not in the form of cards. Try again.", true)
       : err.status === 408 ? new ORError(408, thinking ? `The AI was still thinking after ${secs} seconds. Try fewer cards or a smaller topic.` : `The AI models were too busy to answer (waited ${secs} seconds). Try again in a few minutes.`, true) : err;
     console.error(`  AI cards, try ${turn + 1}: ${err?.status || ""} ${err?.message || "no cards in the answer"} after ${secs}s, thinking: ${thinking}, ${text.length} characters, asked ${models[0]}`);
-    if ([401, 402, 429].includes(err?.status)) break;
-  }
-  throw last;
+    throw Object.assign(last, { stop: [401, 402, 429].includes(err?.status) });
+  };
+  const backup = async (sig) => {
+    let text = ""; await askPaid(key, { messages: msgs, effort: "low", signal: sig, onText: (t) => { text += t; } });
+    const cards = readCards(text); if (!cards.length) throw new ORError(502, "no cards in the answer"); return { cards };
+  };
+  try { return await withBackup(ask(0), backup, WAIT.fast); } catch (e) { if (e.stop) throw e; return ask(1)(); }
 }

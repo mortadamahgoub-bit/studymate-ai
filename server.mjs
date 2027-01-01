@@ -13,6 +13,7 @@ import { openStore } from "./store.mjs";
 import { pickPapers, ppContext, listOfficial, loadOfficial, loadStatus, buildMix, marksReady, practice, officialAnswer, ensureMs, paperList, loadPair, officialUrl, initPaperChecks, splitQuestions, topicQuestions, onlineUrl } from "./pastpapers.mjs";
 import { Downloader, CATALOG } from "./downloader.mjs";
 import * as OR from "./openrouter.mjs";
+import { createPaid } from "./paid.mjs";
 import { createSync } from "./sync.mjs";
 import { createPush, localTime } from "./push.mjs";
 import { createStreak } from "./streak.mjs";
@@ -60,6 +61,7 @@ const DATA_DIR = path.join(here, "data");
 fs.mkdirSync(DATA_DIR, { recursive: true });
 const store = await openStore(DATA_DIR);
 const ONLINE = store.online;   // running on an online host (Render + Neon) instead of the student's PC
+const PAID = createPaid(store, orKey); OR.usePaid(PAID);   // the fast paid AI that steps in when the usual ones are slow or busy
 const getInviteCode = () => process.env.INVITE_CODE || store.get("settings.json")?.invite || "";
 const ACC = createAccounts(store, getInviteCode, ONLINE);
 // The official paper list (public/papers.js) on the server too, so plans with chosen units can be enforced.
@@ -331,7 +333,7 @@ async function orChat(req, res, b) {
   let started = false;
   const start = () => { if (!started) { started = true; res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Sources": encodeURIComponent(JSON.stringify(lc.sources)) }); } };
   try {
-    const { finish } = await OR.streamChat(orKey(), { model: b.model, system: String(b.system || "") + lc.text + paperContext(b.fromFile), messages: b.messages || [], signal: ac.signal,
+    const { finish } = await OR.streamChat(orKey(), { model: b.model, system: String(b.system || "") + lc.text + paperContext(b.fromFile), messages: b.messages || [], signal: ac.signal, effort: b.effort === "high" ? "medium" : "low",
       onText: (t) => { start(); res.write(t); } });
     start();
     if (finish === "length") res.write("\n\n_(Answer cut short. Ask me to continue.)_");
@@ -442,6 +444,12 @@ const server = http.createServer(async (req, res) => {
       if (!orKey()) return send(res, 200, { none: true });
       try { return send(res, 200, await OR.dailyLeft(orKey())); }
       catch (e) { console.error("  AI requests left:", e.message); return send(res, 502, { error: e.status === 401 ? "OpenRouter didn't accept the app's key." : "Couldn't get the number from OpenRouter just now." }); }
+    }
+    // The paid backup AI: what it spent today, its daily limit and its switch. Owner only, like the number above.
+    if (url.pathname === "/api/users/paid") {
+      if (role !== "owner") return send(res, 403, { error: "Only the owner can see this." });
+      if (req.method === "POST") { const r = PAID.save(await readBody(req)); if (!r.ok) return send(res, 400, r); const s = PAID.settings(); audit(me, s.on ? `set the paid backup AI to $${s.cap.toFixed(2)} a day` : "turned off the paid backup AI"); }
+      return send(res, 200, await PAID.view());
     }
     if (url.pathname === "/api/users/one" && req.method === "GET") {
       const id = String(url.searchParams.get("id") || ""), p = ACC.admin().find((x) => x.id === id); if (!p) return send(res, 404, { error: "No such student." });

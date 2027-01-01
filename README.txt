@@ -104,3 +104,6 @@ key, database address and invite code go into Render's Environment settings,
 never into GitHub. Online, each student gets DAILY_LIMIT AI requests a day,
 the account named in ADMIN_USER can reset passwords, and the past-papers
 Library is not available (the free host can't store the PDFs).
+Paid backup AI: when the usual AI is slow or busy, Claude Haiku 5.5 answers
+instead, using your OpenRouter credit. The owner sees today's spending on the
+Users page, and can change the daily limit ($0.50) or turn it off there.
