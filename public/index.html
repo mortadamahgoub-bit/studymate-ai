@@ -345,6 +345,12 @@ main:has(#p-pp.on){max-width:1120px}
 .ptstep.now{border-color:var(--gold);background:var(--goldbg)}
 .ptstep strong{display:block}.ptstep small{color:var(--mute)}
 .ptstep .go{white-space:nowrap}
+#hmGo{background:linear-gradient(135deg,var(--goldbg),var(--surface) 70%)}#hmGoBtn{width:100%;font-size:18px;padding:14px 18px;min-height:54px;white-space:normal}#hmGoNote{margin:8px 0 14px}
+.gogrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px}.gogrid>div{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--surface);display:flex;flex-direction:column;gap:4px}
+.gogrid b.serif{font-size:19px;line-height:1.3}.gogrid .up{color:var(--ok);font-weight:600}#ppGain{margin:12px 0}
+.wk{display:flex;gap:6px;margin:4px 0}.wk span{display:grid;justify-items:center;gap:2px;font-size:11px;color:var(--mute)}.wk i{width:24px;height:24px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-style:normal;font-size:12px}
+.wk .on i{background:var(--gold);border-color:var(--gold);color:light-dark(#fffdf8,#15130f)}.wk .now i{border:1px dashed var(--gold)}
+@media(max-width:700px){.gogrid{grid-template-columns:minmax(0,1fr)}}
 .ptgap{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px}
 .ptgap input{width:70px;min-height:30px;padding:2px 8px}
 
@@ -520,6 +526,10 @@ dialog.full[open]{display:flex;flex-direction:column;gap:10px}
    <p class="eyebrow" id="hmDate"></p>
    <h2 class="serif" id="hmHello">Welcome to Study mate AI</h2>
    <p class="lead" id="hmSub">Real past-paper questions, marked against the official mark scheme.</p>
+   <div class="tile" id="hmGo" hidden>
+    <button type="button" class="gold" id="hmGoBtn"></button><p class="muted" id="hmGoNote"></p>
+    <div class="gogrid"><div id="hmGrade"></div><div id="hmStreak"></div></div>
+   </div>
    <div class="tile started" id="hmStart">
     <div><span class="pill gold">Getting started</span><h3 class="serif">Three steps to your first marks.</h3><p class="muted">It takes about two minutes.</p></div>
     <div class="gsteps">
@@ -1194,6 +1204,7 @@ dialog.full[open]{display:flex;flex-direction:column;gap:10px}
 <script src="/vendor/katex/katex.min.js"></script>
 <script src="/papers.js"></script>
 <script src="/topics.js"></script>
+<script src="/bounds.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

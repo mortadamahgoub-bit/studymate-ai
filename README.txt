@@ -50,6 +50,12 @@ Plan
 - Topic patterns : which topics come up most in your past papers.
 - Exam night     : a short review sheet for the night before.
 - Plan & countdown, Progress (predicted grade, points, badges, weekly report).
+- Continue       : one button on the Dashboard that carries on where you stopped,
+                   next to your estimated grade (from the boards' own June 2026
+                   boundaries) and your streak.
+- Streak         : 5 questions make a day count, and one day off a week is fine.
+                   7 days: a badge. 30 days: a free week. 60 days: a free month.
+                   The owner adds the free days on the Users page.
 - Study reminders: a daily reminder on your phone, at the time you choose.
                    Needs the online app. On iPhone, add it to the Home Screen first.
 - Focus timer    : the Focus button at the top (25-minute sessions).

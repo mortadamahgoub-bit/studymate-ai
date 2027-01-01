@@ -162,21 +162,22 @@ If an official mark scheme is provided, use it word for word and say so. If none
 
 // ================= API helpers =================
 function libReq(query, types, more = {}) { const c = ctx(); return { query: (query + " " + c.topic).trim(), code: c.code, subject: c.subject, types, ...more }; }
-async function streamChat({ system, messages, effort = "medium", onText, library, onSources, fromFile }) {
+async function streamChat({ system, messages, effort = "medium", onText, library, onSources, fromFile, work }) {
   const res = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ system, messages, effort, model: useModel(), library, fromFile }) });
+    body: JSON.stringify({ system, messages, effort, model: useModel(), library, fromFile, work }) });
   if (!res.ok) { let e = "Request failed."; try { e = (await res.json()).error; } catch {} throw new Error(e); }
   try { const h = res.headers.get("X-Sources"); if (h) onSources?.(JSON.parse(decodeURIComponent(h))); } catch {}
   const rd = res.body.getReader(), dec = new TextDecoder(); let text = "";
   for (;;) { const { done, value } = await rd.read(); if (done) break; text += dec.decode(value, { stream: true }); onText?.(text); }
   return text;
 }
-async function getJSON({ system, prompt, schema, effort = "medium", library, fromFile, files, images, model, msq, partial }) {
+async function getJSON({ system, prompt, schema, effort = "medium", library, fromFile, files, images, model, msq, partial, work }) {
   const content = images && images.length ? [...imgBlocks(images), { type: "text", text: prompt }] : prompt;
   const res = await fetch("/api/json", { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ system, schema, effort, model: model || useModel(), library, fromFile, files, msq, partial, messages: [{ role: "user", content }] }) });
+    body: JSON.stringify({ system, schema, effort, model: model || useModel(), library, fromFile, files, msq, partial, work, messages: [{ role: "user", content }] }) });
   const j = await res.json().catch(() => ({ error: "Bad response from the app." }));
-  if (!res.ok) throw new Error(j.error); return j.data;
+  if (!res.ok) throw new Error(j.error); if (j.w) (j.data.questions || []).forEach((q, i) => { q.w = j.w; q.wi = i; });   // lets the server count each quiz question once
+  return j.data;
 }
 // ---- No repeated AI-written questions: every question a student is given is remembered (on their account).
 // The model is told about recent ones, and anything still too close to an old one (even with only the numbers changed) is replaced.
@@ -576,6 +577,7 @@ function makeQuiz(box, { onDone, onAnswer } = {}) {
       ${q.fb ? `<div class="fb md">${md(q.fb)}</div>` : ""}${q.model ? `<div class="fb">${q.model}</div>` : ""}</div>`).join("");
   };
   const finish = (q) => {
+    if (q.kind === "mcq" && q.w) fetch("/api/work", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ w: q.w, i: q.wi }) }).catch(() => {});
     record(q.topic || ctx().topic, q.got, q.marks, "quiz");
     if (q.got < q.marks) addMistake({ ...q, answer: q.kind === "mcq" ? q.options[q.pick] : q.answer }); else if (q.mid) fixMistake(q.mid);
     onAnswer?.(q);
@@ -595,7 +597,7 @@ function makeQuiz(box, { onDone, onAnswer } = {}) {
     const mb = e.target.closest(".markq"); if (!mb || !q.answer?.trim()) return;
     busy(mb, true, "Marking…");
     try {
-      const fb = await streamChat({ effort: "high", library: libReq(q.question, ["Mark scheme", "Examiner report"], { tips: true }), system: system(EXAMINER), messages: [{ role: "user", content:
+      const fb = await streamChat({ work: { a: q.answer }, effort: "high", library: libReq(q.question, ["Mark scheme", "Examiner report"], { tips: true }), system: system(EXAMINER), messages: [{ role: "user", content:
         `Question (${q.marks} marks):\n${q.question}\n\nMark scheme:\n${q.markScheme}\n\nStudent answer:\n${q.answer}\n\nMark this answer against the mark scheme. Start with exactly "Score: X/${q.marks}" on its own line. Then list which marking points were awarded and which were missed, and finish with a model full-mark answer.` }],
         onText: (t) => { card.querySelector(".fb")?.remove(); card.insertAdjacentHTML("beforeend", `<div class="fb md">${md(t)}</div>`); } });
       const sc = scoreOf(fb); q.fb = fb;
@@ -616,7 +618,7 @@ $("qGo").addEventListener("click", async () => {
   $("qErr").textContent = ""; busy($("qGo"), true, "Writing questions…");
   const lib = $("qLib").checked, fromFile = lib ? quizFile : null;
   try {
-    const d = await getQuestions({ system: system(), schema: QUIZ_SCHEMA, fromFile, library: lib && !fromFile ? libReq(topic || ctx().subject + " exam question", ["Question paper", "Mark scheme", "Specimen paper", "Specimen mark scheme"], { k: 10 }) : null, prompt:
+    const d = await getQuestions({ work: { quiz: 1 }, system: system(), schema: QUIZ_SCHEMA, fromFile, library: lib && !fromFile ? libReq(topic || ctx().subject + " exam question", ["Question paper", "Mark scheme", "Specimen paper", "Specimen mark scheme"], { k: 10 }) : null, prompt:
       `Write ${n} exam-style questions ${topic ? `on "${topic}"` : "covering a spread of the whole syllabus"} at ${$("qDiff").value === "me" ? quizLevel() : $("qDiff").value + " level,"} in the style of real ${ctx().board} ${ctx().level} ${ctx().subject} papers.
 Question types: ${type === "mcq" ? "all multiple choice" : type === "written" ? "all written (short answer, calculation, explain/describe)" : "about half multiple choice and half written"}.
 If past-paper excerpts are given, prefer reusing those real questions (with their real mark schemes) over writing new ones.
@@ -897,7 +899,7 @@ summary: 2-3 sentences on strengths and what to fix. tips: up to 4 examiner tips
     }
     const args = { system: system(EXAMINER), effort: "high", fromFile, images, msq,
       library: libReq(`${p.p} grade thresholds boundaries examiner report common errors`, ["Grade thresholds", "Examiner report"], { k: 6 }), prompt };
-    const r = await getJSON({ ...args, schema: MOCK_RESULT });
+    const r = await getJSON({ ...args, schema: MOCK_RESULT, work: {} });
     // MCQ with a known answer is marked by the app, not the AI.
     if (mock.qs) for (const q of r.questions) { const src = mock.qs.find((x, i) => String(x.number || i + 1) === String(q.number)); if (src?.kind === "mcq" && src.pick != null && src.correct != null && !mock.paper) q.awarded = src.pick === src.correct ? src.marks : 0; }
     // The app adds up the marks itself, and nothing can score more than it is worth.
@@ -1041,7 +1043,7 @@ Start with "Score: X/${marks}" on its own line. Then:
 3. One clear fix: quote my own words in quotation marks and say exactly what would have earned the next mark. For long answers marked by levels, say which level I reached.
 End with a line "Topic: <syllabus topic>".`;
   try {
-    const t = await streamChat({ effort: "high", library: q ? libReq(q, ["Mark scheme", "Examiner report", "Question paper"], { tips: true }) : null, onSources: (s) => { mSrc = s; }, system: system(EXAMINER),
+    const t = await streamChat({ work: { a }, effort: "high", library: q ? libReq(q, ["Mark scheme", "Examiner report", "Question paper"], { tips: true }) : null, onSources: (s) => { mSrc = s; }, system: system(EXAMINER),
       messages: [{ role: "user", content: mImgs.length ? [...imgBlocks(mImgs), { type: "text", text }] : text }], onText: (t) => { out.innerHTML = md(t) + srcHTML(mSrc); } });
     out.insertAdjacentHTML("beforeend", calcNote(t + "\n"));
     mLast = { question: q, answer: a, marks, imgs: mImgs.slice(), text: t };
@@ -1208,7 +1210,7 @@ $("esGo").addEventListener("click", async () => {
   const out = $("esOut"); out.style.display = "block"; out.innerHTML = '<span class="spin"></span>Reading your writing…'; busy($("esGo"), true, "Reading…");
   let src = [];
   try {
-    const t = await streamChat({ effort: "high", onSources: (s) => { src = s; }, system: system("You are an experienced senior examiner for this English qualification."),
+    const t = await streamChat({ work: { a: text }, effort: "high", onSources: (s) => { src = s; }, system: system("You are an experienced senior examiner for this English qualification."),
       library: libReq(`${$("esType").value} assessment criteria level descriptors marking grid writing`, ["Mark scheme", "Syllabus", "Examiner report"], { k: 8, tips: true }),
       messages: [{ role: "user", content: `Task type: ${$("esType").value}\nTask: ${$("esTask").value || "(not given)"}\nMarks available: ${marks}\n\nMy writing:\n${text}\n\n
 Assess this using the board's real assessment objectives and level/band descriptors for this kind of task (quote them from the mark scheme excerpts when given). Start with "Score: X/${marks}" on its own line, then:
@@ -2212,13 +2214,19 @@ $("fcReset").addEventListener("click", () => {
 });
 
 // ================= Points and badges =================
+// The streak comes from the server, which counts the work it handled itself: a day counts from 5 questions answered or marked.
+let STREAK = { streak: 0, best: 0, left: 1, today: 0, goal: 5, week: [], steps: [] }, streakT = 0;
+function refreshStreak(ms = 1200) { clearTimeout(streakT); streakT = setTimeout(loadStreak, ms); }
+async function loadStreak() {
+  let tz = ""; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch {}
+  try { const r = await fetch("/api/streak?tz=" + encodeURIComponent(tz)); if (!r.ok) return; const j = await r.json(), won = j.steps.find((s) => s.free && s.got && !STREAK.steps.find((x) => x.id === s.id)?.got);
+    if (JSON.stringify(j) === JSON.stringify(STREAK)) return; const first = !STREAK.steps.length; STREAK = j;
+    if (won && !first) toast(`🎁 ${j.streak} days! You earned ${won.label}.`, 6000);
+    if (booted) { updatePoints(); if ($("p-home").classList.contains("on")) $("hmStreak").innerHTML = streakHTML(); } } catch {}
+}
 function stats() {
   const P = saved.progress, graded = P.filter((r) => r.src !== "cards" && !/^MOCK:/.test(r.t)), mocks = P.filter((r) => /^MOCK:/.test(r.t)), cards = P.filter((r) => r.src === "cards");
-  const days = [...new Set([...P.map((r) => todayStr(new Date(r.d))), ...saved.study.map((s) => todayStr(new Date(s.d)))])].sort();
-  const has = new Set(days); let streak = 0;
-  for (let i = 0; i < 4000; i++) { const d = todayStr(new Date(Date.now() - i * DAY)); if (has.has(d)) streak++; else if (i > 0) break; }
-  let best = 0, run = 0, prev = null;
-  for (const d of days) { const t = new Date(d + "T12:00").getTime(); run = prev != null && Math.round((t - prev) / DAY) === 1 ? run + 1 : 1; best = Math.max(best, run); prev = t; }
+  const { streak, best } = STREAK;
   const by = {}; for (const r of graded) { const t = (by[r.k + "|" + r.t] ||= { s: 0, m: 0, n: 0 }); t.s += r.s; t.m += r.m; t.n++; }
   const mastered = Object.values(by).filter((t) => t.n >= 5 && t.s / t.m >= 0.8).length;
   const focusMin = saved.study.reduce((a, s) => a + s.min, 0), fixed = saved.mistakes.filter((m) => m.fixed).length;
@@ -2233,9 +2241,9 @@ const BADGES = [
   ["mock1", "⏱", "First mock", "Finish a timed mock exam", (s) => s.mocks >= 1],
   ["mock5", "🎯", "Mock marathon", "Finish 5 mock exams", (s) => s.mocks >= 5],
   ["mock80", "🌟", "Top marks", "Score 80% or more in a mock", (s) => s.bestMock >= 80],
-  ["streak3", "🔥", "On fire", "Study 3 days in a row", (s) => s.best >= 3],
-  ["streak7", "⚡", "Unstoppable", "Study 7 days in a row", (s) => s.best >= 7],
-  ["streak30", "👑", "Legend", "Study 30 days in a row", (s) => s.best >= 30],
+  ["streak3", "🔥", "On fire", "Reach a 3-day streak", (s) => s.best >= 3],
+  ["streak7", "⚡", "Unstoppable", "Reach a 7-day streak", (s) => s.best >= 7],
+  ["streak30", "👑", "Legend", "Reach a 30-day streak", (s) => s.best >= 30],
   ["cards100", "🃏", "Card shark", "Review 100 flashcards", (s) => s.cards >= 100],
   ["fix10", "🔧", "Fixer", "Fix 10 mistakes", (s) => s.fixed >= 10],
   ["focus10", "🧘", "Deep focus", "10 hours of focus sessions", (s) => s.focusMin >= 600],
@@ -2247,13 +2255,15 @@ function updatePoints() {
   const s = stats(); $("pointsChip").textContent = `🔥 ${s.streak} · ${s.points} pts`;
   const fresh = BADGES.filter((b) => b[4](s) && !saved.badges.includes(b[0]));
   if (fresh.length) { saved.badges.push(...fresh.map((b) => b[0])); persist("badges"); if (booted) toast(`New badge: ${fresh[0][1]} ${fresh[0][2]}!`); }
+  if ($("ppGain")) $("ppGain").innerHTML = gainHTML();
+  if (booted) refreshStreak();
   return s;
 }
 function renderBadges() {
   const s = updatePoints(), week = saved.study.filter((x) => x.d > Date.now() - 7 * DAY).reduce((a, x) => a + x.min, 0);
   $("pgBadges").innerHTML = `<div class="stat"><div><b>${s.points}</b>points</div><div><b>${s.streak}</b>day streak (best ${s.best})</div><div><b>${fmtMin(week)}</b>focus time this week</div><div><b>${saved.badges.length} / ${BADGES.length}</b>badges</div></div>
     <div class="badges">${BADGES.map((b) => `<div class="badge ${saved.badges.includes(b[0]) ? "" : "off"}"><b>${b[1]}</b>${esc(b[2])}<br><span class="muted">${esc(b[3])}</span></div>`).join("")}</div>
-    <p class="muted">Points: 1 per mark earned, 1 per flashcard you know, 25 per mock exam, 2 per 5 minutes of focus, 5 per mistake fixed.</p>`;
+    <p class="muted">Points: 1 per mark earned, 1 per flashcard you know, 25 per mock exam, 2 per 5 minutes of focus, 5 per mistake fixed. A day counts for your streak when you answer ${STREAK.goal} questions, and one day off in any 7 doesn't break it.</p>`;
 }
 $("pointsChip").addEventListener("click", () => { show("progress"); setTimeout(() => $("pgBadges").scrollIntoView({ behavior: "smooth" }), 50); });
 
@@ -2583,7 +2593,7 @@ const ppFormat = () => ses.format === "mcq" && !ppHasMcq() ? "any" : ses.format;
 const ppPattern = () => { const v = $("ppPaper").value; return v === "all" || v === "" ? allPattern() : papers()[+v]?.m || "^$"; };
 // Past-paper questions a student has been given, saved to their account so they don't come back on any device.
 const seenList = () => { const p = ctx().key + "|"; return saved.seen.filter((x) => x.startsWith(p)).map((x) => x.slice(p.length)); };
-function markSeen(id) { const x = ctx().key + "|" + id; if (saved.seen.includes(x)) return; saved.seen.push(x); if (saved.seen.length > 8000) saved.seen.splice(0, saved.seen.length - 8000); persist("seen"); }
+function markSeen(id) { saveOpen(); const x = ctx().key + "|" + id; if (saved.seen.includes(x)) return; saved.seen.push(x); if (saved.seen.length > 8000) saved.seen.splice(0, saved.seen.length - 8000); persist("seen"); }
 const missKey = () => "ppMiss:" + ctx().key;
 function markMiss(id, wrong, text) { const l = local.get(missKey(), []).filter((x) => x !== id); if (wrong) l.push(id); local.set(missKey(), l.slice(-200));
   if (!wrong && text) { const m = saved.mistakes.find((x) => x.k === ctx().key && x.question === text && !x.fixed); if (m) fixMistake(m.id); } }
@@ -2689,10 +2699,11 @@ async function fetchPool(R) {
 }
 $("ppGo").addEventListener("click", async () => {
   $("ppErr").textContent = ""; busy($("ppGo"), true, "Getting questions…");
-  const repeat = ppRepeat; ppRepeat = false;
+  const repeat = ppRepeat, auto = contAuto; ppRepeat = false; contAuto = false; gainFrom = Date.now();
   run = { n: ses.n, qs: [], i: 0, res: [], deferred: ses.exam || ses.exp === "end", examMode: ses.exam, end: Date.now() + (ses.exam ? 0 : ses.time * 60000), timed: ses.exam || ses.time > 0, t: null, repeat, adapt: adaptOn(), pool: [], passed: [] };
   try {
     await wordsFromNotes(); await fetchMore(); adaptPick();
+    if (!run.qs.length && auto) { run = null; busy($("ppGo"), false); if (contSkip()) return; return ranOut(); }
     if (!run.qs.length && run.ranOut) { run = null; busy($("ppGo"), false); return ranOut(); }
     if (!run.qs.length) throw new Error(ses.src === "mistakes" ? "You have no past-paper mistakes saved for this subject yet." : "No questions matched these choices in the public papers. Try Mixed, another paper, or more topics.");
     $("ppSetup").hidden = true; $("ppLead").textContent = "Practice session";
@@ -2724,7 +2735,7 @@ async function ppNext() {
   renderPP(); if (run.adapt ? run.pool.length < 4 : run.qs.length - run.i < 3) fetchMore().catch(() => {});
 }
 function renderPP() {
-  const q = run.qs[run.i]; if (!q) return;
+  const q = run.qs[run.i]; if (!q) return; saveOpen();
   $("ppBox").innerHTML = `<div class="runbar"><b>Question ${run.i + 1} of ${run.n}</b>${run.adapt ? `<span class="pill" title="Your level in this subject. It goes up and down as you answer.">Level ${lvShow(levelOf(ppKind(q)))} of 5</span>` : ""}<div class="meter"><i style="width:${(run.i / run.n) * 100}%"></i></div>${run.timed ? '<b class="pill gold" id="ppClock"></b>' : ""}<button type="button" class="ghost small" id="ppEnd">End session</button></div>
   <div class="tile q ppq">
     <div class="cardhead"><span><span class="pill gold">${q.mcq ? "Multiple choice" : "Written"}</span> <span class="muted">${esc(q.label)} · ${q.marks} mark${q.marks > 1 ? "s" : ""}</span></span><button type="button" class="iconbtn" id="ppFlag" title="Report a wrong question" aria-label="Report a wrong question"><svg class="ico" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg></button></div>
@@ -2751,8 +2762,8 @@ function renderPP() {
     $("ppShowMs")?.addEventListener("click", async () => { const a = await ppOfficial(q); $("ppRes").innerHTML = msBlock(a); });
   }
 }
-async function ppOfficial(q) {
-  if (!q.official) q.official = fetch("/api/pp/answer", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: ctx().code, rel: q.rel, num: q.num }) }).then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error(j.error); return j; });
+async function ppOfficial(q, pick) {
+  if (!q.official) q.official = fetch("/api/pp/answer", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: ctx().code, rel: q.rel, num: q.num, pick }) }).then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error(j.error); return j; });
   return q.official.catch((e) => { q.official = null; throw e; });
 }
 const msBlock = (a) => `<details class="msbox" ${a.ms ? "" : "open"}><summary>Official mark scheme${a.msName ? " · " + esc(a.msName) : ""}</summary><div class="rawq">${a.ms ? esc(a.ms) : "The mark scheme for this question couldn't be found."}</div></details>${a.er ? `<details class="msbox"><summary>What the examiners said</summary><div class="rawq">${esc(a.er)}</div></details>` : ""}`;
@@ -2762,10 +2773,10 @@ async function ppAnswerMcq(q, pick) {
   if (run.deferred) {   // explanations at the end: just record the choice and move on
     q.done = true; q.pick = pick; markSeen(q.id); bumpDaily(); run.res[run.i] = { q, pick };
     $("ppBox").querySelectorAll(".ppopt").forEach((b) => { b.disabled = true; b.classList.toggle("sel", b.dataset.l === pick); });
-    ppOfficial(q).catch(() => {}); setTimeout(ppNext, 350); return;
+    ppOfficial(q, pick).catch(() => {}); setTimeout(ppNext, 350); return;
   }
   const box = $("ppRes"); box.innerHTML = '<p class="muted"><span class="spin"></span>Checking against the official mark scheme…</p>';
-  let a; try { a = await ppOfficial(q); } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+  let a; try { a = await ppOfficial(q, pick); } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
   if (!a.letter) {
     box.innerHTML = `<p>You chose <b>${pick}</b>. The answer couldn't be read automatically, so check it in the mark scheme:</p>${msBlock(a)}<div class="row"><button type="button" class="small" id="ppSelfY">I got it right</button><button type="button" class="ghost small" id="ppSelfN">I got it wrong</button></div>`;
     $("ppSelfY").addEventListener("click", () => ppFinishMcq(q, pick, pick, a)); $("ppSelfN").addEventListener("click", () => ppFinishMcq(q, pick, "", a)); return;
@@ -2804,7 +2815,7 @@ async function readHandwriting(imgs) {
 }
 async function markWritten(q, answer, onFirst) {
   const a = await ppOfficial(q).catch(() => ({ ms: "", er: "" }));
-  const d = await getJSON({ system: system(EXAMINER), schema: MARK_SCHEMA, effort: "medium", prompt:
+  const d = await getJSON({ work: { a: answer, id: q.id }, system: system(EXAMINER), schema: MARK_SCHEMA, effort: "medium", prompt:
     `Mark this answer to a real past-paper question (${q.label}, ${q.marks} marks).\n\nQuestion (text read from the paper, symbols may be imperfect):\n${q.text}\n\nOfficial mark scheme extract:\n${a.ms || "(not available)"}\n\nExaminer report extract (may be empty):\n${a.er || "(none)"}\n\nStudent's answer:\n${answer}\n\n${MARK_RULES}` });
   onFirst?.(d, a);
   const dc = await checkMark({ question: q.text, markScheme: a.ms, answer, marks: q.marks, got: Math.min(d.awarded, q.marks), first: d.points.map((p) => (p.got ? "✓ " : "✗ ") + p.point).join("\n") });
@@ -2843,7 +2854,7 @@ function markedHTML(d, max) {
 }
 // End of session: score, then every question with its answer and explanation.
 async function endSession() {
-  if (!run || run.over) return; run.over = true; clearInterval(run.t);
+  if (!run || run.over) return; run.over = true; clearInterval(run.t); local.set(openKey(), null);
   const res = run.res.filter(Boolean);
   $("ppBox").innerHTML = '<p class="muted"><span class="spin"></span>Marking your session…</p>';
   for (const r of res) {
@@ -2852,12 +2863,14 @@ async function endSession() {
   }
   const wasAdapt = run.adapt; if (wasAdapt) for (const r of res) if (r.m && r.s != null) adaptAfter(r.q, r.s / r.m);   // when explanations wait for the end, the level moves here
   const scored = res.filter((r) => r.m), s = scored.reduce((a, r) => a + (r.s || 0), 0), m = scored.reduce((a, r) => a + r.m, 0);
+  const next = contPick();
   $("ppBox").innerHTML = `<div class="tile"><div class="cardhead"><h3 class="serif" style="margin:0">Session complete</h3><span class="score serif">${s}/${m}</span></div>
     <p class="muted">${m ? Math.round((s / m) * 100) + "% · " : ""}${res.length} answered${res.filter((r) => r.skipped).length ? ` · ${res.filter((r) => r.skipped).length} skipped` : ""}</p>${wasAdapt && scored.length ? `<p class="muted">Your level now: ${[...new Set(scored.map((r) => ppKind(r.q)))].map((k) => `<b>${lvShow(levelOf(k))} of 5</b> in ${k === "mcq" ? "multiple choice" : "written questions"}`).join(", ")}. The app estimates how hard each question is, because the exam boards don't publish it.</p>` : ""}
-    <div class="row"><button type="button" class="gold" id="ppAgain">New session</button><button type="button" class="ghost" id="ppProg">See my progress</button></div></div>
+    <div class="gogrid" id="ppGain">${gainHTML()}</div>
+    <div class="row"><button type="button" class="gold" id="ppCont">${esc(next.t)}</button><button type="button" class="ghost" id="ppAgain">New session</button><button type="button" class="ghost" id="ppProg">See my progress</button></div></div>
     ${res.map((r, i) => `<details class="tile review"><summary><b>${i + 1}.</b> ${esc(r.q.label)} <span class="pill ${r.ok || (r.m && r.s >= r.m) ? "gold" : ""}">${r.skipped ? "Skipped" : r.q.mcq ? (r.right ? (r.ok ? "Correct" : `You chose ${r.pick}, answer ${r.right}`) : `You chose ${r.pick}`) : r.err ? "Couldn't mark" : `${r.s ?? "?"}/${r.q.marks}`}</span></summary>
       <div class="rvshot" data-i="${i}"></div>${r.q.mcq && r.pick ? `<div class="md rvwhy" data-i="${i}"><button type="button" class="ghost small" data-why="${i}">See why</button></div>${r.a ? msBlock(r.a) : ""}` : r.d ? markedHTML(r.d, r.q.marks) + msBlock(r.a) : r.err ? `<p class="err">${esc(r.err)}</p>` : ""}</details>`).join("")}`;
-  $("ppAgain").addEventListener("click", ppReset); $("ppProg").addEventListener("click", () => show("progress"));
+  $("ppCont").addEventListener("click", () => contPick().fn()); $("ppAgain").addEventListener("click", ppReset); $("ppProg").addEventListener("click", () => show("progress"));
   $("ppBox").querySelectorAll("details.review").forEach((d, i) => d.addEventListener("toggle", () => { const el = d.querySelector(".rvshot"); if (d.open && !el.innerHTML) questionShots(res[i].q).then((x) => (el.innerHTML = shotsHTML(x, res[i].q.label))).catch(() => {}); }));
   $("ppBox").querySelectorAll("[data-why]").forEach((b) => b.addEventListener("click", async () => {
     const r = res[+b.dataset.why]; busy(b, true, "Explaining…");
@@ -3012,7 +3025,7 @@ $("scGo").addEventListener("click", async () => {
     busy($("scGo"), true, "Marking every question…");
     const sArgs = { system: system(EXAMINER), effort: "high", images: sc.imgs.slice(0, 20), files: [pair.qp],
       prompt: `Mark this student's whole script for the past paper ${name}. The paper and its official mark scheme are provided. Their answers are in the attached photos${sc.texts.length ? " and in this text:\n" + sc.texts.join("\n\n").slice(0, 40000) : ""}.\nMark every question in the paper (a question left blank scores 0). One entry in "questions" per numbered question or part, using the paper's numbering, with "lost" saying exactly which marking points were missed and why (empty if full marks). "max" is the paper's total. "topics" adds up marks per syllabus topic. "fixes" are the 3 changes that would gain the most marks, each quoting the student's own words. If grade boundaries are not known, leave "grade" empty.` };
-    const d = await getJSON({ ...sArgs, schema: SCRIPT_SCHEMA });
+    const d = await getJSON({ ...sArgs, schema: SCRIPT_SCHEMA, work: {} });
     // The app adds up the marks itself: the AI's own total can be wrong.
     for (const q of d.questions) q.awarded = clampMark(q.awarded, q.max);
     for (const t of d.topics) t.awarded = clampMark(t.awarded, t.max);
@@ -3097,13 +3110,13 @@ function renderHome() {
   $("hmHello").textContent = saved.progress.length ? `${h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"}${name ? ", " + name : ""}.` : `Welcome to Study mate AI${name ? ", " + name : ""}.`;
   $("hmDate").textContent = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }) + " · " + ctx().label;
   const done = local.get(dayKey(), 0); $("hmCount").textContent = `${done} of ${DAILY_GOAL} today`; $("hmMeter").style.width = Math.min(100, (done / DAILY_GOAL) * 100) + "%";
-  const s = typeof stats === "function" ? stats() : null; $("hmSub").textContent = s ? `${s.streak}-day streak · ${s.points} points · ${seenList().length} past-paper questions seen` : "";
+  const s = typeof stats === "function" ? stats() : null; $("hmSub").textContent = s ? `${s.points} points · ${seenList().length} past-paper questions seen` : "";
   $("hmHeat").innerHTML = heatHTML(true); wireHeat($("hmHeat"));
   const s1 = local.get("picked", false) || saved.progress.length > 0, s2 = saved.progress.some((r) => r.src === "pp"), s3 = local.get("sawProgress", false);
   [[s1, "gs1", 1], [s2, "gs2", 2], [s3, "gs3", 3]].forEach(([ok, id, n]) => { $(id).textContent = ok ? "✓" : n; $(id).classList.toggle("ok", ok); });
   $("gs1t").textContent = s1 ? `Studying ${ctx().label}. Change it any time.` : "Choose your board, level and subject.";
   $("hmStart").hidden = s1 && s2 && s3;
-  renderPath();
+  renderPath(); renderGo();
 }
 document.querySelectorAll("#p-home [data-go]").forEach((b) => b.addEventListener("click", () => {
   const [k, kind] = b.dataset.go.split(":");
@@ -3112,6 +3125,102 @@ document.querySelectorAll("#p-home [data-go]").forEach((b) => b.addEventListener
 $("hmAskGo").addEventListener("click", () => { const v = $("hmAsk").value.trim(); show("ask"); if (v) { $("askIn").value = v; $("hmAsk").value = ""; $("askSend").click(); } });
 $("hmAsk").addEventListener("keydown", (e) => { if (e.key === "Enter") $("hmAskGo").click(); });
 onShow.home = renderHome;
+document.addEventListener("visibilitychange", () => { if (!document.hidden && booted && $("p-home").classList.contains("on")) renderHome(); });   // a new day may have started
+
+// ================= Continue button, estimated grade and streak (Dashboard, and after each session). No AI is used here. =================
+const openKey = () => "ppOpen:" + ctx().key, dryKey = () => "ppDry:" + ctx().key;
+// Remembers a practice session that isn't finished, so it can be picked up again after the app was closed. Timed ones aren't kept.
+function saveOpen() {
+  if (!run || run.over || run.timed) return; const left = run.n - run.i - (run.qs[run.i]?.done ? 1 : 0);
+  local.set(openKey(), left > 0 ? { d: Date.now(), left, ses: { format: ses.format, topicMode: ses.topicMode, topics: ses.topics, src: ses.src, exp: ses.exp, minMarks: ses.minMarks || 0 } } : null);
+}
+const sesAbout = (x) => x.src === "mistakes" ? " from your mistakes" : x.src === "weak" ? " on your weak topics" : x.topicMode === "choose" && x.topics?.length === 1 ? " on " + x.topics[0] : x.topicMode === "choose" && x.topics?.length ? ` on ${x.topics.length} topics` : "";
+const qs = (n) => `${n} question${n === 1 ? "" : "s"}`;
+// What to do next in this subject: an unfinished session, the last topic until it's strong, the weakest one, mistakes, then a new topic.
+function contPick() {
+  const k = ctx().key, today = todayStr();
+  if (run && !run.over) return { t: `Continue: question ${run.i + 1} of ${run.n}${sesAbout(ses)}`, d: "Your session is still open.", fn: () => show("pp") };
+  const real = papers().some((p) => p.m), n = isEnglish() ? 1 : 5;
+  const go = (opts) => () => { $("ppPaper").value = "all"; contAuto = true; startSession({ n, ...opts }); };
+  const topic = (name, d) => real ? { t: `Continue: ${qs(n)} on ${name}`, d, fn: go({ topicMode: "choose", topics: [name] }) } : { t: `Continue: a short quiz on ${name}`, d, fn: () => { $("qTopic").value = name; show("quiz"); $("qGo").click(); } };
+  const o = local.get(openKey(), null);
+  if (real && o?.left > 0 && Date.now() - o.d < 7 * DAY) return { t: `Continue: ${qs(o.left)} left${sesAbout(o.ses)}`, d: "You stopped partway through. Pick up where you left off.", fn: go({ ...o.ses, n: o.left }) };
+  const graded = saved.progress.filter((r) => r.k === k && !/^MOCK:/.test(r.t) && r.src !== "cards");
+  if (!graded.length) return real ? { t: `Start: ${qs(n)}`, d: "A quick mix from real past papers, to see where you are.", fn: go({}) } : { t: "Start: a short quiz", d: "To see where you are.", fn: () => { $("qTopic").value = ""; show("quiz"); $("qGo").click(); } };
+  const dry = local.get(dryKey(), {}), st = (topicStats() || []).filter((t) => !(Date.now() - dry[t.name] < 14 * DAY));
+  const doneToday = (name) => graded.filter((r) => todayStr(new Date(r.d)) === today && canonTopic(k, r.t) === name).length;   // ten on one topic is enough for a day
+  const open = st.filter((t) => t.pct != null && t.pct < 70 && doneToday(t.name) < 10).sort((a, b) => a.pct - b.pct);
+  const names = new Set(st.map((t) => t.name)), last = graded.map((r) => canonTopic(k, r.t)).filter((t) => names.has(t)).at(-1), cur = open.find((t) => t.name === last);
+  if (cur) return topic(cur.name, `Your last topic. You're at ${cur.pct}% on it, and 70% is the target.`);
+  if (open[0]) return topic(open[0].name, `Your weakest topic, at ${open[0].pct}%.`);
+  const miss = local.get(missKey(), []).length;
+  if (real && miss >= 3) return { t: `Continue: put right ${Math.min(5, miss)} of your mistakes`, d: "Questions you got wrong before.", fn: go({ src: "mistakes", n: Math.min(5, miss) }) };
+  const fresh = st.find((t) => t.pct == null); if (fresh) return topic(fresh.name, "A topic you haven't tried yet.");
+  return real ? { t: `Continue: ${qs(n)}`, d: "A mix of all your topics.", fn: go({}) } : { t: "Continue: a short quiz", d: "A mix of all your topics.", fn: () => { $("qTopic").value = ""; show("quiz"); $("qGo").click(); } };
+}
+// The Continue button must never lead to an empty page: a topic with no new questions is put aside for two weeks and the next choice starts.
+let contAuto = false;
+function contSkip() {
+  local.set(openKey(), null); const name = ses.topicMode === "choose" ? ses.topics[0] : "";
+  if (name) { local.set(dryKey(), { ...local.get(dryKey(), {}), [name]: Date.now() }); toast(`No new questions on ${name} right now, so here's something else.`); }
+  else if (ses.src === "mistakes") local.set(missKey(), []); else return false;   // even the mix is empty: show the usual choices
+  contPick().fn(); return true;
+}
+
+// The grade estimate: the share of marks earned lately, set against the board's own published boundaries for this student's papers.
+const GRADE_MARKS = 120, GRADE_MIN = 40;   // looks at about the last 120 marks, and says nothing before 40
+function gradeLines() {
+  const c = ctx(), B = (window.BOUNDS || {})[c.key]; let ps = papers(), m, g;
+  if (ps.some((p) => /\((Extended|Higher)\)/.test(p.p))) ps = ps.filter((p) => !/\((Core|Foundation)\)/.test(p.p));
+  if (c.code === "9709" && ps.some((p) => /^Paper 3/.test(p.p))) ps = ps.filter((p) => !/^Paper 2/.test(p.p));
+  if (B?.units) {
+    const rows = ps.map((p) => B.units[unitId(p)]).filter(Boolean); if (!rows.length) return null;
+    const sum = (f) => rows.reduce((a, r) => a + f(r), 0); m = sum((r) => r.m); g = {};
+    for (const x of Object.keys(rows[0].g)) if (x !== "A*" && rows.every((r) => r.g[x] != null)) g[x] = sum((r) => r.g[x]);
+    if (!asOnly() && g.A != null) { if (B.star) g["A*"] = g.A + B.star * m; else if (rows.some((r) => r.g["A*"])) g["A*"] = sum((r) => r.g["A*"] ?? r.g.A); }
+  } else if (B) {
+    const R = ((window.MYPLAN || {}).versions || {})[c.code] === "R" && B.R, F = B.stdF && ps.length && ps.every((p) => /Foundation/.test(p.p));
+    const x = B[(R ? "R" : "std") + (F ? "F" : "")]; m = x.m; g = x.g;
+  } else return null;
+  return { list: Object.entries(g).map(([x, v]) => ({ g: x, f: v / m })).sort((a, b) => b.f - a.f), ref: Math.max(...ps.map((p) => p.marks || 0)) || m };
+}
+function recentMarks(before = Infinity) {
+  const k = ctx().key; let s = 0, m = 0, n = 0; const topics = new Set();
+  for (let i = saved.progress.length - 1; i >= 0 && m < GRADE_MARKS; i--) { const r = saved.progress[i];
+    if (r.k !== k || r.d >= before || /^MOCK:/.test(r.t) || ["cards", "explain", "code"].includes(r.src)) continue; s += r.s; m += r.m; n++; topics.add(canonTopic(k, r.t)); }
+  return { s, m, n, f: m ? s / m : 0, topics };
+}
+function gradeNow(before) {
+  const e = recentMarks(before), L = gradeLines(); if (e.m < GRADE_MIN) return { e, few: Math.ceil(GRADE_MIN - e.m) }; if (!L) return { e };
+  const i = L.list.findIndex((x) => e.f >= x.f - 1e-9), at = i < 0 ? null : L.list[i], next = i < 0 ? L.list.at(-1) : L.list[i - 1] || null, marks = (f) => Math.max(1, Math.ceil(f * L.ref - 1e-6));
+  return { e, L, at, next, need: next ? marks(next.f - e.f) : 0, fill: next ? (e.f - (at?.f || 0)) / (next.f - (at?.f || 0)) : 1 };
+}
+const aG = (g) => (/^[AEF8]/.test(g) ? "an " : "a ") + g;
+function gradeHTML(before, since) {
+  const G = gradeNow(), was = gradeNow(before), bar = (x) => `<div class="meter"><i style="width:${Math.round(Math.max(0.03, Math.min(1, x)) * 100)}%"></i></div>`;
+  if (G.few) return `<span class="muted small">Estimated grade</span><b class="serif">Not enough answers yet</b>${bar(G.e.m / GRADE_MIN)}<small class="muted">About ${G.few} more mark${G.few === 1 ? "" : "s"} of questions and you'll see it.</small>`;
+  if (!G.L) return `<span class="muted small">Your recent score</span><b class="serif">${Math.round(G.e.f * 100)}%</b>${bar(G.e.f)}<small class="muted">From your last ${G.e.m} marks. The app has no grade boundaries for this subject.</small>`;
+  const head = G.at ? (G.next ? `You're at ${aG(G.at.g)}, ${G.need} mark${G.need === 1 ? "" : "s"} from ${aG(G.next.g)}` : `You're at ${aG(G.at.g)}, the top grade here`) : `${G.need} mark${G.need === 1 ? "" : "s"} from ${aG(G.next.g)}`;
+  const diff = was.few || !was.L ? 0 : Math.round((G.e.f - was.e.f) * G.L.ref), st = topicStats(), seen = st ? st.filter((t) => G.e.topics.has(t.name)).length : 0;
+  const move = diff ? `<small class="${diff > 0 ? "up" : "muted"}">${diff > 0 ? "▲" : "▼"} ${Math.abs(diff)} mark${Math.abs(diff) === 1 ? "" : "s"} ${diff > 0 ? "up" : "down"} ${since}</small>` : "";
+  return `<span class="muted small">Estimated grade${G.e.m < 100 ? " (early)" : ""}</span><b class="serif">${head}</b>${bar(G.fill)}${move}<small class="muted">On ${G.L.ref === 80 ? "an" : "a"} ${G.L.ref}-mark paper, with ${esc(window.BOUNDS_SERIES)} boundaries. From your last ${G.e.m} marks${seen ? `, on ${seen} of ${st.length} topics` : ""}.</small>`;
+}
+function streakHTML() {
+  const S = STREAK, more = S.goal - S.today, q = (n) => `${n} more question${n === 1 ? "" : "s"}`;
+  const week = S.week.map(({ d, n }, i) => { const on = n >= S.goal, now = i === 6; return `<span class="${on ? "on" : now ? "now" : ""}" title="${spDate(d).toLocaleDateString(undefined, { weekday: "long" })}: ${n} question${n === 1 ? "" : "s"}"><i>${on ? "✓" : now && n ? n : ""}</i>${spDate(d).toLocaleDateString(undefined, { weekday: "narrow" })}</span>`; }).join("");
+  const line = more <= 0 ? `Today counts. ${S.left ? "You can take one day off this week." : "Your day off this week is used."}` : !S.streak ? `${q(more)} today start${more === 1 ? "s" : ""} your streak. One day off a week is fine.` : S.left ? `${q(more)} to make today count.` : `${q(more)} today, or the streak starts again.`;
+  const free = S.steps.filter((s) => s.free), owed = free.filter((s) => s.got && !s.given), goal = free.length ? free.at(-1) : S.steps[0], next = S.steps.find((s) => !s.got && s.n > S.streak), end = goal && !goal.got ? goal : null;
+  const prize = (owed.length ? `<small class="up">🎁 You earned ${owed.map((s) => s.label).join(" and ")}. The owner adds it to your account.</small>` : "")
+    + (end ? `<div class="meter"><i style="width:${Math.min(100, (S.streak / end.n) * 100)}%"></i></div><small><b>${S.streak} of ${end.n} days</b> to ${end.label}.${next && next !== end ? ` First: ${next.label} at ${next.n}.` : ""}</small>` : "");
+  return `<span class="muted small">Streak</span><b class="serif">🔥 ${S.streak} day${S.streak === 1 ? "" : "s"}</b><div class="wk">${week}</div><small class="muted">${line}</small>${prize}`;
+}
+function renderGo() {
+  const box = $("hmGo"); box.hidden = !(saved.progress.length || local.get("picked", false) || window.MYPLAN); if (box.hidden) return;
+  const p = contPick(), d = new Date(); d.setHours(0, 0, 0, 0);
+  $("hmGoBtn").textContent = p.t; $("hmGoBtn").onclick = p.fn; $("hmGoNote").textContent = p.d; $("hmGrade").innerHTML = gradeHTML(d.getTime(), "today"); $("hmStreak").innerHTML = streakHTML();
+}
+let gainFrom = 0;   // when the last practice session started, to show how far it moved the grade
+const gainHTML = () => `<div>${gradeHTML(gainFrom, "in this session")}</div><div>${streakHTML()}</div>`;
 
 // ================= Online Library: official papers from the board's site =================
 let olList = [], olTimer = null;
@@ -3219,10 +3328,10 @@ function renderPath() {
   $("ptHead").textContent = now < 0 ? "You're on track. Keep the streak going." : "Here's what to do next.";
   $("ptSteps").innerHTML = steps.map((s, i) => `<div class="ptstep ${s.done ? "done" : ""} ${i === now ? "now" : ""}"><b class="n">${s.done ? "✓" : i + 1}</b><span><strong>${esc(s.t)}</strong><small>${s.d}</small></span>${s.locked ? '<span class="muted small">Locked for now</span>' : `<button type="button" class="${i === now ? "gold" : "ghost"} small go" data-pt="${i}">${esc(s.go)}</button>`}</div>`).join("");
   $("ptSteps").querySelectorAll("[data-pt]").forEach((b) => b.addEventListener("click", () => steps[+b.dataset.pt].fn()));
-  const tgt = local.get("target:" + k, ""), last = saved.progress.filter((r) => r.k === k && /^MOCK:/.test(r.t)).sort((a, b) => b.d - a.d)[0], pct = last ? Math.round((last.s / last.m) * 100) : null;
+  const top = gradeLines()?.list.find((x) => x.g === g), tgt = local.get("target:" + k, "") || (top ? Math.ceil(top.f * 100) : ""), last = saved.progress.filter((r) => r.k === k && /^MOCK:/.test(r.t)).sort((a, b) => b.d - a.d)[0], pct = last ? Math.round((last.s / last.m) * 100) : null;
   $("ptNote").innerHTML = `<span class="ptgap">Marks you need for ${g === "9" ? "a 9" : g === "A" ? "an A" : "an A*"}: <input type="number" min="30" max="100" id="ptTarget" value="${esc(String(tgt))}" placeholder="%"> %
     ${tgt && pct != null ? `<b>${pct >= +tgt ? "Your latest mock is above it." : `Your latest mock is ${+tgt - pct} percentage points short.`}</b>` : ""}</span>
-    Boundaries change every exam series, so copy the real one for your paper from the <a href="${BOUNDARY_URL()}" target="_blank" rel="noopener">board's grade boundaries</a>. Grades shown in the app are estimates, not promises.`;
+    ${top ? `${esc(window.BOUNDS_SERIES)} boundaries are filled in. They` : "Boundaries"} change every exam series, so check the real one for your paper in the <a href="${BOUNDARY_URL()}" target="_blank" rel="noopener">board's grade boundaries</a>. Grades shown in the app are estimates, not promises.`;
   $("ptTarget").addEventListener("change", (e) => { local.set("target:" + k, e.target.value); renderPath(); });
 }
 
@@ -3413,7 +3522,7 @@ const endsLabel = (u) => (u.lenDays ? `<span class="muted">${u.lenDays} days aft
 function drawUsers() {
   const q = $("usQ").value.trim().toLowerCase(), list = usersData.users.filter((u) => !q || (u.name + " " + u.user).toLowerCase().includes(q)).sort((a, b) => (b.seen || 0) - (a.seen || 0));
   $("usList").innerHTML = list.length ? `<table class="sctable ustable"><tr><th>Student</th><th>Joined</th><th>Ends</th><th>Last active</th><th>AI today</th><th></th></tr>${list.map((u) => `<tr class="${u.paused ? "paused" : ""}">
-    <td><b>${esc(u.name)}</b>${u.owner ? ' <span class="pill gold">Owner</span>' : u.role === "admin" ? ' <span class="pill gold">Admin</span>' : ""}${u.paused ? ' <span class="pill">Paused</span>' : ""}<div class="muted">@${esc(u.user)}${u.plan ? " · " + esc(planLabel(u.plan)) : ""}</div></td><td>${dstr(u.joined)}</td><td>${endsLabel(u)}</td><td>${ago(u.seen)}</td>
+    <td><b>${esc(u.name)}</b>${u.owner ? ' <span class="pill gold">Owner</span>' : u.role === "admin" ? ' <span class="pill gold">Admin</span>' : ""}${u.paused ? ' <span class="pill">Paused</span>' : ""}${(u.owed || []).map((w) => ` <span class="pill gold">🎁 Earned ${esc(w.label)}</span>`).join("")}<div class="muted">@${esc(u.user)}${u.plan ? " · " + esc(planLabel(u.plan)) : ""}</div></td><td>${dstr(u.joined)}</td><td>${endsLabel(u)}</td><td>${ago(u.seen)}</td>
     <td>${u.used} of ${u.limit}${u.own != null ? ' <span class="muted">(own)</span>' : ""}</td><td><button type="button" class="ghost small" data-us="${esc(u.id)}">Open</button></td></tr>`).join("")}</table>` : '<p class="muted">No students match.</p>';
 }
 async function openUser(id) {
@@ -3428,6 +3537,8 @@ async function openUser(id) {
     <div class="grid2"><div><h4>Study activity, last 30 days</h4>${bars(u.activity, maxA, "Study activity")}</div><div><h4>AI requests, last 30 days</h4>${bars(u.usage, maxU, "AI requests")}<p class="muted">Today: ${u.used} of ${u.limit}</p></div></div>
     <div class="grid2"><div><h4>Subjects</h4>${u.subjects.length ? u.subjects.map((x) => `<div class="trow"><span>${esc(kl(x.k))}</span><div class="bar"><i style="width:${x.pct || 0}%"></i></div><b>${x.pct ?? "–"}%</b></div><div class="muted small">${x.n} answers · last ${ago(x.last)}</div>`).join("") : '<p class="muted">Nothing yet.</p>'}</div>
       <div><h4>Weakest topics</h4>${u.weak.length ? u.weak.map((t) => `<div class="trow"><span>${esc(t.t)} <span class="muted small">${esc(kl(t.k))}</span></span><b>${t.pct}%</b></div>`).join("") : '<p class="muted">Not enough answers yet.</p>'}</div></div>
+    <h4>Streak</h4><p>${u.streak.streak} day${u.streak.streak === 1 ? "" : "s"} now, best ${u.streak.best}. ${u.streak.today >= u.streak.goal ? "Today counts." : `${u.streak.today} of ${u.streak.goal} questions today.`} <span class="muted small">Counted from work the server handled, not from the student's device.</span></p>
+    ${u.streak.steps.filter((s) => s.got).map((s) => { const w = u.owed.find((x) => x.id === s.id), when = dstr(Date.parse(s.got + "T12:00")); return `<div class="row" style="align-items:center;margin-bottom:8px"><span>${s.free ? "🎁" : "🏅"} Reached ${s.n} days on ${when}: ${esc(s.label)}${s.given ? ", added" : ""}</span>${w ? `<button type="button" class="small" data-act="reward" data-reward="${w.id}" data-days="${w.days}">Add the ${w.days} free days</button>` : ""}</div>`; }).join("")}
     <h4>Exam plan</h4>${u.examPlan ? `<p>${u.examPlan.done} of ${u.examPlan.total} tasks done (${u.examPlan.dueDone} of the ${u.examPlan.due} due by today) · mocks ${u.examPlan.mocksDone} of ${u.examPlan.mocks} · ${esc((SERIES.find((x) => x[0] === u.examPlan.series) || [, u.examPlan.series])[1])}</p>${u.examPlan.exams.length ? `<p class="muted small">${u.examPlan.exams.map((x) => `${esc(kl(x.k))}: ${esc(x.paper)} on ${esc(x.date)}`).join(" · ")}</p>` : ""}` : '<p class="muted">No exam plan made yet.</p>'}
     <h4>Mocks and checked papers</h4>${u.mocks.length ? `<table class="sctable"><tr><th>Paper</th><th>Date</th><th>Score</th><th>Estimated grade</th></tr>${u.mocks.map((m) => `<tr><td>${esc(kl(m.k))}: ${esc(m.t)}</td><td>${dstr(m.d)}</td><td>${m.s}/${m.m} (${Math.round((m.s / Math.max(1, m.m)) * 100)}%)</td><td>${esc(m.g || "–")}</td></tr>`).join("")}</table>` : '<p class="muted">None yet.</p>'}
     <h4>Manage</h4>
@@ -3446,7 +3557,7 @@ async function openUser(id) {
   if (u.id === usersData.me) $("usPlan").innerHTML = '<p class="muted small">You always see everything.</p>';
   else planEditor($("usPlan"), u.plan, async (plan) => { const r = await post("/api/users/action", { id: u.id, action: "plan", plan }); if (r.ok) { toast(plan ? "Plan saved. It applies next time they open the app." : "Plan removed: they see everything."); openUser(u.id); renderUsers(); } else $("usErr").textContent = r.error || "Couldn't save."; }, "Save plan");
   box.querySelectorAll("[data-act]").forEach((b) => b.addEventListener("click", async () => {
-    const act = b.dataset.act, body = { id: u.id, action: act, role: b.dataset.role };
+    const act = b.dataset.act, body = { id: u.id, action: act, role: b.dataset.role, reward: b.dataset.reward };
     if (act === "role" && b.dataset.role === "admin" && !confirm(`Make ${u.name} an admin? They'll be able to open this page without the page password and manage students (not you or other admins).`)) return;
     if (act === "limit") body.value = $("usLim").value;
     if (act === "extend") { body.days = b.dataset.days === "ask" ? prompt("How many days to add?", "30") : b.dataset.days; if (body.days == null || body.days === "") return; }
@@ -3455,7 +3566,7 @@ async function openUser(id) {
     if (act === "pause" && !confirm(`Pause ${u.name}? They're signed out and can't sign in until you resume them.`)) return;
     const r = await post("/api/users/action", body);
     if (!r.ok) { $("usErr").textContent = r.error || "Couldn't do that."; return; }
-    toast({ role: b.dataset.role === "admin" ? "They're an admin now." : "Admin removed. It applies straight away.", limit: "Limit saved.", password: "Password reset. Tell the student: they'll choose their own when they sign in.", extend: body.days === "0" ? "End date removed." : `Added ${body.days} days. Access works straight away.`, pause: "Access paused.", resume: "Access resumed.", signout: "Signed out on every device.", delete: "Account deleted." }[act]);
+    toast({ role: b.dataset.role === "admin" ? "They're an admin now." : "Admin removed. It applies straight away.", limit: "Limit saved.", reward: `Added ${b.dataset.days} free days.`, password: "Password reset. Tell the student: they'll choose their own when they sign in.", extend: body.days === "0" ? "End date removed." : `Added ${body.days} days. Access works straight away.`, pause: "Access paused.", resume: "Access resumed.", signout: "Signed out on every device.", delete: "Account deleted." }[act]);
     await renderUsers(); if (act === "delete") $("usOne").hidden = true; else openUser(u.id);
   }));
 }
@@ -4129,16 +4240,17 @@ function planEditor(box, plan, onSave, saveLabel) {
 }
 
 (async () => {
-  let info = null; try { info = await (await fetch("/api/account/info")).json(); } catch {}
+  const newDevice = local.get("sel", null) == null; let info = null; try { info = await (await fetch("/api/account/info")).json(); } catch {}
   if (!info?.user) { showAuth(info); return; }
   if (info.user.id !== PROFILE) { localStorage.setItem("sm:profile", JSON.stringify(info.user.id)); location.reload(); return; }
   if (info.user.mustChange) { firstPassword(info.user); return; }
   me = info.user; profiles = [me]; renderMe();
   if (me.ends) { const left = Math.ceil((me.ends - Date.now()) / DAY); if (left <= 5) setTimeout(() => toast(`Your account ends in ${left} day${left === 1 ? "" : "s"} (${dstr(me.ends)}). Ask the owner or an admin if you need more time.`, 9000), 1500); } if (!info.admin && me.plan) applyPlan(me.plan); $("accInvite").hidden = true; $("accTest").hidden = !info.admin; document.body.classList.toggle("owner", !!info.staff);
   if (!info.hasCode) setTimeout(() => toast("Tip: get a recovery code in Settings, in case you forget your password."), 4000);
-  await loadSaved(); migrateSeen(); renderCountdown(); loadChat(); checkStatus(); updatePoints(); booted = true;
+  await Promise.all([loadSaved(), loadStreak()]); if (newDevice && saved.progress.length) goKey(saved.progress.at(-1).k); migrateSeen(); renderCountdown(); loadChat(); checkStatus(); updatePoints(); booted = true;
   const go = new URLSearchParams(location.search).get("go"); if (go) history.replaceState(null, "", location.pathname);   // opened from a reminder
-  show(go || local.get("tab", "home")); startSync();
+  let back = false; try { back = !!sessionStorage.getItem("sm:open"); sessionStorage.setItem("sm:open", "1"); } catch {}   // a new visit opens on the Dashboard; a refresh stays where it was
+  show(go || (back ? local.get("tab", "home") : "home")); startSync();
   loadLibFiles();
 })();
 }
